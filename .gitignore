@@ -3,3 +3,11 @@
 /docs/figma-*
 *.fig
 *.figma
+
+# Private backend database configuration
+/backend/config/application-local.properties
+
+# Local database design and generation tools
+/docs/tools/build-database-design.cjs
+/docs/tools/validate-database-design.ps1
+/database/tools/generate-initial-migration.cjs

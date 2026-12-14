@@ -1,12 +1,14 @@
 # Loopify database design
 
-Design date: 13 December 2026. Phase 2: relational design only. No schema, migration, JPA entity or application functionality has been implemented by this work.
+Design date: 13 December 2026. Initial Flyway implementation: 14 December 2026. The database schema is implemented; JPA entities, registration, authentication and marketplace services remain subsequent work.
 
 ## Introduction
 
 Loopify is a C2C preloved marketplace using one shared Spring Boot API for React web and Expo mobile clients. The database is MySQL `loopify`; clients never connect to it directly. Payments are simulations without card numbers, CVVs or real payment credentials.
 
-The repository inspection is recorded in [project-status.md](project-status.md). The editable [ERD](diagrams/erd.drawio) contains a complete master and eight module pages. The data dictionary and relationships below are generated from the same design model as the ERD. Existing application configuration is unchanged.
+The initial repository inspection is recorded in [project-status.md](project-status.md). The editable [ERD](diagrams/erd.drawio) contains a complete master and eight module pages. The data dictionary and relationships below are generated from the same design model as the ERD. See the [database implementation guide](../database/README.md) for migrations, commands, configuration and verified behavior.
+
+The local schema now contains 26 application tables plus Flyway history, with 45 foreign keys and 80 enforced CHECK constraints. V1 creates the schema and V2 seeds USER/ADMIN roles, without user accounts. Credentials are external, Flyway owns schema changes, and Hibernate uses validation. Seven real-MySQL integration tests cover the executable schema contract and important database guards. Runtime services and JPA mappings are not yet implemented.
 
 The supplied handover ended at section 18, item 9 (Relationships). This document covers all available requirements, including constraints, workflows, concurrency and implementation guidance. It does not assume requirements from missing text.
 
@@ -43,7 +45,7 @@ The model retains all 25 named baseline entities and adds `user_roles` for a mea
 | History | Orders, items, payment attempts, status events, offers and audit records are retained. Deactivate users and soft-remove listings rather than hard deleting referenced identities. |
 | FKs | ON UPDATE RESTRICT everywhere. Deletion actions are listed individually below. CASCADE is limited to disposable associations and session data. |
 
-DATETIME values and enum/check rules are design specifications, not executed DDL. CHECK rules cover row-local invariants; cross-table and time-dependent business rules require service transactions. Do not claim an FK alone verifies participant identity, matching seller, eligibility or accepted-offer validity.
+DATETIME values, enum domains and row-local checks are implemented in the versioned SQL migrations. CHECK rules cover row-local invariants; cross-table and time-dependent business rules require service transactions. An FK alone does not verify participant identity, matching seller, eligibility or accepted-offer validity. The SQL additionally enforces coupled address/reservation/status timestamps, message/review length bounds, fulfilment chronology and nonnegative lock versions.
 
 ## Design decisions
 
@@ -131,24 +133,24 @@ Serialize account suspension/block creation versus concurrent checkout using the
 
 Only public profile fields and approximate listing location enter public APIs. Address snapshots, phone numbers, token digests and audit details are private. Store image keys, not image binaries; retain purchase cover media independently of listing galleries. Hash passwords using an adaptive Spring Security password encoder. High-entropy refresh tokens are stored only as SHA-256 digests; rotate and revoke families, enforce expiry, and use suitable secure storage on each client.
 
-No live account-hard-delete endpoint is proposed. User deactivation invalidates sessions and disables new activity while retaining transactions. Soft-removed listings remain referenced by orders, offers and conversations. Disposable address/session/cart/favourite/view/block relationships may cascade only during a deliberate later purge; historic restrictive FKs prevent accidental removal. Listing views retain at most 90 days; notification and audit retention is an operational policy to define before deployment. No legal retention period is asserted for this local simulation.
+No live account-hard-delete endpoint is proposed. User deactivation invalidates sessions and disables new activity while retaining transactions. Soft-removed listings remain referenced by orders, offers and conversations. Disposable address/session/cart/favourite/view relationships may cascade only during a deliberate later purge; historic restrictive FKs prevent accidental removal. User blocks use restrictive FKs so their self-block CHECK remains compatible with MySQL; a deliberate purge must remove these associations explicitly. Listing views retain at most 90 days; notification and audit retention is an operational policy to define before deployment. No legal retention period is asserted for this local simulation.
 
 ## Normalization and derived data
 
 roles/user_roles, listings/images, carts/items, orders/items and conversations/messages separate repeating relationships. Buyer/seller authorization is derived from ownership instead of duplicate account types. Conversation seller derives from immutable listing.seller_id; delivery method derives from order. Current rating average, seller totals, unread counts and dashboards are computed, avoiding inconsistent copies. listing view_count is an explicitly approximate cache. Order/address/name/item snapshots and offer event amounts are deliberate historical copies of facts at a point in time, not mutable duplicates.
 
-## Future implementation plan and validation
+## Implementation sequence and next-phase validation
 
-1. Confirm installed MySQL version, utf8mb4 collation, time zone behavior and CHECK enforcement with read-only inspection. No database connection was made in Phase 2.
-2. Verify backend credentials are environment-based or ignored locally before implementing migrations. Add Flyway/MySQL support appropriate to the installed Spring Boot version, create migrations for this reviewed design and seed USER/ADMIN roles only. Never seed a real password or secret.
-3. Create independent parent tables before dependants. Create listings with nullable reserved_order_id but defer that FK until orders exists; orders does not depend on listings directly. Then add reservation FK, order_items and remaining children. Keep generated-column uniqueness and all foreign-key types consistent.
-4. Change Hibernate to schema validation after migrations, then map enums/BigDecimal/UTC/version fields, repositories, transactional services and DTOs. Keep credentials external and generate strong local JWT secrets. No ddl-auto change is part of this design task.
-5. Exercise meaningful MySQL-backed integration scenarios: two buyers reserve the same item; payment success races expiry; two successful callbacks; retry same checkout with changed request; failed attempt then retry; multi-seller atomic rollback; consumed-offer reuse; address/profile/listing edits preserve snapshots; duplicate review; unauthorized WebSocket subscription; blocking in either direction; category cycle; generated uniqueness after refund.
-6. Test FK deletion restrictions, every named CHECK/UNIQUE rule and initial Flyway migration on an empty local database. Measure browsing, inbox and buyer/seller-history query plans with realistic data. Do not rely on an in-memory database to prove MySQL-specific generated constraints or locking behavior.
+1. Completed: inspected MySQL 26.10.0 and confirmed the existing loopify database had zero tables. Configured UTC JDBC/Hibernate handling and explicit utf8mb4 table defaults.
+2. Completed: added Spring Boot Flyway starter and MySQL support, preserved local credentials in an ignored external configuration, and created V1/V2 migrations with role definitions only.
+3. Completed: created tables before adding all 45 FKs, resolving the listing/order reservation cycle without disabling integrity checks. Added generated successful-payment uniqueness and 80 CHECK constraints.
+4. Completed: set Hibernate to validate and disabled automatic baseline/clean and competing SQL initialization. The application context starts successfully against a newly migrated isolated MySQL schema. Future JPA mappings still need schema validation as they are introduced.
+5. Completed: seven MySQL integration tests verify schema metadata, representative CHECK/UNIQUE violations, restrictive deletion, retained snapshots, payment-success uniqueness after refund and competing reservations. See the database guide for exact coverage.
+6. Next phases: map enums/BigDecimal/UTC/version fields, repositories, services and DTOs. Test checkout/payment-expiry races, callbacks, changed idempotent requests, multi-seller rollback, consumed-offer reuse, eligible reviews, authorization, blocking, category cycles and WebSocket access when those services exist. Measure query plans with realistic data. No in-memory database is used to claim MySQL locking compatibility.
 
 Regenerate dictionary and diagrams with `node docs/tools/build-database-design.cjs`. This deterministic script uses Node built-ins, validates the design model and writes only the two design artifacts. It creates no SQL and never connects to MySQL. The diagram uses native editable table/column cells and Crow's Foot connectors. Use the eight focused pages for practical reading; the complete master necessarily contains many cross-module edges. Open it using the VS Code Draw.io Integration extension. Structural validation does not establish visual routing quality or runtime business-rule correctness; inspect the diagram in the editor before implementing the schema.
 
-Diagram authoring follows the installed [Draw.io skill](C:/Users/chuay/.codex/plugins/cache/drawio/drawio/1.3.3/skills/drawio/SKILL.md) and its [XML format reference](https://raw.githubusercontent.com/jgraph/drawio-mcp/main/shared/xml-essentials.md). The plugin's skill is available; a connected Draw.io tool server and desktop executable were not available, so the permitted XML fallback was used.
+The diagram is native editable Draw.io XML, generated locally without a desktop Draw.io dependency. Regenerating diagram documentation does not apply SQL or connect to MySQL.
 
 ### Artifact validation results
 
@@ -318,7 +320,7 @@ Unique constraints: `(slug)`.
 
 Secondary indexes: `(parent_id, is_active, sort_order)`. Every FK needs a leftmost supporting index; add a nonredundant single-column index during migration if no listed index starts with it.
 
-- CHECK parent_id IS NULL OR parent_id <> id. Service rejects ancestor cycles while holding a shared category-tree mutation lock.
+- Service rejects self-parenting and ancestor cycles while holding a shared category-tree mutation lock. MySQL CHECK constraints cannot reference the AUTO_INCREMENT id column.
 
 ### listings
 
@@ -829,8 +831,8 @@ All references target the parent `id`, with ON UPDATE RESTRICT. Each child has e
 | reports.reported_user_id | users.id | 0..1 | 0..many | RESTRICT |
 | reports.reported_listing_id | listings.id | 0..1 | 0..many | RESTRICT |
 | reports.assigned_admin_id | users.id | 0..1 | 0..many | RESTRICT |
-| user_blocks.blocker_id | users.id | 1 | 0..many | CASCADE |
-| user_blocks.blocked_id | users.id | 1 | 0..many | CASCADE |
+| user_blocks.blocker_id | users.id | 1 | 0..many | RESTRICT |
+| user_blocks.blocked_id | users.id | 1 | 0..many | RESTRICT |
 | audit_logs.actor_id | users.id | 0..1 | 0..many | RESTRICT |
 
 `payments.successful_order_id` is a generated uniqueness guard derived from order_id, not an additional relationship. Audit resource IDs and notification metadata are explicitly nonrelational references. The master ERD includes every FK above, including self and circular references. Module pages repeat complete entities for context and omit only relationships to entities outside the page.

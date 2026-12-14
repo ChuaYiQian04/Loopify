@@ -8,13 +8,14 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development — database design phase.** The web, mobile and backend applications are scaffolded. The database design and editable ERD are available; marketplace features, database migrations and backend entities have not been implemented yet.
+**In development — initial database implementation complete.** The web and mobile applications are scaffolded. The backend now applies versioned Flyway migrations for the reviewed schema, with real-MySQL integration tests. JPA entities, registration, authentication and marketplace features are the next phases.
 
 | Phase | Status |
 |---|---|
 | Project and local environment setup | Completed |
 | Relational database design and ERD | Design documented; structural checks pass |
-| Flyway migrations and backend entities | Planned |
+| Flyway migrations, role seed and database integration tests | Implemented and validated locally |
+| Backend entities | Planned |
 | Authentication and marketplace APIs | Planned |
 | Customer website and mobile screens | Planned |
 | Messaging, simulated payments and administration | Planned |
@@ -36,9 +37,9 @@ These describe the intended product scope, rather than features currently availa
 |---|---|
 | Website | React, TypeScript, Vite, React Router, Axios, Tailwind CSS |
 | Mobile | React Native, Expo, Expo Router, TypeScript, Axios |
-| Backend | Java 21, Spring Boot, Gradle, Spring Web MVC, Spring Data JPA, Hibernate, Spring Security, Jakarta Validation |
+| Backend | Java 21, Spring Boot, Gradle, Spring Web MVC, Spring Data JPA, Hibernate, Spring Security, Jakarta Validation, Flyway |
 | Database | MySQL, InnoDB, utf8mb4 |
-| Planned backend additions | JWT authentication, WebSocket messaging, Flyway migrations |
+| Planned backend additions | JWT authentication, WebSocket messaging |
 | Development tools | Git, VS Code, DBeaver, Draw.io |
 
 Both clients communicate independently with the same backend. Controllers will accept and return DTOs, services will handle business rules, and repositories will access MySQL. Clients do not connect directly to the database.
@@ -56,7 +57,7 @@ Key decisions include:
 - Orders preserve purchase prices, listing details and delivery information as historical snapshots.
 - Transactional locking and database constraints are planned to prevent duplicate purchases and successful payments.
 
-Read the [database design and complete data dictionary](docs/database-design.md), or open the [editable ERD](docs/diagrams/erd.drawio) with Draw.io or VS Code's Draw.io Integration extension. The diagram includes a complete master ERD and eight focused module pages.
+Read the [database design and complete data dictionary](docs/database-design.md), or open the [editable ERD](docs/diagrams/erd.drawio) with Draw.io or VS Code's Draw.io Integration extension. The diagram includes a complete master ERD and eight focused module pages. The [database setup guide](database/README.md) explains migrations and maintenance commands. The implementation includes 80 enforced CHECK constraints and a separate Flyway history table.
 
 The diagram and dictionary share one generator. To regenerate them:
 
@@ -79,6 +80,7 @@ Loopify/
 ├── web/                         # React website
 ├── mobile/                      # Expo / React Native application
 ├── backend/                     # Spring Boot application
+├── database/                    # Database setup guide and initial SQL authoring tool
 ├── docs/
 │   ├── diagrams/erd.drawio       # Editable database diagram
 │   ├── tools/                   # ERD generation and validation tools
@@ -94,8 +96,8 @@ Prerequisites: Node.js and npm compatible with the application dependencies, JDK
 | Service | Development address |
 |---|---|
 | Website | http://localhost:5173 |
-| Backend | http://localhost:8081 |
-| Expo Metro | Port 8082 |
+| Backend | http://localhost:8082 |
+| Expo Metro | Port 8083 |
 | MySQL | localhost:3306, database `loopify` |
 
 Use a separate terminal for each application, starting from the repository root.
@@ -113,20 +115,21 @@ npm run dev
 ```shell
 cd mobile
 npm ci
-npm run start -- --port 8082
+npm run start -- --port 8083
 ```
 
 Use a reachable development-machine address for the mobile API connection when running on a physical device or emulator. The example configuration files are [web/.env.example](web/.env.example) and [mobile/.env.example](mobile/.env.example); their values document the intended API endpoints. The starter clients do not yet implement marketplace API calls.
 
 **Backend — Windows PowerShell**
 
-Create the local `loopify` database and provide `DB_USERNAME` and `DB_PASSWORD` as environment variables, then run:
+Create the local `loopify` database and provide `DB_USERNAME` and `DB_PASSWORD` as environment variables. Alternatively, copy `backend/config/application-local.properties.example` to the ignored `backend/config/application-local.properties` file and enter local values. From the repository root:
 
 ```powershell
 cd backend
+.\gradlew.bat databaseMigrate
 .\gradlew.bat bootRun
 ```
 
-The current backend configuration uses Hibernate `ddl-auto=update`. Flyway migrations and Hibernate schema validation are planned for the implementation phase. Spring Security is installed, but application login and JWT flows are not configured yet.
+Flyway applies pending migrations on startup, and Hibernate uses `ddl-auto=validate`. Run `.\gradlew.bat databaseInfo` to inspect migration status, `.\gradlew.bat databaseValidate` to validate checksums, and `.\gradlew.bat build` to run database integration tests and package the backend. Tests create and remove uniquely named temporary schemas; see the database guide for required MySQL permissions. Spring Security is installed, but application login and JWT flows are not configured yet.
 
 Keep database passwords, JWT secrets and other credentials out of version control. No real payment gateway or production deployment is required for the current portfolio scope.
