@@ -1,0 +1,5 @@
+# Local Figma plans, authoring scripts, state and exports
+/docs/figma/
+/docs/figma-*
+*.fig
+*.figma
