@@ -1,0 +1,88 @@
+import { Button } from './Button'
+import { Heart, MapPin } from 'lucide-react'
+import type { Listing } from '../catalogue'
+import { ListingImage } from './ListingImage'
+import { Modal } from './Modal'
+
+type Props = { item: Listing; toggle: () => void; open: () => void }
+function Photo({ item }: { item: Listing }) {
+  return (
+    <div className="photo">
+      <ListingImage image={item.image} alt={item.title} />
+    </div>
+  )
+}
+function Seller({ item }: { item: Listing }) {
+  return (
+    <div className="seller">
+      {item.avatar && /^https:\/\//i.test(item.avatar) && (
+        <img
+          width="20"
+          height="20"
+          alt=""
+          referrerPolicy="no-referrer"
+          src={item.avatar}
+          onError={(e) => (e.currentTarget.hidden = true)}
+        />
+      )}
+      <span className="seller-name">{item.seller}</span>
+      <span>·</span>
+      <time dateTime={item.createdAt}>
+        {new Date(item.createdAt).toLocaleDateString('en-MY', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })}
+      </time>
+    </div>
+  )
+}
+function Info({ item }: { item: Listing }) {
+  return (
+    <div className="item-info">
+      <h3>{item.title}</h3>
+      <div className="item-price">
+        <strong>RM {item.price.toLocaleString('en-MY')}</strong>
+        <span>{item.condition}</span>
+      </div>
+      <Seller item={item} />
+    </div>
+  )
+}
+export function ListingCard({ item, toggle, open }: Props) {
+  return (
+    <article className="listing">
+      <Photo item={item} />
+      <Info item={item} />
+      <Button variant="plain" className="open-item" aria-label={'View ' + item.title} onClick={open} />
+      <Button
+        variant="icon"
+        className="heart"
+        aria-label={'Favourite ' + item.title}
+        aria-pressed={item.saved}
+        onClick={toggle}
+      >
+        <Heart />
+      </Button>
+    </article>
+  )
+}
+export function Details({ item, toggle, open }: Props) {
+  return (
+    <Modal title="Listing details" kind="detail" close={open}>
+      <Photo item={item} />
+      <div>
+        <Info item={item} />
+        <p className="place">
+          <MapPin />
+          {item.city}
+        </p>
+        <p>{item.details}</p>
+        <Button onClick={toggle} aria-pressed={item.saved}>
+          <Heart />
+          {item.saved ? 'Remove favourite' : 'Add to favourites'}
+        </Button>
+      </div>
+    </Modal>
+  )
+}

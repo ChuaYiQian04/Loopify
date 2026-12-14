@@ -1,14 +1,10 @@
 package backend.database;
 
-import org.junit.jupiter.api.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
 import java.net.http.*;
@@ -19,55 +15,47 @@ import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"server.address=127.0.0.1", "app.auth.access-token-expiration=5m",
-                "app.auth.refresh-token-expiration=2d"})
-class AuthApiTests {
+class AuthApiTests extends ApiTestSupport {
     private static final IsolatedDatabase DATABASE = IsolatedDatabase.create(DatabaseSettings.load());
-    private final HttpClient client = HttpClient.newHttpClient();
-    @LocalServerPort int port;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired ObjectMapper json;
 
     @DynamicPropertySource
-    static void configure(DynamicPropertyRegistry properties) {
-        properties.add("spring.datasource.url", () -> DATABASE.settings().url());
-        properties.add("spring.datasource.username", () -> DATABASE.settings().username());
-        properties.add("spring.datasource.password", () -> DATABASE.settings().password());
+    static void configureDatabase(DynamicPropertyRegistry properties) {
+        configure(properties, DATABASE);
     }
 
     @AfterAll
     static void cleanup() { DATABASE.close(); }
 
-    private HttpResponse<String> request(String path, Object body, String bearer) throws Exception {
-        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/" + path))
-                .timeout(Duration.ofSeconds(20));
-        if (body != null) builder.header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
-        if (bearer != null) builder.header("Authorization", "Bearer " + bearer);
-        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private JsonNode post(String action, Object body, int expected) throws Exception {
-        var response = request("auth/" + action, body, null);
-        assertEquals(expected, response.statusCode(), action);
-        return json.readTree(response.body().isEmpty() ? "{}" : response.body());
-    }
-
-    private Map<String,String> credentials(String email) {
-        return Map.of("email", email, "password", "example passphrase");
-    }
-
-    private JsonNode register(String email) throws Exception {
-        var data = new HashMap<>(credentials(email));
-        data.put("displayName", " Alex ");
-        data.put("role", "ADMIN");
-        return post("register", data, 201);
-    }
-
-    private JsonNode login(String email) throws Exception {
-        register(email);
-        return post("login", credentials(email), 200);
+    @Test
+    void browserSessionRotatesAndRevokesWithoutExposingRefreshToken() throws Exception {
+        register("browser@example.org");
+        String base = "http://127.0.0.1:" + port + "/api/auth/web/";
+        var builder = HttpRequest.newBuilder().timeout(Duration.ofSeconds(15))
+                .header("Content-Type", "application/json").header("Origin", "http://localhost:5173")
+                .header("X-Loopify-Web", "1");
+        var login = client.send(builder.uri(URI.create(base + "login")).POST(HttpRequest.BodyPublishers.ofString(
+                json.writeValueAsString(credentials("browser@example.org")))).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, login.statusCode());
+        assertEquals("http://localhost:5173", login.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
+        assertFalse(json.readTree(login.body()).has("refreshToken"));
+        String cookie = login.headers().firstValue("Set-Cookie").orElseThrow();
+        assertTrue(cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"));
+        builder.uri(URI.create(base + "refresh")).POST(HttpRequest.BodyPublishers.noBody())
+                .setHeader("Cookie", cookie.split(";")[0]);
+        var blocked = client.send(builder.copy().setHeader("Origin", "https://example.org").build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(403, blocked.statusCode());
+        var refreshed = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, refreshed.statusCode());
+        var access = json.readTree(refreshed.body());
+        assertEquals(200, me(access));
+        var next = refreshed.headers().firstValue("Set-Cookie").orElseThrow();
+        assertNotEquals(cookie, next);
+        var logout = client.send(builder.uri(URI.create(base + "logout")).setHeader("Cookie", next.split(";")[0])
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(204, logout.statusCode());
+        assertTrue(logout.headers().firstValue("Set-Cookie").orElseThrow().contains("Max-Age=0"));
+        assertEquals(401, me(access));
     }
 
     private Map<String,String> refresh(JsonNode pair) {

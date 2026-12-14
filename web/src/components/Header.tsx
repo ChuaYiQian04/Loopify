@@ -1,0 +1,99 @@
+import { Logo } from './Logo'
+import { OptionPicker } from './OptionPicker'
+import { Button } from './Button'
+import { useRef, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { Search, Menu, MapPin, CircleUserRound, X } from 'lucide-react'
+import type { Profile } from '../session'
+type Props = {
+  cities: string[]
+  query: string
+  city: string
+  search: string
+  restoring: boolean
+  user: Profile | null
+  openMenu: () => void
+  onSearch: (query: string) => void
+  onCity: (city: string) => void
+}
+export function Header({
+  cities,
+  query,
+  city,
+  search,
+  restoring,
+  user,
+  openMenu,
+  onSearch,
+  onCity,
+}: Props) {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        e.key === '/' &&
+        !document.querySelector('dialog[open]') &&
+        document.activeElement !== input.current
+      ) {
+        e.preventDefault()
+        input.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+  return (
+    <header>
+      <div className="header-inner">
+        <Button variant="icon" className="mobile" aria-label="Open menu" onClick={openMenu}>
+          <Menu />
+        </Button>
+        <Link className="brand mobile" to="/">
+          <Logo />
+        </Link>
+        <div className="search">
+          <Search />
+          <input
+            ref={input}
+            aria-label="Search listings"
+            placeholder="Search listings"
+            value={query}
+            onChange={(e) => onSearch(e.target.value)}
+          />
+          {query ? (
+            <Button variant="icon" aria-label="Clear search" onClick={() => onSearch('')}>
+              <X />
+            </Button>
+          ) : (
+            <kbd>/</kbd>
+          )}
+        </div>
+        <OptionPicker
+          label="Location"
+          variant="location"
+          icon={MapPin}
+          value={city}
+          onChange={onCity}
+          choices={['All locations', ...cities]}
+        />
+        <div className="auth-links">
+          {restoring ? (
+            'Checking session…'
+          ) : user ? (
+            <Link className="button" to={'/account' + search}>
+              <CircleUserRound />
+              {user.displayName}
+            </Link>
+          ) : (
+            <>
+              <Link to={'/login' + search}>Log in</Link>
+              <Link className="button primary" to={'/register' + search}>
+                Sign up
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}

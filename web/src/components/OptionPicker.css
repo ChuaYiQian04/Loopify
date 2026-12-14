@@ -1,0 +1,150 @@
+.picker-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid #dce1de;
+}
+.picker-trigger:hover {
+  border-color: #bdc9c1;
+}
+.picker-trigger:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.picker-trigger svg {
+  position: absolute;
+  pointer-events: none;
+  left: 12px;
+  color: #46564d;
+}
+.picker-trigger .picker-chevron {
+  left: auto;
+  right: 10px;
+  width: 14px;
+  color: var(--muted);
+  transition: transform 0.16s;
+}
+.picker-trigger:has(select:open) .picker-chevron {
+  transform: rotate(180deg);
+}
+.picker-trigger select {
+  appearance: none;
+  cursor: pointer;
+  width: 100%;
+  height: calc(var(--control) - 2px);
+  padding: 0 32px 0 36px;
+  font-weight: 500;
+  font-size: var(--body);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  border-radius: inherit;
+}
+.picker.field .picker-trigger select {
+  height: 36px;
+  padding-left: 12px;
+  font-weight: 400;
+}
+.picker.location {
+  margin-left: auto;
+  flex: none;
+}
+.location .picker-trigger {
+  border-color: transparent;
+}
+.location .picker-trigger:hover {
+  background: var(--paper);
+}
+.location select {
+  width: 164px;
+}
+.sort select {
+  width: 178px;
+}
+@supports (appearance: base-select) {
+  .picker select,
+  .picker select::picker(select) {
+    appearance: base-select;
+  }
+  .picker select {
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .picker select::picker-icon {
+    display: none;
+  }
+  .picker select::picker(select) {
+    background: var(--card);
+    color: var(--ink);
+    padding: 5px;
+    margin-block: 6px;
+    min-width: max(anchor-size(width), 192px);
+    border-radius: 15px;
+    border: 1px solid var(--line);
+    box-shadow:
+      0 8px 28px #14261d19,
+      0 2px 6px #14261d08;
+    font-size: var(--body);
+    max-height: min(320px, 45dvh);
+  }
+  .picker option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+    height: var(--control);
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 450;
+  }
+  .picker option::checkmark {
+    order: 1;
+    margin-left: auto;
+    font-weight: 650;
+  }
+  .picker option:checked {
+    color: var(--brand);
+    background: var(--side);
+    font-weight: 550;
+  }
+  .picker option:hover,
+  .picker option:focus-visible {
+    background: var(--active);
+    outline: none;
+  }
+}
+@media (max-width: 760px) {
+  .picker.location {
+    display: none;
+  }
+  .picker.field .picker-trigger select {
+    height: 42px;
+    font-size: 16px;
+  }
+  .sort select {
+    font-size: 13px;
+    width: 100%;
+  }
+  .sort {
+    flex: 1;
+    min-width: 0;
+    max-width: 190px;
+  }
+}
+@media (max-width: 425px) {
+  .sort .picker-trigger svg:first-child {
+    display: none;
+  }
+  .sort select {
+    padding-left: 10px;
+    padding-right: 22px;
+    font-size: 12px;
+  }
+  .sort .picker-chevron {
+    right: 6px;
+  }
+}
