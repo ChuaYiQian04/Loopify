@@ -59,20 +59,6 @@ Key decisions include:
 
 Read the [database design and complete data dictionary](docs/database-design.md), or open the [editable ERD](docs/diagrams/erd.drawio) with Draw.io or VS Code's Draw.io Integration extension. The diagram includes a complete master ERD and eight focused module pages. The [database setup guide](database/README.md) explains migrations and maintenance commands. The implementation includes 80 enforced CHECK constraints and a separate Flyway history table.
 
-The diagram and dictionary share one generator. To regenerate them:
-
-```shell
-node docs/tools/build-database-design.cjs
-```
-
-To validate their structure and consistency on Windows:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File docs/tools/validate-database-design.ps1
-```
-
-These tools operate on documentation only. They do not create a MySQL schema or test runtime transaction behavior.
-
 ## Repository structure
 
 ```text
@@ -80,10 +66,9 @@ Loopify/
 ├── web/                         # React website
 ├── mobile/                      # Expo / React Native application
 ├── backend/                     # Spring Boot application
-├── database/                    # Database setup guide and initial SQL authoring tool
+├── database/                    # Database setup and migration guide
 ├── docs/
 │   ├── diagrams/erd.drawio       # Editable database diagram
-│   ├── tools/                   # ERD generation and validation tools
 │   ├── database-design.md       # Schema, constraints and workflow decisions
 │   └── project-status.md        # Initial project inspection and dependency inventory
 └── README.md

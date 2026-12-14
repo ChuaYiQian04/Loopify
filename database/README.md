@@ -72,16 +72,10 @@ Flyway 12.11.0 reports that MySQL 26.10 is newer than its verified server range 
 
 Once applied or shared, V1 and V2 are immutable. Add V3 and subsequent migrations for changes; do not edit historical checksums, disable validation, delete history rows or use Hibernate update to bypass migrations. MySQL DDL is not transactionally rolled back as a complete multi-statement migration. If an initial migration fails, inspect the schema and error before any recovery operation; do not automatically clean or repair it.
 
-The initial SQL and test metadata contract were authored from the ERD model using:
+1. Add a new SQL file under [db/migration](../backend/src/main/resources/db/migration) using the next version number, such as `V3__describe_change.sql`.
+2. Update the [schema contract](../backend/src/test/resources/database-schema-contract.properties), [data dictionary](../docs/database-design.md) and [ERD](../docs/diagrams/erd.drawio) to reflect the change. Adjust integration tests that depend on the migration version or schema.
+3. From `backend/`, run `.\gradlew.bat build` to test against temporary MySQL databases. After the tests pass, run `.\gradlew.bat databaseMigrate` to apply and validate the migration on your local `loopify` database.
 
-```shell
-node database/tools/generate-initial-migration.cjs
-```
+### Implementation notes
 
-That authoring command overwrites V1 and the contract and must not be used to implement later schema changes. The safe consistency check for the current initial design is:
-
-```shell
-node database/tools/generate-initial-migration.cjs --check
-```
-
-Two implementation adjustments are intentional: category self-parenting/cycles are service rules because MySQL CHECK expressions cannot reference the auto-increment ID; user-block foreign keys use RESTRICT instead of CASCADE so the no-self-block CHECK can coexist with foreign-key rules. Future deliberate account purges must explicitly remove block relationships. Normal account deactivation never physically removes the user.
+The category service must prevent self-parenting and cycles because MySQL CHECK expressions cannot reference the auto-increment ID. User-block foreign keys use RESTRICT so MySQL can enforce the no-self-block rule. Account deactivation preserves the user record. A permanent purge must explicitly remove block relationships first.

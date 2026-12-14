@@ -148,17 +148,13 @@ roles/user_roles, listings/images, carts/items, orders/items and conversations/m
 5. Completed: seven MySQL integration tests verify schema metadata, representative CHECK/UNIQUE violations, restrictive deletion, retained snapshots, payment-success uniqueness after refund and competing reservations. See the database guide for exact coverage.
 6. Next phases: map enums/BigDecimal/UTC/version fields, repositories, services and DTOs. Test checkout/payment-expiry races, callbacks, changed idempotent requests, multi-seller rollback, consumed-offer reuse, eligible reviews, authorization, blocking, category cycles and WebSocket access when those services exist. Measure query plans with realistic data. No in-memory database is used to claim MySQL locking compatibility.
 
-Regenerate dictionary and diagrams with `node docs/tools/build-database-design.cjs`. This deterministic script uses Node built-ins, validates the design model and writes only the two design artifacts. It creates no SQL and never connects to MySQL. The diagram uses native editable table/column cells and Crow's Foot connectors. Use the eight focused pages for practical reading; the complete master necessarily contains many cross-module edges. Open it using the VS Code Draw.io Integration extension. Structural validation does not establish visual routing quality or runtime business-rule correctness; inspect the diagram in the editor before implementing the schema.
+### Reading and maintaining the ERD
 
-The diagram is native editable Draw.io XML, generated locally without a desktop Draw.io dependency. Regenerating diagram documentation does not apply SQL or connect to MySQL.
+Open the [editable ERD](diagrams/erd.drawio) in Draw.io or the VS Code Draw.io Integration extension. The master page shows all 26 tables, 246 columns and 45 foreign keys. Use the eight module pages to follow individual workflows. Crow's Foot connectors show how many records can participate in each relationship.
 
-### Artifact validation results
+When changing the schema, follow the [migration guide](../database/README.md#changing-the-schema). Update the master diagram and affected module pages alongside the data dictionary. Check column types, nullability, keys and relationship cardinality against the SQL, then review connector routing in the editor.
 
-The generated master contains 26 tables, 246 columns and 45 foreign-key connectors. All nine pages pass XML parsing, unique cell IDs, root/parent/source/target reference checks, edge geometry checks, field containment and non-overlapping table bounds. Every displayed column agrees with its dictionary entry on name, MySQL type, nullability and key indicators; every connector agrees with the documented parent and relationship cardinality. Crow's Foot marker names were verified against the installed Draw.io Integration 1.24.0 assets. No rendered visual review or MySQL runtime testing is claimed.
-
-Re-run structural and documentation checks on Windows with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File docs/tools/validate-database-design.ps1`. The bypass applies only to that process and does not modify the machine's execution policy. Run the generator first when changing its source model. Runtime integration scenarios above remain future implementation work.
-
-<!-- GENERATED DICTIONARY: run node docs/tools/build-database-design.cjs -->
+The MySQL integration tests compare the migrated schema with the [schema contract](../backend/src/test/resources/database-schema-contract.properties). Diagram layout and dictionary accuracy require a separate review.
 
 ## Entity overview
 
