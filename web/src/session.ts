@@ -1,0 +1,89 @@
+import axios from 'axios'
+
+export type Profile = { id: number; displayName: string; email: string; roles: string[] }
+type Access = { accessToken: string; expiresIn: number }
+
+const api = axios.create({
+  baseURL:
+    import.meta.env.VITE_API_BASE_URL ||
+    (import.meta.env.DEV || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+      ? location.protocol + '//' + location.hostname + ':8082/api'
+      : '/api'),
+  timeout: 12000,
+  withCredentials: true,
+  headers: { 'X-Loopify-Web': '1' },
+})
+
+let token: string | undefined
+let expires = 0
+let rotation: Promise<void> | undefined
+const sessionKey = 'loopify.session'
+const locks = navigator.locks
+// Serialize use of the rotating, shared cookie across browser tabs.
+function exclusive<T>(work: () => Promise<T>) {
+  return locks ? locks.request('loopify-auth', work) : work()
+}
+function accept(data: Access) {
+  token = data.accessToken
+  expires = Date.now() + data.expiresIn * 1000
+}
+function renew() {
+  rotation ??= exclusive(async () => {
+    const { data } = await api.post<Access>('/auth/web/refresh')
+    accept(data)
+  }).finally(() => {
+    rotation = undefined
+  })
+  return rotation
+}
+export function profile() {
+  return request<Profile>('/users/me')
+}
+
+export async function request<T>(
+  url: string,
+  method = 'GET',
+  authenticated = true,
+  signal?: AbortSignal,
+) {
+  if (!authenticated) return (await api.get<T>(url, { signal })).data
+  if (!token || expires < Date.now() + 15000) await renew()
+  const fetch = () =>
+    api.request<T>({ url, method, signal, headers: { Authorization: 'Bearer ' + token } })
+  const previous = token
+  try {
+    return (await fetch()).data
+  } catch (e) {
+    if (!axios.isAxiosError(e) || e.response?.status !== 401) throw e
+    if (previous === token) await renew()
+    return (await fetch()).data
+  }
+}
+
+export async function register(email: string, password: string, displayName: string) {
+  await api.post('/auth/register', { email, password, displayName })
+}
+export async function login(email: string, password: string) {
+  await exclusive(async () => {
+    const { data } = await api.post<Access>('/auth/web/login', { email, password })
+    accept(data)
+    localStorage.setItem(sessionKey, crypto.randomUUID())
+  })
+  return profile()
+}
+export async function logout() {
+  await exclusive(async () => {
+    await api.post('/auth/web/logout')
+    forget()
+  })
+}
+export function forget() {
+  token = undefined
+  localStorage.removeItem(sessionKey)
+}
+export function hasSession() {
+  return !!localStorage.getItem(sessionKey)
+}
+export function listenForSessionChanges(event: StorageEvent) {
+  if (event.key === sessionKey) window.location.reload()
+}

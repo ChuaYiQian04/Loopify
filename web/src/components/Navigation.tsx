@@ -1,0 +1,122 @@
+import { Logo } from './Logo'
+import { Button } from './Button'
+import { Link } from 'react-router-dom'
+import {
+  ChevronRight,
+  Tag,
+  CircleUserRound,
+  Clock3,
+  Compass,
+  Heart,
+  House,
+  PanelLeft,
+  X,
+} from 'lucide-react'
+import type { Category } from '../catalogue'
+import type { Profile } from '../session'
+const sections = { Home: House, Explore: Compass, Favourites: Heart, 'Recently viewed': Clock3 }
+type NavigationProps = {
+  section: string
+  category: string
+  user: Profile | null
+  search: string
+  browse: (values: Record<string, string>) => void
+}
+function destination(label: string): Record<string, string> {
+  return label === 'Home' ? {} : { section: label }
+}
+export function Sidebar({
+  section,
+  category,
+  user,
+  search,
+  browse,
+  savedCount,
+  collapsed,
+  onCollapse,
+  close,
+  categories,
+}: NavigationProps & {
+  savedCount: number
+  collapsed: boolean
+  onCollapse: () => void
+  close: () => void
+  categories: Category[]
+}) {
+  return (
+    <>
+      <div className="brand-row">
+        <Link className="brand" to="/" onClick={close}>
+          <Logo />
+        </Link>
+        <Button
+          variant="icon"
+          className="collapse"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={onCollapse}
+        >
+          <PanelLeft />
+        </Button>
+        <Button variant="icon" className="mobile" aria-label="Close menu" onClick={close}>
+          <X />
+        </Button>
+      </div>
+      <nav aria-label="Marketplace">
+        {Object.entries(sections).map(([label, Icon]) => (
+          <Button
+            variant="plain"
+            key={label}
+            title={label}
+            aria-current={!category && section === label ? 'page' : undefined}
+            onClick={() => browse(destination(label))}
+          >
+            <Icon />
+            <span>{label}</span>
+            {label === 'Favourites' && savedCount > 0 && <small>{savedCount}</small>}
+          </Button>
+        ))}
+        {!!categories.length && <h4>Categories</h4>}
+        {categories.map(({ name, slug }) => (
+          <Button
+            variant="plain"
+            key={slug}
+            title={name}
+            aria-current={category === slug ? 'page' : undefined}
+            onClick={() => browse({ category: slug })}
+          >
+            <Tag />
+            <span>{name}</span>
+          </Button>
+        ))}
+      </nav>
+      <div className="bottom">
+        <Link title="My account" to={(user ? '/account' : '/login') + search} onClick={close}>
+          <CircleUserRound />
+          <span>{user?.displayName || 'My account'}</span>
+          <ChevronRight />
+        </Link>
+      </div>
+    </>
+  )
+}
+export function MobileTabs({ section, user, search, browse }: NavigationProps) {
+  return (
+    <nav className="tabs" aria-label="Mobile navigation">
+      {Object.entries(sections).map(([label, Icon]) => (
+        <Button
+          variant="plain"
+          key={label}
+          aria-current={section === label ? 'page' : undefined}
+          onClick={() => browse(destination(label))}
+        >
+          <Icon />
+          {label === 'Recently viewed' ? 'Recent' : label}
+        </Button>
+      ))}
+      <Link to={(user ? '/account' : '/login') + search}>
+        <CircleUserRound />
+        Account
+      </Link>
+    </nav>
+  )
+}

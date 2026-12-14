@@ -8,7 +8,7 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development.** The backend includes Flyway migrations and a [registration and authentication API](docs/authentication.md). Web and mobile are scaffolded. Marketplace features and client authentication screens are planned.
+**In development.** The backend includes Flyway migrations and a [registration and authentication API](docs/authentication.md). The React website includes live authentication, marketplace search, favourites and viewing history backed by MySQL. The mobile application is scaffolded.
 
 | Phase | Status |
 |---|---|
@@ -18,7 +18,8 @@ This personal portfolio project explores full-stack development through a React 
 | Backend entities | User, Role, UserRole and RefreshToken |
 | Registration, login, refresh, logout and current user | Implemented in the backend |
 | Marketplace APIs | Planned |
-| Customer website and mobile screens | Planned |
+| Customer website | Home, Explore, favourites, recently viewed, registration, login and account |
+| Native mobile screens | Planned |
 | Messaging, simulated payments and administration | Planned |
 
 ## Planned capabilities
@@ -71,7 +72,7 @@ Loopify/
 ├── docs/
 │   ├── diagrams/erd.drawio       # Editable database diagram
 │   ├── database-design.md       # Schema, constraints and workflow decisions
-│   └── project-status.md        # Initial project inspection and dependency inventory
+│   └── ui-ux-design.md          # Interface guidelines
 └── README.md
 ```
 
@@ -104,7 +105,17 @@ npm ci
 npm run start -- --port 8083
 ```
 
-Use a reachable development-machine address for the mobile API connection when running on a physical device or emulator. The example configuration files are [web/.env.example](web/.env.example) and [mobile/.env.example](mobile/.env.example); their values document the intended API endpoints. The starter clients do not yet implement marketplace API calls.
+Use a reachable development-machine address for the mobile API connection when running on a physical device or emulator. The example configuration files are [web/.env.example](web/.env.example) and [mobile/.env.example](mobile/.env.example); their values document the intended API endpoints. Use matching hostnames for the website and backend so browser sessions work. See the [UI guidelines](docs/ui-ux-design.md).
+
+### Marketplace data
+
+Start the backend and website together. The website calls GET /api/listings for public listings, search, filters and pagination. A fresh database has no categories or listings. Home shows an empty state until an active seller has a visible, active listing in an active category. Publishing and image uploads are still pending.
+
+Listing image keys resolve under /media/ on the website by default. Set VITE_MEDIA_BASE_URL to the public media directory if hosted separately. Home builds collections from categories with cover images.
+
+Signed-in favourites and recent views are stored per account in MySQL. Guests can browse and keep their last 50 views in the current tab. Signing in keeps guest history separate.
+
+From web/, run npm run lint and npm run build. Install Chromium once with npx playwright install chromium, then run npx playwright test. The browser tests simulate API responses. The backend tests use temporary MySQL schemas.
 
 **Backend — Windows PowerShell**
 

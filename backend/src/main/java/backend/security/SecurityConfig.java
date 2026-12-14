@@ -25,6 +25,8 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.time.*;
 import java.util.*;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
@@ -44,16 +46,28 @@ public class SecurityConfig {
         AccessDeniedHandler forbidden = (request, response, exception) ->
                 writeError(response, json, ApiErrorResponse.forbidden());
 
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:4173",
+                "http://127.0.0.1:5173", "http://127.0.0.1:4173"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Loopify-Web"));
+        cors.setAllowCredentials(true);
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+
         return http
+                .cors(c -> c.configurationSource(source))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
-                // API accepts explicit bearer headers and JSON bodies only, no cookie credentials.
+                // Cookie endpoints require X-Loopify-Web and strict SameSite. Other requests use explicit credentials.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable())
                 .logout(l -> l.disable())
                 .authorizeHttpRequests(a -> a
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/listings").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/register",
-                                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/web/login", "/api/auth/web/refresh", "/api/auth/web/logout").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.authenticationEntryPoint(unauthorized)

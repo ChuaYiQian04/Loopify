@@ -1,0 +1,247 @@
+import { test, expect } from '@playwright/test'
+
+const item = {
+  id: 1,
+  title: 'Test item',
+  city: 'Ipoh',
+  condition: 'Good',
+  price: 42.5,
+  details: 'Test description',
+  seller: 'Seller',
+  createdAt: '2026-01-01T00:00:00Z',
+  avatar: null,
+  image: null,
+  saved: false,
+}
+const categories = ['Books', 'Fashion', 'Furniture'].map((name) => ({
+  name,
+  slug: name.toLowerCase(),
+  count: 1,
+  cover: name + '.jpg',
+}))
+const catalogue = {
+  items: [item],
+  total: 1,
+  page: 1,
+  pages: 1,
+  savedCount: 0,
+  categories,
+  cities: ['Ipoh'],
+  conditions: ['Good'],
+}
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/listings*', (route) => route.fulfill({ json: catalogue }))
+})
+
+test('browse, search, filter and require login to save', async ({ page }) => {
+  await page.route('**/api/listings*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    return route.fulfill({
+      json: {
+        ...catalogue,
+        items: [
+          { ...item, title: params.get('q') || 'Test item', price: Number(params.get('max')) || 42.5 },
+        ],
+        pages: 2,
+        page: Number(params.get('page')) || 1,
+      },
+    })
+  })
+  await page.goto('/?section=Explore')
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page.getByText('2 of 2')).toBeVisible()
+  await page.getByTitle('Books').click()
+  await page.getByLabel('Search listings').fill('manual')
+  await page.getByLabel('View manual').click()
+  await expect(page.getByRole('dialog')).toContainText('Ipoh')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await page.getByLabel('Max price').fill('33')
+  await page.getByText('Apply filters').click()
+  await expect(page.getByRole('article')).toContainText('RM 33')
+  await page.getByLabel('Favourite manual').click()
+  await expect(page.getByRole('dialog', { name: 'Log in' })).toBeVisible()
+})
+
+test('failed request can retry an empty database without showing examples', async ({ page }) => {
+  let first = true
+  await page.route('**/api/listings*', (route) => {
+    if (first) {
+      first = false
+      return route.fulfill({ status: 503 })
+    }
+    return route.fulfill({
+      json: { ...catalogue, items: [], total: 0, categories: [], cities: [], conditions: [] },
+    })
+  })
+  await page.goto('/')
+  await page.getByText('Try again').click()
+  await expect(page.getByText('No listings yet')).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(page.getByText('Collections')).toHaveCount(0)
+})
+
+test('mobile navigation, fields and password visibility', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  await page.getByLabel('Open menu').click()
+  await page.getByRole('dialog').getByTitle('Fashion').click()
+  await expect(page.getByRole('heading', { name: 'Fashion' })).toBeVisible()
+  await page.getByText('Sign up').click()
+  const form = page.getByRole('dialog')
+  await form.getByRole('button', { name: 'Create account' }).click()
+  await expect(form.getByText('Enter a valid email address.')).toBeVisible()
+  await form.getByLabel('Show password', { exact: true }).click()
+  await expect(form.locator('#password')).toHaveAttribute('type', 'text')
+  await expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test('account flow with simulated API responses, reload and logout', async ({ page }) => {
+  const profile = { displayName: 'Test user', email: 'example@example.org', id: 4, roles: ['USER'] }
+  const actions: string[] = []
+  await page.route('**/api/**', async (route) => {
+    const request = route.request()
+    if (request.url().includes('/api/listings')) return route.fallback()
+    const action = request.url().split('/').pop()!
+    actions.push(action)
+    if (action === 'me') expect(request.headers()['authorization']).toBe('Bearer sample-access')
+    await route.fulfill(
+      action === 'logout'
+        ? { status: 204 }
+        : {
+            json:
+              action === 'me' || action === 'register'
+                ? profile
+                : { accessToken: 'sample-access', expiresIn: 900 },
+          },
+    )
+  })
+  await page.goto('/register')
+  await page.locator('#displayName').fill(profile.displayName)
+  await page.locator('#email').fill(profile.email)
+  await page.locator('#password').fill('a test passphrase')
+  await page.locator('#confirm').fill('a test passphrase')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('dialog', { name: 'Log in' })).toBeVisible()
+  await expect(page.locator('#email')).toHaveValue(profile.email)
+  await page.locator('#password').fill('a test passphrase')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page).toHaveURL('http://localhost:5173/')
+  await expect(page.locator('header')).toContainText(profile.displayName)
+  await page.reload()
+  await page.locator('header').getByText(profile.displayName).click()
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page.locator('header')).toContainText('Log in')
+  expect(actions).toContain('refresh')
+  expect(actions).toContain('logout')
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('sample-access')
+})
+
+test('Home collections link to relevant listings and View all opens Explore', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Collections' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next collections' }).click()
+  await expect(page.locator('.collection').last()).toContainText('Furniture')
+  await page.getByRole('button', { name: 'Previous collections' }).click()
+  await page.locator('.collection').first().click()
+  await expect(page.getByRole('heading', { name: 'Books' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByText('Test item', { exact: true })).toBeVisible()
+  await page.getByTitle('Home', { exact: true }).click()
+  await page.getByText('View all').click()
+  await expect(page.getByRole('heading', { name: 'Explore' })).toBeVisible()
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.getByRole('navigation', { name: 'Mobile navigation' }).getByText('Home').click()
+  await expect(page.locator('.collection').first()).toBeVisible()
+  await expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test('header and controls stay aligned when moving between long and empty tabs', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    const positions = () =>
+      page.evaluate(() =>
+        ['header', '.search', '.auth-links', 'h1', '.filter', '.sort', '.switch'].map((selector) => {
+          const rect = document.querySelector(selector)!.getBoundingClientRect()
+          return [rect.x, rect.y, rect.height]
+        }),
+      )
+    let baseline
+    for (const section of ['Explore', 'Favourites', 'Recently viewed']) {
+      if (width > 760) await page.getByTitle(section, { exact: true }).click()
+      else
+        await page
+          .getByRole('navigation', { name: 'Mobile navigation' })
+          .getByText(section === 'Recently viewed' ? 'Recent' : section, { exact: true })
+          .click()
+      await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible()
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((animation) => animation.finished)),
+      )
+      baseline ??= await positions()
+      expect(await positions()).toEqual(baseline)
+    }
+  }
+})
+
+test('account switch preserves email, clears passwords and returns to the current tab', async ({
+  page,
+}) => {
+  await page.goto('/?section=Favourites')
+  await page.getByRole('link', { name: 'Log in' }).first().click()
+  const dialog = page.getByRole('dialog')
+  const email = dialog.locator('#email')
+  const password = dialog.locator('#password')
+  await expect(email).toBeFocused()
+  await email.fill('alex@example.org')
+  await password.fill('sample passphrase')
+  await dialog.getByRole('link', { name: 'Sign up' }).click()
+  await expect(dialog.locator('#displayName')).toBeFocused()
+  await expect(email).toHaveValue('alex@example.org')
+  await expect(password).toHaveValue('')
+  await dialog.getByRole('link', { name: 'Log in' }).click()
+  await expect(password).toBeFocused()
+  await expect(email).toHaveValue('alex@example.org')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Favourites', exact: true })).toBeVisible()
+})
+
+test('signed-in favourites survive refresh and can be removed', async ({ page }) => {
+  let saved = false
+  await page.route('**/api/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.pathname.endsWith('/login') || url.pathname.endsWith('/refresh'))
+      return route.fulfill({ json: { accessToken: 'test-access', expiresIn: 900 } })
+    if (url.pathname.endsWith('/me'))
+      return route.fulfill({
+        json: { id: 9, displayName: 'Buyer', email: 'buyer@example.org', roles: ['USER'] },
+      })
+    if (url.pathname.endsWith('/1/favourite')) {
+      expect(req.headers().authorization).toBe('Bearer test-access')
+      expect(req.method()).toBe(saved ? 'DELETE' : 'PUT')
+      saved = !saved
+      return route.fulfill({ status: 204 })
+    }
+    const items = !saved && url.searchParams.get('section') === 'Favourites' ? [] : [{ ...item, saved }]
+    return route.fulfill({
+      json: { ...catalogue, items, total: items.length, savedCount: Number(saved) },
+    })
+  })
+  await page.goto('/login')
+  await page.locator('#email').fill('buyer@example.org')
+  await page.locator('#password').fill('a test passphrase')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.locator('header')).toContainText('Buyer')
+  const heart = page.getByLabel('Favourite Test item')
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTitle('Favourites').click()
+  await page.reload()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await heart.click()
+  await expect(page.getByText('No favourites yet')).toBeVisible()
+})
