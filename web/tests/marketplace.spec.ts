@@ -30,6 +30,9 @@ const catalogue = {
   conditions: ['Good'],
 }
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/categories', (route) =>
+    route.fulfill({ json: categories.map((c, i) => ({ ...c, id: i + 1, parentId: null })) }),
+  )
   await page.route('**/api/listings*', (route) => route.fulfill({ json: catalogue }))
 })
 
@@ -101,7 +104,8 @@ test('account flow with simulated API responses, reload and logout', async ({ pa
   const actions: string[] = []
   await page.route('**/api/**', async (route) => {
     const request = route.request()
-    if (request.url().includes('/api/listings')) return route.fallback()
+    if (request.url().includes('/api/listings') || request.url().includes('/api/categories'))
+      return route.fallback()
     const action = request.url().split('/').pop()!
     actions.push(action)
     if (action === 'me') expect(request.headers()['authorization']).toBe('Bearer sample-access')
@@ -214,6 +218,7 @@ test('signed-in favourites survive refresh and can be removed', async ({ page })
   await page.route('**/api/**', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
+    if (url.pathname.endsWith('/categories')) return route.fallback()
     if (url.pathname.endsWith('/login') || url.pathname.endsWith('/refresh'))
       return route.fulfill({ json: { accessToken: 'test-access', expiresIn: 900 } })
     if (url.pathname.endsWith('/me'))

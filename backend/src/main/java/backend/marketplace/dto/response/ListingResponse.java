@@ -14,5 +14,9 @@ public record ListingResponse(
         String avatar,
         Instant createdAt,
         String image,
+        String stateRegion,
+        boolean pickup,
+        boolean courier,
+        BigDecimal courierFee,
         boolean saved
 ) {}

@@ -49,7 +49,7 @@ class DatabaseMigrationTests {
 
     @Test
     void applicationStartsWithFlywayAndMigrationsAreRepeatableWithoutChanges() {
-        assertEquals("2", flyway.info().current().getVersion().toString());
+        assertEquals("3", flyway.info().current().getVersion().toString());
         assertDoesNotThrow(() -> flyway.validate());
         assertEquals(0, flyway.migrate().migrationsExecuted);
         assertEquals(Set.of("ADMIN", "USER"), new TreeSet<>(jdbc.queryForList("SELECT code FROM roles", String.class)));

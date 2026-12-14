@@ -3,12 +3,13 @@ import axios from 'axios'
 export type Profile = { id: number; displayName: string; email: string; roles: string[] }
 type Access = { accessToken: string; expiresIn: number }
 
+export const apiBase =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+    ? location.protocol + '//' + location.hostname + ':8082/api'
+    : '/api')
 const api = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_BASE_URL ||
-    (import.meta.env.DEV || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
-      ? location.protocol + '//' + location.hostname + ':8082/api'
-      : '/api'),
+  baseURL: apiBase,
   timeout: 12000,
   withCredentials: true,
   headers: { 'X-Loopify-Web': '1' },
@@ -44,12 +45,18 @@ export async function request<T>(
   url: string,
   method = 'GET',
   authenticated = true,
-  signal?: AbortSignal,
+  options: { signal?: AbortSignal; data?: unknown; responseType?: 'blob' } = {},
 ) {
-  if (!authenticated) return (await api.get<T>(url, { signal })).data
+  if (!authenticated) return (await api.get<T>(url, options)).data
   if (!token || expires < Date.now() + 15000) await renew()
   const fetch = () =>
-    api.request<T>({ url, method, signal, headers: { Authorization: 'Bearer ' + token } })
+    api.request<T>({
+      url,
+      method,
+      ...options,
+      timeout: options.data instanceof FormData ? 60000 : 12000,
+      headers: { Authorization: 'Bearer ' + token },
+    })
   const previous = token
   try {
     return (await fetch()).data
