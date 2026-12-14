@@ -1,0 +1,36 @@
+package backend.user.entity;
+
+import backend.user.enums.AccountStatus;
+import lombok.Getter;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Getter
+@Entity
+@Table(name = "users")
+public class User {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String email;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String passwordHash;
+    private String displayName;
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.VARCHAR)
+    private AccountStatus accountStatus = AccountStatus.ACTIVE;
+    private LocalDateTime deletedAt;
+    @Version private long version;
+
+    protected User() {}
+
+    public User(String email, String passwordHash, String displayName) {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.displayName = displayName;
+    }
+
+    public boolean active() {
+        return accountStatus == AccountStatus.ACTIVE && deletedAt == null;
+    }
+}

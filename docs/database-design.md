@@ -1,6 +1,6 @@
 # Loopify database design
 
-Design date: 13 December 2026. Initial Flyway implementation: 14 December 2026. The database schema is implemented; JPA entities, registration, authentication and marketplace services remain subsequent work.
+Design date: 13 December 2026. Initial Flyway implementation: 14 December 2026. The database schema and [authentication API](authentication.md) are implemented. Marketplace services are planned.
 
 ## Introduction
 
@@ -8,7 +8,7 @@ Loopify is a C2C preloved marketplace using one shared Spring Boot API for React
 
 The initial repository inspection is recorded in [project-status.md](project-status.md). The editable [ERD](diagrams/erd.drawio) contains a complete master and eight module pages. The data dictionary and relationships below are generated from the same design model as the ERD. See the [database implementation guide](../database/README.md) for migrations, commands, configuration and verified behavior.
 
-The local schema now contains 26 application tables plus Flyway history, with 45 foreign keys and 80 enforced CHECK constraints. V1 creates the schema and V2 seeds USER/ADMIN roles, without user accounts. Credentials are external, Flyway owns schema changes, and Hibernate uses validation. Seven real-MySQL integration tests cover the executable schema contract and important database guards. Runtime services and JPA mappings are not yet implemented.
+The local schema now contains 26 application tables plus Flyway history, with 45 foreign keys and 80 enforced CHECK constraints. V1 creates the schema and V2 seeds USER/ADMIN roles, without user accounts. Credentials are external, Flyway owns schema changes, and Hibernate uses validation. Seven real-MySQL integration tests cover the executable schema contract and important database guards. The authentication service maps users, roles, user roles and refresh tokens with JPA.
 
 The supplied handover ended at section 18, item 9 (Relationships). This document covers all available requirements, including constraints, workflows, concurrency and implementation guidance. It does not assume requirements from missing text.
 

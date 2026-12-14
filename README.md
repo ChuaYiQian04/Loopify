@@ -8,15 +8,16 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development — initial database implementation complete.** The web and mobile applications are scaffolded. The backend now applies versioned Flyway migrations for the reviewed schema, with real-MySQL integration tests. JPA entities, registration, authentication and marketplace features are the next phases.
+**In development.** The backend includes Flyway migrations and a [registration and authentication API](docs/authentication.md). Web and mobile are scaffolded. Marketplace features and client authentication screens are planned.
 
 | Phase | Status |
 |---|---|
 | Project and local environment setup | Completed |
 | Relational database design and ERD | Design documented; structural checks pass |
 | Flyway migrations, role seed and database integration tests | Implemented and validated locally |
-| Backend entities | Planned |
-| Authentication and marketplace APIs | Planned |
+| Backend entities | User, Role, UserRole and RefreshToken |
+| Registration, login, refresh, logout and current user | Implemented in the backend |
+| Marketplace APIs | Planned |
 | Customer website and mobile screens | Planned |
 | Messaging, simulated payments and administration | Planned |
 
@@ -37,16 +38,16 @@ These describe the intended product scope, rather than features currently availa
 |---|---|
 | Website | React, TypeScript, Vite, React Router, Axios, Tailwind CSS |
 | Mobile | React Native, Expo, Expo Router, TypeScript, Axios |
-| Backend | Java 21, Spring Boot, Gradle, Spring Web MVC, Spring Data JPA, Hibernate, Spring Security, Jakarta Validation, Flyway |
+| Backend | Java 21, Spring Boot, Gradle, Spring Web MVC, Spring Data JPA, Hibernate, Spring Security, JWT, Jakarta Validation, Flyway |
 | Database | MySQL, InnoDB, utf8mb4 |
-| Planned backend additions | JWT authentication, WebSocket messaging |
+| Planned backend additions | WebSocket messaging |
 | Development tools | Git, VS Code, DBeaver, Draw.io |
 
 Both clients communicate independently with the same backend. Controllers will accept and return DTOs, services will handle business rules, and repositories will access MySQL. Clients do not connect directly to the database.
 
 ## Database design
 
-The proposed schema contains **26 tables, 246 columns and 45 foreign-key relationships**. It covers accounts and authorization, listings, offers, carts, orders, payments, fulfilment, messaging, reviews, notifications and moderation.
+The database schema contains **26 tables, 246 columns and 45 foreign-key relationships**. It covers accounts and authorization, listings, offers, carts, orders, payments, fulfilment, messaging, reviews, notifications and moderation.
 
 Key decisions include:
 
@@ -115,6 +116,6 @@ cd backend
 .\gradlew.bat bootRun
 ```
 
-Flyway applies pending migrations on startup, and Hibernate uses `ddl-auto=validate`. Run `.\gradlew.bat databaseInfo` to inspect migration status, `.\gradlew.bat databaseValidate` to validate checksums, and `.\gradlew.bat build` to run database integration tests and package the backend. Tests create and remove uniquely named temporary schemas; see the database guide for required MySQL permissions. Spring Security is installed, but application login and JWT flows are not configured yet.
+Flyway applies pending migrations on startup, and Hibernate uses `ddl-auto=validate`. Run `.\gradlew.bat databaseInfo` to inspect migration status, `.\gradlew.bat databaseValidate` to validate checksums, and `.\gradlew.bat build` to run database integration tests and package the backend. Tests create and remove uniquely named temporary schemas; see the database guide for required MySQL permissions. See the [authentication guide](docs/authentication.md) for JWT configuration and API examples.
 
 Keep database passwords, JWT secrets and other credentials out of version control. No real payment gateway or production deployment is required for the current portfolio scope.

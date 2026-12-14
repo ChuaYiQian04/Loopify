@@ -52,9 +52,9 @@ The maintenance commands target only the configured `loopify` schema and do not 
 
 ## Validation performed
 
-Seven integration tests run against real MySQL, using uniquely created `loopify_test_<random ID>` schemas, not the development schema. The test account therefore needs CREATE/DROP DATABASE privileges. Each test-owned schema is removed after use; pre-existing schemas are never reused or deleted. Most test data is additionally rolled back per test.
+The database and authentication integration tests run against real MySQL, using uniquely created `loopify_test_<random ID>` schemas, not the development schema. The test account therefore needs CREATE/DROP DATABASE privileges. Each test-owned schema is removed after use; pre-existing schemas are never reused or deleted. Most test data is additionally rolled back per test.
 
-The tests cover:
+The seven database tests cover the following behaviours. The [authentication tests](../backend/src/test/java/backend/database/AuthApiTests.java) exercise the HTTP API separately.
 
 1. Spring Boot startup with Flyway and Hibernate validation, role seeds, and a repeat migration applying zero changes.
 2. Every application table, column type/nullability/generated flag, unique key, secondary index, foreign-key deletion/update rule, and enforced CHECK name compared with the ERD-derived contract.
@@ -64,7 +64,7 @@ The tests cover:
 6. Historical title/price snapshots and restrictive deletion of purchased listings/orders.
 7. Two independent transactions competing to reserve one listing, with exactly one successful conditional update.
 
-This verifies database behavior, not completed marketplace services. Participant authorization, category-cycle detection, checkout orchestration, offer expiry, total calculations, payment callbacks, WebSocket permissions and review eligibility must be implemented and tested in their respective backend phases. There are no JPA entities yet, so Hibernate validation currently has no entity mappings to compare; the metadata contract test supplies exhaustive schema checks until mappings are added.
+This verifies database behavior, not completed marketplace services. Participant authorization, category-cycle detection, checkout orchestration, offer expiry, total calculations, payment callbacks, WebSocket permissions and review eligibility must be implemented and tested in their respective backend phases. Hibernate validates the mapped account, role, membership and refresh token fields. The metadata test covers all 26 application tables.
 
 Flyway 12.11.0 reports that MySQL 26.10 is newer than its verified server range (the warning names 9.4 as its latest verified version). Migrations, checksum validation and the integration suite all passed on this server. Keep this compatibility warning visible when upgrading either dependency; no verification warning was suppressed.
 
