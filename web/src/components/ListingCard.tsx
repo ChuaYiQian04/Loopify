@@ -1,5 +1,7 @@
+import { useState } from 'react'
+import { useRecords } from '../selling'
 import { Button } from './Button'
-import { Heart, MapPin } from 'lucide-react'
+import { Heart, MapPin, Truck } from 'lucide-react'
 import type { Listing } from '../catalogue'
 import { ListingImage } from './ListingImage'
 import { Modal } from './Modal'
@@ -42,7 +44,9 @@ function Info({ item }: { item: Listing }) {
     <div className="item-info">
       <h3>{item.title}</h3>
       <div className="item-price">
-        <strong>RM {item.price.toLocaleString('en-MY')}</strong>
+        <strong>
+          RM {item.price.toLocaleString('en-MY', { minimumFractionDigits: item.price % 1 ? 2 : 0 })}
+        </strong>
         <span>{item.condition}</span>
       </div>
       <Seller item={item} />
@@ -68,15 +72,47 @@ export function ListingCard({ item, toggle, open }: Props) {
   )
 }
 export function Details({ item, toggle, open }: Props) {
+  const { data: images } = useRecords<string>('/listings/' + item.id + '/photos', false)
+  const [active, setActive] = useState(0)
   return (
     <Modal title="Listing details" kind="detail" close={open}>
-      <Photo item={item} />
+      <div>
+        <Photo item={{ ...item, image: images?.[active] ?? item.image }} />
+        {images && images.length > 1 && (
+          <div className="gallery">
+            {images.map((image, index) => (
+              <Button
+                key={image}
+                variant="plain"
+                className="thumb"
+                aria-label={'Photo ' + (index + 1)}
+                aria-pressed={active === index}
+                onClick={() => setActive(index)}
+              >
+                <ListingImage image={image} alt="" />
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
       <div>
         <Info item={item} />
         <p className="place">
           <MapPin />
-          {item.city}
+          {[item.city, item.stateRegion].filter(Boolean).join(', ')}
         </p>
+        {(item.pickup || item.courier) && (
+          <p className="place">
+            <Truck />
+            {[
+              item.pickup && 'Self-pickup',
+              item.courier &&
+                (item.courierFee ? 'Courier RM ' + item.courierFee.toFixed(2) : 'Free courier delivery'),
+            ]
+              .filter(Boolean)
+              .join(' / ')}
+          </p>
+        )}
         <p>{item.details}</p>
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />

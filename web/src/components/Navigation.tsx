@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom'
 import {
   ChevronRight,
   Tag,
+  Package,
+  FolderTree,
+  Plus,
   CircleUserRound,
   Clock3,
   Compass,
@@ -41,7 +44,7 @@ export function Sidebar({
   collapsed: boolean
   onCollapse: () => void
   close: () => void
-  categories: Category[]
+  categories: Pick<Category, 'name' | 'slug'>[]
 }) {
   return (
     <>
@@ -75,6 +78,34 @@ export function Sidebar({
             {label === 'Favourites' && savedCount > 0 && <small>{savedCount}</small>}
           </Button>
         ))}
+        {!user && (
+          <Button variant="plain" title="Sell" onClick={() => browse({ section: 'Sell' })}>
+            <Plus />
+            <span>Sell</span>
+          </Button>
+        )}
+        {user && (
+          <Button
+            variant="plain"
+            title="My listings"
+            aria-current={section === 'My listings' ? 'page' : undefined}
+            onClick={() => browse({ section: 'My listings' })}
+          >
+            <Package />
+            <span>My listings</span>
+          </Button>
+        )}
+        {user?.roles.includes('ADMIN') && (
+          <Button
+            variant="plain"
+            title="Manage categories"
+            aria-current={section === 'Manage categories' ? 'page' : undefined}
+            onClick={() => browse({ section: 'Manage categories' })}
+          >
+            <FolderTree />
+            <span>Manage categories</span>
+          </Button>
+        )}
         {!!categories.length && <h4>Categories</h4>}
         {categories.map(({ name, slug }) => (
           <Button

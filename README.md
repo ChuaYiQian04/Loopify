@@ -8,7 +8,7 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development.** The backend includes Flyway migrations and a [registration and authentication API](docs/authentication.md). The React website includes live authentication, marketplace search, favourites and viewing history backed by MySQL. The mobile application is scaffolded.
+**In development.** The backend includes Flyway migrations and a [registration and authentication API](docs/authentication.md). The React website includes live authentication, marketplace search, selling, category administration, favourites and viewing history backed by MySQL. The mobile application is scaffolded.
 
 | Phase | Status |
 |---|---|
@@ -17,10 +17,10 @@ This personal portfolio project explores full-stack development through a React 
 | Flyway migrations, role seed and database integration tests | Implemented and validated locally |
 | Backend entities | User, Role, UserRole and RefreshToken |
 | Registration, login, refresh, logout and current user | Implemented in the backend |
-| Marketplace APIs | Planned |
-| Customer website | Home, Explore, favourites, recently viewed, registration, login and account |
+| Marketplace APIs | Browsing, categories, seller listings, photos, favourites and history |
+| Customer website | Home, Explore, favourites, recently viewed, registration, login, account, Sell and My listings |
 | Native mobile screens | Planned |
-| Messaging, simulated payments and administration | Planned |
+| Messaging, simulated payments and remaining administration | Planned |
 
 ## Planned capabilities
 
@@ -109,9 +109,13 @@ Use a reachable development-machine address for the mobile API connection when r
 
 ### Marketplace data
 
-Start the backend and website together. The website calls GET /api/listings for public listings, search, filters and pagination. A fresh database has no categories or listings. Home shows an empty state until an active seller has a visible, active listing in an active category. Publishing and image uploads are still pending.
+Start the backend and website together. Flyway V3 adds six top-level categories and six subcategories on a fresh database. Home stays empty until a seller publishes a listing. Search, filters and pagination use GET /api/listings.
 
-Listing image keys resolve under /media/ on the website by default. Set VITE_MEDIA_BASE_URL to the public media directory if hosted separately. Home builds collections from categories with cover images.
+Sign in and select **Sell**. Enter the item details, price and location, then select courier delivery, self-pickup or both. Save a draft without photos or add a cover photo and publish. **My listings** lets owners edit, pause, republish and remove their items. The category is fixed after publication. Reserved and sold items are read-only.
+
+Upload up to six JPEG or PNG photos per listing, up to 5 MB and 25 megapixels each. The first photo is the cover. The server writes re-encoded JPEGs to ./uploads relative to its working directory. Set LOOPIFY_MEDIA_DIR to an absolute persistent directory outside the public web root for deployments. Back up the files together with MySQL. The default /api/media endpoint checks visibility and ownership. Removed listings retain their files. Home shows collections when at least two categories have photos.
+
+**Manage categories** appears in the sidebar for accounts with the ADMIN role. Administrators can create top-level categories and subcategories, rename them and toggle their visibility. Disabling a parent also hides its descendants and their listings. No administrator account is created automatically.
 
 Signed-in favourites and recent views are stored per account in MySQL. Guests can browse and keep their last 50 views in the current tab. Signing in keeps guest history separate.
 

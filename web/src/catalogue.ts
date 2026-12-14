@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { request } from './session'
+import { apiBase, request } from './session'
 
 export type Listing = {
   id: number
@@ -7,6 +7,10 @@ export type Listing = {
   details: string
   price: number
   city: string
+  stateRegion: string
+  courier: boolean
+  courierFee: number
+  pickup: boolean
   condition: string
   seller: string
   avatar: string | null
@@ -29,7 +33,7 @@ type Catalogue = {
 export function mediaUrl(key: string | null) {
   if (!key || key.split('/').some((part) => !part || part === '.' || part === '..')) return
   return (
-    (import.meta.env.VITE_MEDIA_BASE_URL || '/media/').replace(/\/?$/, '/') +
+    (import.meta.env.VITE_MEDIA_BASE_URL || apiBase + '/media/').replace(/\/?$/, '/') +
     key.split('/').map(encodeURIComponent).join('/')
   )
 }
@@ -64,12 +68,9 @@ export function useCatalogue(search: string, userId: number | undefined, restori
     const timeout = setTimeout(
       async () => {
         try {
-          const data = await request<Catalogue>(
-            '/listings?' + params,
-            'GET',
-            !!userId,
-            controller.signal,
-          )
+          const data = await request<Catalogue>('/listings?' + params, 'GET', !!userId, {
+            signal: controller.signal,
+          })
           if (!controller.signal.aborted) setResult({ key, userId, data })
         } catch {
           if (!controller.signal.aborted) setResult({ key, userId })

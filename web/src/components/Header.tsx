@@ -3,9 +3,10 @@ import { OptionPicker } from './OptionPicker'
 import { Button } from './Button'
 import { useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Menu, MapPin, CircleUserRound, X } from 'lucide-react'
+import { Plus, Search, Menu, MapPin, CircleUserRound, X } from 'lucide-react'
 import type { Profile } from '../session'
 type Props = {
+  sell: () => void
   cities: string[]
   query: string
   city: string
@@ -17,6 +18,7 @@ type Props = {
   onCity: (city: string) => void
 }
 export function Header({
+  sell,
   cities,
   query,
   city,
@@ -33,7 +35,7 @@ export function Header({
       if (
         e.key === '/' &&
         !document.querySelector('dialog[open]') &&
-        document.activeElement !== input.current
+        !document.activeElement?.matches('input,textarea,select,[contenteditable]')
       ) {
         e.preventDefault()
         input.current?.focus()
@@ -80,10 +82,16 @@ export function Header({
           {restoring ? (
             'Checking session…'
           ) : user ? (
-            <Link className="button" to={'/account' + search}>
-              <CircleUserRound />
-              {user.displayName}
-            </Link>
+            <>
+              <Button className="sell-action" variant="primary" onClick={sell}>
+                <Plus />
+                Sell
+              </Button>
+              <Link aria-label="My account" className="button profile-link" to={'/account' + search}>
+                <CircleUserRound />
+                <span>{user.displayName}</span>
+              </Link>
+            </>
           ) : (
             <>
               <Link to={'/login' + search}>Log in</Link>

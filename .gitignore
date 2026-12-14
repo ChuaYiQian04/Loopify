@@ -11,3 +11,7 @@
 /docs/tools/build-database-design.cjs
 /docs/tools/validate-database-design.ps1
 /database/tools/generate-initial-migration.cjs
+
+# Local listing media
+/backend/uploads/
+/uploads/

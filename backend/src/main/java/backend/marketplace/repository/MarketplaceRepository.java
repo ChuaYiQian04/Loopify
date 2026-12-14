@@ -21,9 +21,9 @@ public class MarketplaceRepository {
     // Start at active roots so deactivating a parent hides its whole subtree.
     private static final String TREE = """
             WITH RECURSIVE active AS (
-                SELECT id, name, slug, sort_order FROM categories WHERE parent_id IS NULL AND is_active
+                SELECT id, name, slug, sort_order, name AS root_name, slug AS root_slug, sort_order AS root_sort FROM categories WHERE parent_id IS NULL AND is_active
                 UNION ALL
-                SELECT c.id, c.name, c.slug, c.sort_order FROM categories c
+                SELECT c.id, c.name, c.slug, c.sort_order, parent.root_name, parent.root_slug, parent.root_sort FROM categories c
                 JOIN active parent ON parent.id = c.parent_id WHERE c.is_active
             )
             """;
@@ -57,8 +57,9 @@ public class MarketplaceRepository {
     }
 
     public List<CategoryResponse> categories() {
-        return db.query(TREE + "SELECT c.slug, c.name, count(*), min(" + COVER + ") "
-                + VISIBLE + " GROUP BY c.slug, c.name, c.sort_order ORDER BY c.sort_order, c.name",
+        return db.query(TREE + "SELECT c.root_slug, c.root_name, count(*), min(" + COVER + ") "
+                + VISIBLE
+                + " GROUP BY c.root_slug, c.root_name, c.root_sort ORDER BY c.root_sort, c.root_name",
                 (rs, row) -> new CategoryResponse(rs.getString(1), rs.getString(2), rs.getLong(3), rs.getString(4)));
     }
 
@@ -88,7 +89,7 @@ public class MarketplaceRepository {
             }
         }
         if (search.category() != null) {
-            from += " AND c.slug = :category";
+            from += " AND (c.slug = :category OR c.root_slug = :category)";
             args.addValue("category", search.category());
         }
         if (search.city() != null) {
@@ -122,14 +123,16 @@ public class MarketplaceRepository {
         args.addValue("size", pageSize).addValue("offset", (page - 1) * pageSize);
         var items = db.query(TREE + """
                 SELECT l.id, l.title, l.description, l.price, l.city, l.item_condition,
-                       u.display_name, u.avatar_url, l.created_at,
+                       u.display_name, u.avatar_url, l.created_at, l.state_region,
+                       l.allows_pickup, l.allows_courier, l.courier_fee,
                 """ + COVER + " AS image, " + SAVED + " AS saved " + from
                 + " ORDER BY " + order + ", l.id DESC LIMIT :size OFFSET :offset", args,
                 (rs, row) -> new ListingResponse(rs.getLong("id"), rs.getString("title"),
                         rs.getString("description"), rs.getBigDecimal("price"), rs.getString("city"),
                         label(rs.getString("item_condition")), rs.getString("display_name"), rs.getString("avatar_url"),
                         rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
-                        rs.getString("image"), rs.getBoolean("saved")));
+                        rs.getString("image"), rs.getString("state_region"), rs.getBoolean("allows_pickup"),
+                        rs.getBoolean("allows_courier"), rs.getBigDecimal("courier_fee"), rs.getBoolean("saved")));
         return new ListingPage(items, total, page, pages);
     }
 
@@ -139,6 +142,16 @@ public class MarketplaceRepository {
 
     private static String label(String code) {
         return code.charAt(0) + code.substring(1).toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+    }
+
+    public List<String> photos(long id) {
+        return db.queryForList(TREE + "SELECT i.storage_key FROM listing_images i JOIN listings l ON l.id=i.listing_id "
+                + PUBLIC_JOINS + " AND l.id=:id ORDER BY i.position", Map.of("id", id), String.class);
+    }
+
+    public boolean publicPhoto(String key) {
+        return count(VISIBLE + " AND EXISTS (SELECT 1 FROM listing_images i WHERE i.listing_id=l.id AND i.storage_key=:key)",
+                new MapSqlParameterSource("key", key)) > 0;
     }
 
     public boolean lockVisibleListing(long id) {

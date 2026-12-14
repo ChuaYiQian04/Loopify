@@ -17,6 +17,11 @@ import { Home } from './pages/Home'
 import { Modal } from './components/Modal'
 import * as session from './session'
 import './App.css'
+import './pages/Management.css'
+import { MyListings } from './pages/MyListings'
+import { ListingEditor } from './pages/ListingEditor'
+import { Categories } from './pages/Categories'
+import { useRecords, type CategoryEntry } from './selling'
 
 type Params = Record<string, string>
 
@@ -51,7 +56,12 @@ function Marketplace() {
   const home = params.size === 0
   const section = home ? 'Home' : get('section') || 'Explore'
   const category = get('category')
-  const categoryName = categories.find((c) => c.slug === category)?.name || category
+  const management = ['Sell', 'My listings', 'Manage categories'].includes(section)
+  const { data: tree, reload: reloadTree } = useRecords<CategoryEntry>('/categories', false)
+  const roots = tree?.filter((c) => !c.parentId) ?? categories
+  const selected = tree?.find((c) => c.slug === category)
+  const children = selected ? tree?.filter((c) => c.parentId === (selected.parentId ?? selected.id)) : []
+  const categoryName = selected?.name || categories.find((c) => c.slug === category)?.name || category
   const query = get('q')
   const title = query.trim() ? 'Search results' : categoryName || section
   const city = get('city')
@@ -131,13 +141,48 @@ function Marketplace() {
     void remember(item.id)
   }
   const browse = (values: Params) => change(values, true)
+  const sell = () => browse({ section: 'Sell' })
+  function managementPage() {
+    if (restoring) return <p>Checking account...</p>
+    if (!user)
+      return (
+        <div className="empty">
+          <h2>Log in to continue</h2>
+          <Button variant="primary" onClick={() => navigate('/login' + search)}>
+            Log in
+          </Button>
+        </div>
+      )
+    if (section === 'Manage categories')
+      return user.roles.includes('ADMIN') ? (
+        <Categories
+          refresh={() => {
+            refresh()
+            reloadTree()
+          }}
+        />
+      ) : (
+        <p role="alert">Administrator access required.</p>
+      )
+    if (section === 'Sell')
+      return (
+        <ListingEditor
+          cancel={() => browse({ section: 'My listings' })}
+          done={() => {
+            refresh()
+            browse({ section: 'My listings' })
+          }}
+        />
+      )
+    return <MyListings sell={sell} refresh={refresh} />
+  }
   const navigation = { section, category, user, search, browse }
   const actions = { toggle, open }
   const nav = (
     <Sidebar
       {...navigation}
       savedCount={savedCount}
-      categories={categories}
+      categories={roots}
       collapsed={collapsed}
       onCollapse={() => collapse(!collapsed)}
       close={() => setMenu(false)}
@@ -173,6 +218,7 @@ function Marketplace() {
       )}
       <main>
         <Header
+          sell={sell}
           cities={cities}
           query={query}
           city={city}
@@ -180,8 +226,8 @@ function Marketplace() {
           restoring={restoring}
           search={search}
           openMenu={() => setMenu(true)}
-          onSearch={(q) => change({ q }, false, true)}
-          onCity={(city) => change({ city })}
+          onSearch={(q) => change({ q }, management, true)}
+          onCity={(city) => change({ city }, management)}
         />
         {offline && (
           <p role="alert" className="offline">
@@ -197,7 +243,9 @@ function Marketplace() {
           </p>
         )}
         <section className="content">
-          {home ? (
+          {management ? (
+            managementPage()
+          ) : home ? (
             (status ??
             (items.length ? (
               <Home items={items} categories={categories} {...actions} browse={browse} />
@@ -216,6 +264,26 @@ function Marketplace() {
                 onFilter={() => setFilterOpen(true)}
                 onSort={(sort) => change({ sort })}
               />
+              {!!children?.length && (
+                <div className="category-choices">
+                  {children.map((c) => (
+                    <Button
+                      key={c.id}
+                      aria-pressed={c.id === selected?.id}
+                      onClick={() =>
+                        change({
+                          category:
+                            c.id === selected?.id
+                              ? (tree?.find((p) => p.id === c.parentId)?.slug ?? '')
+                              : c.slug,
+                        })
+                      }
+                    >
+                      {c.name}
+                    </Button>
+                  ))}
+                </div>
+              )}
               {status ?? (
                 <>
                   {!!(filters || city || query) && (

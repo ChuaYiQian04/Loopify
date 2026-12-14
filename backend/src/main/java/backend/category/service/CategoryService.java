@@ -1,0 +1,58 @@
+package backend.category.service;
+
+import backend.category.dto.request.CategoryRequest;
+import backend.category.dto.response.CategoryResponse;
+import backend.category.repository.CategoryRepository;
+import backend.common.exception.InvalidFieldException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+public class CategoryService {
+    private final CategoryRepository repository;
+
+    public CategoryService(CategoryRepository repository) {
+        this.repository = repository;
+    }
+
+    public List<CategoryResponse> list(boolean admin) {
+        return repository.list(admin);
+    }
+
+    @Transactional
+    public void save(Long id, CategoryRequest input) {
+        repository.lockTree();
+        var all = list(true);
+        String name = input.name().strip();
+        if (repository.duplicate(name, input.parentId(), id)) {
+            throw new InvalidFieldException("name", "This category name already exists under this parent.");
+        }
+        if (id == null) {
+            if (input.parentId() != null && all.stream().noneMatch(c -> c.id() == input.parentId() && c.parentId() == null)) {
+                throw new InvalidFieldException("parentId", "Choose a top-level category.");
+            }
+            String base = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+            String slug = base;
+            if (base.isEmpty() || all.stream().anyMatch(c -> c.slug().equals(base))) {
+                slug = (slug.isEmpty() ? "category" : slug) + "-" + UUID.randomUUID().toString().substring(0, 8);
+            }
+            repository.create(name, slug, input.parentId(), input.active());
+        } else {
+            var current = all.stream().filter(c -> c.id() == id).findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            if (!Objects.equals(current.parentId(), input.parentId())) {
+                throw new InvalidFieldException("parentId", "The parent cannot be changed.");
+            }
+            if (repository.update(id, name, input.active(), input.version()) == 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+        }
+    }
+}

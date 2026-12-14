@@ -6,7 +6,7 @@ The `loopify` schema is managed by Flyway. The initial migrations have been appl
 
 - 26 application tables, 246 application columns, 45 foreign keys and 80 enforced CHECK constraints.
 - One additional `flyway_schema_history` table recording migration versions and checksums.
-- `USER` and `ADMIN` role definitions. No user accounts, passwords or sample marketplace records are seeded.
+- `USER` and `ADMIN` role definitions. No user accounts, passwords or sample products are seeded.
 - InnoDB tables with utf8mb4 and utf8mb4_0900_ai_ci defaults. Email uniqueness is case-insensitive with accent-sensitive comparison; status/code/reference fields use case-sensitive comparison.
 
 The editable ERD is [docs/diagrams/erd.drawio](../docs/diagrams/erd.drawio), with the complete [data dictionary](../docs/database-design.md). SQL migrations are under [backend/src/main/resources/db/migration](../backend/src/main/resources/db/migration).
@@ -15,6 +15,7 @@ The editable ERD is [docs/diagrams/erd.drawio](../docs/diagrams/erd.drawio), wit
 |---|---|
 | V1__create_initial_schema.sql | Sets schema defaults, creates all tables, indexes and checks, then adds foreign keys after both ends exist. |
 | V2__seed_roles.sql | Inserts USER and ADMIN permission definitions. |
+| V3__seed_categories.sql | Adds the initial two-level category tree, preserving existing slugs. |
 
 ## Local configuration
 
@@ -70,7 +71,7 @@ Flyway 12.11.0 reports that MySQL 26.10 is newer than its verified server range 
 
 ## Changing the schema
 
-Once applied or shared, V1 and V2 are immutable. Add V3 and subsequent migrations for changes; do not edit historical checksums, disable validation, delete history rows or use Hibernate update to bypass migrations. MySQL DDL is not transactionally rolled back as a complete multi-statement migration. If an initial migration fails, inspect the schema and error before any recovery operation; do not automatically clean or repair it.
+Once applied or shared, V1 through V3 are immutable. Add V4 and subsequent migrations for changes; do not edit historical checksums, disable validation, delete history rows or use Hibernate update to bypass migrations. MySQL DDL is not transactionally rolled back as a complete multi-statement migration. If an initial migration fails, inspect the schema and error before any recovery operation; do not automatically clean or repair it.
 
 1. Add a new SQL file under [db/migration](../backend/src/main/resources/db/migration) using the next version number, such as `V3__describe_change.sql`.
 2. Update the [schema contract](../backend/src/test/resources/database-schema-contract.properties), [data dictionary](../docs/database-design.md) and [ERD](../docs/diagrams/erd.drawio) to reflect the change. Adjust integration tests that depend on the migration version or schema.
@@ -78,4 +79,4 @@ Once applied or shared, V1 and V2 are immutable. Add V3 and subsequent migration
 
 ### Implementation notes
 
-The category service must prevent self-parenting and cycles because MySQL CHECK expressions cannot reference the auto-increment ID. User-block foreign keys use RESTRICT so MySQL can enforce the no-self-block rule. Account deactivation preserves the user record. A permanent purge must explicitly remove block relationships first.
+Categories have fixed parents. New children may only be created under a root category, preventing cycles. User-block foreign keys use RESTRICT so MySQL can enforce the no-self-block rule. Account deactivation preserves the user record. A permanent purge must explicitly remove block relationships first.
