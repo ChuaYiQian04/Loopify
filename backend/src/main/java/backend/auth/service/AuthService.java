@@ -2,7 +2,7 @@ package backend.auth.service;
 
 import backend.auth.dto.request.LoginRequest;
 import backend.auth.dto.request.RegisterRequest;
-import backend.auth.dto.response.ProfileResponse;
+import backend.user.dto.response.ProfileResponse;
 import backend.auth.dto.response.TokenResponse;
 import backend.common.exception.DuplicateEmailException;
 import backend.common.exception.InvalidFieldException;
@@ -50,13 +50,7 @@ public class AuthService {
         User user = userRepository.saveAndFlush(new User(
                 email, passwordEncoder.encode(input.password()), input.displayName().strip()));
         userRoleRepository.save(new UserRole(user, role));
-        return profile(user, List.of(role.getCode()));
-    }
-
-    @Transactional(readOnly = true)
-    public ProfileResponse getCurrentUser(Long userId) {
-        User user = userRepository.findById(userId).filter(User::active).orElseThrow(UnauthorizedException::new);
-        return profile(user, userRoleRepository.codes(userId));
+        return ProfileResponse.from(user, List.of(role.getCode()));
     }
 
     @Transactional
@@ -77,10 +71,6 @@ public class AuthService {
 
     public void logout(String value) {
         tokenService.logout(value);
-    }
-
-    private ProfileResponse profile(User user, List<String> roles) {
-        return new ProfileResponse(user.getId(), user.getEmail(), user.getDisplayName(), roles);
     }
 
     private static String normalize(String email) {

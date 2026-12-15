@@ -4,7 +4,8 @@ import { Button } from '../components/Button'
 import { OwnerPhoto } from '../components/OwnerPhoto'
 import { Modal } from '../components/Modal'
 import { request } from '../session'
-import { describeError, useRecords, type OwnedListing } from '../selling'
+import { describeError, useRecords } from '../records'
+import { type OwnedListing } from '../selling'
 import { ListingEditor } from './ListingEditor'
 
 const labels = {

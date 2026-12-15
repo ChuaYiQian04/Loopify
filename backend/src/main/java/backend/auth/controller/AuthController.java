@@ -3,14 +3,12 @@ package backend.auth.controller;
 import backend.auth.dto.request.LoginRequest;
 import backend.auth.dto.request.RefreshTokenRequest;
 import backend.auth.dto.request.RegisterRequest;
-import backend.auth.dto.response.ProfileResponse;
+import backend.user.dto.response.ProfileResponse;
 import backend.auth.dto.response.TokenResponse;
 import backend.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -39,10 +37,5 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@Valid @RequestBody RefreshTokenRequest input) {
         authService.logout(input.refreshToken());
-    }
-
-    @GetMapping("/users/me")
-    public ProfileResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return authService.getCurrentUser(Long.valueOf(jwt.getSubject()));
     }
 }

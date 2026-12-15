@@ -3,13 +3,8 @@ import { ImagePlus, X, Truck, MapPin } from 'lucide-react'
 import { Button } from '../components/Button'
 import { OwnerPhoto } from '../components/OwnerPhoto'
 import { request } from '../session'
-import {
-  describeError,
-  orderedCategories,
-  useRecords,
-  type CategoryEntry,
-  type OwnedListing,
-} from '../selling'
+import { describeError, useRecords } from '../records'
+import { orderedCategories, type CategoryEntry, type OwnedListing } from '../selling'
 
 type Props = { item?: OwnedListing; done: () => void; cancel: () => void }
 const conditions = {

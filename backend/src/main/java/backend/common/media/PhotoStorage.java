@@ -1,4 +1,4 @@
-package backend.listing.service;
+package backend.common.media;
 
 import backend.common.exception.InvalidFieldException;
 import org.slf4j.LoggerFactory;
@@ -101,7 +101,7 @@ public class PhotoStorage {
         try {
             Files.deleteIfExists(directory.resolve(key));
         } catch (IOException e) {
-            LoggerFactory.getLogger(PhotoStorage.class).warn("Could not remove unused listing photo {}", key, e);
+            LoggerFactory.getLogger(PhotoStorage.class).warn("Could not remove unused photo {}", key, e);
         }
     }
 }

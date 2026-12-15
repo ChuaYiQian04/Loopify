@@ -30,6 +30,7 @@ class MarketplaceApiTests extends ApiTestSupport {
     @Test
     void marketplaceShowsOnlyPublicItemsAndKeepsActivityPrivate() throws Exception {
         var seller = register("seller@example.org").get("id").asLong();
+        jdbc.update("update users set phone='0123456789', bio='Book collector' where id=?",seller);
         var token = login("buyer@example.org").get("accessToken").asString();
         var other = login("other@example.org").get("accessToken").asString();
         jdbc.update("""
@@ -43,6 +44,10 @@ class MarketplaceApiTests extends ApiTestSupport {
         assertEquals(1, data.path("total").asInt());
         assertEquals("cover.jpg", data.get("categories").get(0).get("cover").asString());
         assertFalse(data.toString().contains("example.org"));
+        assertFalse(data.toString().contains("0123456789"));
+        assertEquals("Book collector",data.get("items").get(0).get("sellerBio").asString());
+        assertEquals(1,json.readTree(request("listings?seller="+seller,null,null).body()).get("total").asInt());
+        assertEquals(0,json.readTree(request("listings?seller=0",null,null).body()).get("total").asInt());
         assertEquals(0, json.readTree(request("listings?max=24", null, null).body()).get("total").asInt());
         var guest = request("listings?section=Recently%20viewed&recent=" + id + ",99999", null, null);
         assertEquals(1, json.readTree(guest.body()).get("total").asInt());
@@ -68,12 +73,6 @@ class MarketplaceApiTests extends ApiTestSupport {
         assertEquals(0, hidden.get("total").asInt());
         assertTrue(hidden.get("cities").isEmpty());
         assertTrue(hidden.get("categories").isEmpty());
-    }
-
-    private HttpResponse<String> send(String path, String method, String token, String type, byte[] body) throws Exception {
-        return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/" + path))
-                .header("Authorization", "Bearer " + token).header("Content-Type", type)
-                .method(method, HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> submit(String token, String path, Map<String,Object> fields, byte[]... images) throws Exception {

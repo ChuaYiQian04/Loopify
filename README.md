@@ -8,7 +8,7 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development.** The backend includes Flyway migrations and a [registration and authentication API](docs/authentication.md). The React website includes live authentication, marketplace search, selling, category administration, favourites and viewing history backed by MySQL. The mobile application is scaffolded.
+**In development.** The backend includes Flyway migrations and a [registration and authentication API](backend/src/main/java/backend/auth/controller/AuthController.java). The React website includes live authentication, marketplace search, selling, category administration, favourites and viewing history backed by MySQL. The mobile application is scaffolded.
 
 | Phase | Status |
 |---|---|
@@ -18,11 +18,11 @@ This personal portfolio project explores full-stack development through a React 
 | Backend entities | User, Role, UserRole and RefreshToken |
 | Registration, login, refresh, logout and current user | Implemented in the backend |
 | Marketplace APIs | Browsing, categories, seller listings, photos, favourites and history |
-| Customer website | Home, Explore, favourites, recently viewed, registration, login, account, Sell and My listings |
+| Customer website | Home, Explore, favourites, recently viewed, registration, login, profile editing, address book, Sell and My listings |
 | Native mobile screens | Planned |
 | Messaging, simulated payments and remaining administration | Planned |
 
-## Planned capabilities
+## Marketplace roadmap
 
 - **Accounts:** one account for both buying and selling, profiles, delivery addresses and separate administrator permissions.
 - **Marketplace:** categories, search and filters, multiple listing images, favourites and recently viewed items.
@@ -107,6 +107,14 @@ npm run start -- --port 8083
 
 Use a reachable development-machine address for the mobile API connection when running on a physical device or emulator. The example configuration files are [web/.env.example](web/.env.example) and [mobile/.env.example](mobile/.env.example); their values document the intended API endpoints. Use matching hostnames for the website and backend so browser sessions work. See the [UI guidelines](docs/ui-ux-design.md).
 
+### Profiles and delivery addresses
+
+Open **My account** and select **Edit profile** to change your display name, photo, bio or private phone number. Buyers can select **View seller profile** on a listing to see the public name, photo, bio and available items. Email, phone number and addresses stay private.
+
+Select **Addresses** to add, edit or delete a delivery address. Malaysian postcodes use five digits and keep leading zeros. Saving an address does not place an order. Address selection at checkout is planned for the purchasing phase.
+
+The [profile API](backend/src/main/java/backend/user/controller/ProfileController.java) accepts a multipart PUT to `/api/users/me` with a JSON `profile` part and an optional JPEG or PNG `avatar` part. Send the version returned by GET. The [address API](backend/src/main/java/backend/user/controller/AddressController.java) supports GET and POST at `/api/users/me/addresses`. Use the address ID for PUT and DELETE. Include the last returned `updatedAt` in the PUT body or DELETE query to prevent overwriting newer changes.
+
 ### Marketplace data
 
 Start the backend and website together. Flyway V3 adds six top-level categories and six subcategories on a fresh database. Home stays empty until a seller publishes a listing. Search, filters and pagination use GET /api/listings.
@@ -131,6 +139,6 @@ cd backend
 .\gradlew.bat bootRun
 ```
 
-Flyway applies pending migrations on startup, and Hibernate uses `ddl-auto=validate`. Run `.\gradlew.bat databaseInfo` to inspect migration status, `.\gradlew.bat databaseValidate` to validate checksums, and `.\gradlew.bat build` to run database integration tests and package the backend. Tests create and remove uniquely named temporary schemas; see the database guide for required MySQL permissions. See the [authentication guide](docs/authentication.md) for JWT configuration and API examples.
+Flyway applies pending migrations on startup, and Hibernate uses `ddl-auto=validate`. Run `.\gradlew.bat databaseInfo` to inspect migration status, `.\gradlew.bat databaseValidate` to validate checksums, and `.\gradlew.bat build` to run database integration tests and package the backend. Tests create and remove uniquely named temporary schemas; see the database guide for required MySQL permissions. See [JWT configuration](backend/src/main/java/backend/security/JwtConfig.java) and [authentication tests](backend/src/test/java/backend/database/AuthApiTests.java) for details.
 
 Keep database passwords, JWT secrets and other credentials out of version control. No real payment gateway or production deployment is required for the current portfolio scope.

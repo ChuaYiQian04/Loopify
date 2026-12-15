@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useRecords } from '../selling'
+import { useRecords } from '../records'
+import { Avatar } from './Avatar'
 import { Button } from './Button'
 import { Heart, MapPin, Truck } from 'lucide-react'
 import type { Listing } from '../catalogue'
@@ -17,16 +18,7 @@ function Photo({ item }: { item: Listing }) {
 function Seller({ item }: { item: Listing }) {
   return (
     <div className="seller">
-      {item.avatar && /^https:\/\//i.test(item.avatar) && (
-        <img
-          width="20"
-          height="20"
-          alt=""
-          referrerPolicy="no-referrer"
-          src={item.avatar}
-          onError={(e) => (e.currentTarget.hidden = true)}
-        />
-      )}
+      <Avatar source={item.avatar} name={item.seller} size={20} />
       <span className="seller-name">{item.seller}</span>
       <span>·</span>
       <time dateTime={item.createdAt}>
@@ -71,7 +63,7 @@ export function ListingCard({ item, toggle, open }: Props) {
     </article>
   )
 }
-export function Details({ item, toggle, open }: Props) {
+export function Details({ item, toggle, open, visit }: Props & { visit: () => void }) {
   const { data: images } = useRecords<string>('/listings/' + item.id + '/photos', false)
   const [active, setActive] = useState(0)
   return (
@@ -114,6 +106,9 @@ export function Details({ item, toggle, open }: Props) {
           </p>
         )}
         <p>{item.details}</p>
+        <Button variant="plain" className="visit-seller" onClick={visit}>
+          View seller profile
+        </Button>
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />
           {item.saved ? 'Remove favourite' : 'Add to favourites'}

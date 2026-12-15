@@ -1,3 +1,4 @@
+import { Avatar } from './components/Avatar'
 import { Button } from './components/Button'
 import { useEffect, useState } from 'react'
 import { BrowserRouter, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -21,7 +22,8 @@ import './pages/Management.css'
 import { MyListings } from './pages/MyListings'
 import { ListingEditor } from './pages/ListingEditor'
 import { Categories } from './pages/Categories'
-import { useRecords, type CategoryEntry } from './selling'
+import { useRecords } from './records'
+import { type CategoryEntry } from './selling'
 
 type Params = Record<string, string>
 
@@ -62,8 +64,9 @@ function Marketplace() {
   const selected = tree?.find((c) => c.slug === category)
   const children = selected ? tree?.filter((c) => c.parentId === (selected.parentId ?? selected.id)) : []
   const categoryName = selected?.name || categories.find((c) => c.slug === category)?.name || category
+  const seller = get('seller')
   const query = get('q')
-  const title = query.trim() ? 'Search results' : categoryName || section
+  const title = query.trim() ? 'Search results' : categoryName || (seller ? 'Seller listings' : section)
   const city = get('city')
   const condition = get('condition')
   const min = get('min'),
@@ -87,7 +90,9 @@ function Marketplace() {
       try {
         const profile = await session.profile()
         if (live) {
-          setUser(profile)
+          setUser((current) =>
+            current?.id === profile.id && current.version > profile.version ? current : profile,
+          )
           setOffline(false)
         }
       } catch (e) {
@@ -189,7 +194,7 @@ function Marketplace() {
     />
   )
   const showAccount = ['/login', '/register', '/account'].includes(pathname)
-  const clear = () => browse({ section })
+  const clear = () => browse({ section, seller })
   const status = loading ? (
     <p role="status">Loading listings...</p>
   ) : !data ? (
@@ -204,7 +209,8 @@ function Marketplace() {
       if (!user) return <EmptyListings state="login" browse={() => navigate('/login' + search)} />
       if (!savedCount) return <EmptyListings state="favourites" browse={explore} />
     }
-    if (filters || query || city || category) return <EmptyListings state="results" browse={explore} />
+    if (filters || query || city || category || seller)
+      return <EmptyListings state="results" browse={explore} />
     if (section === 'Recently viewed') return <EmptyListings state="recent" browse={explore} />
     return <EmptyListings state="market" browse={refresh} />
   }
@@ -254,6 +260,15 @@ function Marketplace() {
             )))
           ) : (
             <>
+              {seller && !loading && items[0] && (
+                <section className="seller-profile">
+                  <Avatar source={items[0].avatar} name={items[0].seller} size={58} />
+                  <div>
+                    <h2>{items[0].seller}</h2>
+                    {items[0].sellerBio && <p>{items[0].sellerBio}</p>}
+                  </div>
+                </section>
+              )}
               <ListingToolbar
                 title={title}
                 filters={filters}
@@ -326,9 +341,27 @@ function Marketplace() {
         </section>
       </main>
       <MobileTabs {...navigation} />
-      {detail && <Details item={detail} toggle={() => toggle(detail)} open={() => show(undefined)} />}
+      {detail && (
+        <Details
+          visit={() => {
+            show(undefined)
+            browse({ seller: String(detail.sellerId) })
+          }}
+          item={detail}
+          toggle={() => toggle(detail)}
+          open={() => show(undefined)}
+        />
+      )}
       {showAccount && !restoring && (
-        <Account key={pathname} user={user} onChange={setUser} close={closeAccount} />
+        <Account
+          key={pathname}
+          user={user}
+          onChange={(profile) => {
+            setUser(profile)
+            if (profile?.id === user?.id) refresh()
+          }}
+          close={closeAccount}
+        />
       )}
       {filterOpen && (
         <Modal title="Filters" close={() => setFilterOpen(false)}>

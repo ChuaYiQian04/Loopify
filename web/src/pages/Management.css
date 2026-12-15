@@ -232,7 +232,7 @@ form .choice {
 .button.danger:hover:not(:disabled) {
   background: #b92121;
 }
-.profile-link span {
+.profile-link span:not(.avatar) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -258,7 +258,7 @@ form .choice {
   }
 }
 @media (max-width: 760px) {
-  .auth-links .profile-link span {
+  .auth-links .profile-link span:not(.avatar) {
     display: none;
   }
   .auth-links .profile-link {

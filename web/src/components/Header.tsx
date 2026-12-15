@@ -1,9 +1,10 @@
+import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 import { OptionPicker } from './OptionPicker'
 import { Button } from './Button'
 import { useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Menu, MapPin, CircleUserRound, X } from 'lucide-react'
+import { Plus, Search, Menu, MapPin, X } from 'lucide-react'
 import type { Profile } from '../session'
 type Props = {
   sell: () => void
@@ -88,7 +89,7 @@ export function Header({
                 Sell
               </Button>
               <Link aria-label="My account" className="button profile-link" to={'/account' + search}>
-                <CircleUserRound />
+                <Avatar name={user.displayName} source={user.avatar} size={24} />
                 <span>{user.displayName}</span>
               </Link>
             </>
