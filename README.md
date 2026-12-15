@@ -78,7 +78,16 @@ Loopify/
 
 ## Local development
 
-Prerequisites: Node.js and npm compatible with the application dependencies, JDK 21 and MySQL. The backend includes a Gradle wrapper.
+Install Node.js, JDK 21 and MySQL. The backend includes a Gradle wrapper. The web and mobile apps each pin Yarn 4.19.0 and use separate `yarn.lock` files with the `node_modules` linker.
+
+If Yarn is missing, install Corepack once and enable Yarn. Skip the first command if you already have Corepack.
+
+```shell
+npm install --global corepack
+corepack enable yarn
+```
+
+Run Yarn inside `web/` or `mobile/`. On Windows, use `npm.cmd`, `corepack.cmd` and `yarn.cmd` if PowerShell blocks script launchers. Commit the relevant lockfile when dependencies change.
 
 | Service | Development address |
 |---|---|
@@ -93,16 +102,16 @@ Use a separate terminal for each application, starting from the repository root.
 
 ```shell
 cd web
-npm ci
-npm run dev
+yarn install --immutable
+yarn dev
 ```
 
 **Mobile**
 
 ```shell
 cd mobile
-npm ci
-npm run start -- --port 8083
+yarn install --immutable
+yarn start --port 8083
 ```
 
 Use a reachable development-machine address for the mobile API connection when running on a physical device or emulator. The example configuration files are [web/.env.example](web/.env.example) and [mobile/.env.example](mobile/.env.example); their values document the intended API endpoints. Use matching hostnames for the website and backend so browser sessions work. See the [UI guidelines](docs/ui-ux-design.md).
@@ -127,7 +136,7 @@ Upload up to six JPEG or PNG photos per listing, up to 5 MB and 25 megapixels ea
 
 Signed-in favourites and recent views are stored per account in MySQL. Guests can browse and keep their last 50 views in the current tab. Signing in keeps guest history separate.
 
-From web/, run npm run lint and npm run build. Install Chromium once with npx playwright install chromium, then run npx playwright test. The browser tests simulate API responses. The backend tests use temporary MySQL schemas.
+From `web/`, run `yarn lint` and `yarn build`. Install Chromium once with `yarn playwright install chromium`, then run `yarn playwright test`. From `mobile/`, run `yarn lint` and `yarn tsc --noEmit`. The browser tests simulate API responses. The backend tests use temporary MySQL schemas.
 
 **Backend — Windows PowerShell**
 

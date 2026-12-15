@@ -15,3 +15,10 @@
 # Local listing media
 /backend/uploads/
 /uploads/
+
+# Yarn local state
+**/.yarn/install-state.gz
+**/.yarn/cache/
+**/.yarn/unplugged/
+**/.yarn/build-state.yml
+**/.yarn/virtual/
