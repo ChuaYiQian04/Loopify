@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom'
+import { addToCart } from '../services/purchase'
 import { useState, type FormEvent } from 'react'
 import { Handshake, Tag } from 'lucide-react'
 import { Button } from './Button'
@@ -22,6 +24,7 @@ export function OfferPanel({
   userId: number
   refresh: () => void
 }) {
+  const navigate = useNavigate()
   const { conversation: c, offer } = thread
   const [action, select] = useState<Action>()
   const [busy, setBusy] = useState(false)
@@ -31,6 +34,19 @@ export function OfferPanel({
     if (!busy) {
       select(undefined)
       setError('')
+    }
+  }
+  async function cart() {
+    setBusy(true)
+    setError('')
+    try {
+      await addToCart(c.listingId)
+      navigate('/?section=Cart')
+    } catch (e) {
+      setError(describeError(e))
+      refresh()
+    } finally {
+      setBusy(false)
     }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -74,6 +90,14 @@ export function OfferPanel({
             {stamp(offer.expiresAt)}
             {accepted ? ' · Item not reserved' : ''}
           </small>
+          {accepted && userId === c.buyerId && c.available && (
+            <div className="offer-controls">
+              <Button disabled={busy} variant="primary" onClick={cart}>
+                Add to cart
+              </Button>
+            </div>
+          )}
+          {accepted && error && <p role="alert">{error}</p>}
           {!accepted && (
             <div className="offer-controls">
               {mine ? (

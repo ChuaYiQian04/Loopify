@@ -47,7 +47,7 @@ public class ListingService {
         if (draft && input.status().equals("INACTIVE") || !draft && input.status().equals("DRAFT")) {
             throw new InvalidFieldException("status", "Invalid listing status change.");
         }
-        if (!draft && previous.categoryId() != input.categoryId()) {
+        if (previous != null && !draft && previous.categoryId() != input.categoryId()) {
             throw new InvalidFieldException("categoryId", "Published listings cannot change category.");
         }
         if (previous != null && previous.hidden() && input.status().equals("ACTIVE")) {

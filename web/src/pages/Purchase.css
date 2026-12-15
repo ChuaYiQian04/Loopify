@@ -1,0 +1,226 @@
+.detail .contact-seller {
+  margin-bottom: 10px;
+  display: flex;
+}
+.purchase {
+  max-width: 1100px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.purchase.orders {
+  max-width: 780px;
+}
+.purchase-heading,
+.order-line,
+.purchase-total,
+.purchase-summary > div,
+.cart-line,
+.delivery-choices,
+.purchase-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.purchase-heading,
+.order-line,
+.purchase-total,
+.purchase-summary > div {
+  justify-content: space-between;
+}
+.purchase-heading {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.purchase-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 31%);
+  gap: 20px;
+  align-items: start;
+}
+.purchase-groups,
+.delivery,
+.purchase-summary {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.purchase-card {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--radius-media);
+  padding: 16px;
+}
+.purchase-card h2 {
+  font-size: var(--heading);
+  gap: 8px;
+}
+.purchase-card h2 svg,
+.delivery-choices [aria-pressed='true'],
+.orders .purchase-heading strong,
+.address-link {
+  color: var(--brand);
+}
+.cart-line,
+.purchase-total,
+.delivery {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.cart-line input {
+  accent-color: var(--brand);
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.cart-photo {
+  width: 64px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  border-radius: var(--radius);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cart-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  aspect-ratio: 1;
+}
+.cart-line > div:not(.cart-photo) {
+  flex: 1;
+  min-width: 0;
+}
+.cart-line small,
+.purchase p,
+.order-line {
+  display: block;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.cart-line small::first-letter {
+  text-transform: uppercase;
+}
+.cart-line > strong,
+.order-line > :last-child {
+  white-space: nowrap;
+}
+.purchase .purchase-total {
+  margin-top: 0;
+  font-size: var(--body);
+}
+.purchase-summary {
+  position: sticky;
+  top: calc(var(--header) + 16px);
+}
+.purchase-summary .purchase-total {
+  font-size: var(--heading);
+}
+.purchase-summary button:not(.button) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand);
+}
+.delivery {
+  gap: 10px;
+  padding-bottom: 16px;
+}
+.delivery-choices {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.delivery-choices [aria-pressed='true'] {
+  background: var(--side);
+  border-color: var(--brand);
+}
+.delivery label {
+  display: grid;
+  gap: 6px;
+}
+.delivery input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.address-link {
+  justify-self: start;
+  font-weight: 600;
+}
+.purchase p[role='alert'] {
+  color: var(--error);
+}
+.order-line {
+  display: flex;
+  margin: 12px 0;
+  font-size: var(--body);
+}
+.orders .purchase-total {
+  margin-top: 12px;
+}
+@media (max-width: 1020px) {
+  .purchase-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .purchase-summary {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .cart-line {
+    display: grid;
+    grid-template-columns: auto 48px 1fr auto;
+    gap: 4px 8px;
+  }
+  .cart-photo {
+    width: 48px;
+  }
+  .cart-line input,
+  .cart-line .cart-photo,
+  .cart-line button {
+    grid-row: 1/3;
+  }
+  .cart-line button {
+    grid-column: 4;
+  }
+  .cart-line > strong {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .cart-line:not(:has(input)) {
+    grid-template-columns: 48px 1fr;
+  }
+  .cart-line:not(:has(input)) > strong {
+    grid-column: 2;
+  }
+  .order-line {
+    flex-wrap: wrap;
+  }
+  .purchase-card {
+    padding: 12px;
+  }
+  .delivery input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .header-inner .auth-links:has(.sell-action) {
+    gap: 4px;
+  }
+  .header-inner .auth-links .sell-action {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 355px) {
+  .header-inner .auth-links .sell-action svg {
+    display: none;
+  }
+}

@@ -19,7 +19,7 @@ public class MarketplaceRepository {
     public record ListingPage(List<ListingResponse> items, long total, long page, long pages) {}
 
     // Start at active roots so deactivating a parent hides its whole subtree.
-    private static final String TREE = """
+    public static final String TREE = """
             WITH RECURSIVE active AS (
                 SELECT id, name, slug, sort_order, name AS root_name, slug AS root_slug, sort_order AS root_sort FROM categories WHERE parent_id IS NULL AND is_active
                 UNION ALL

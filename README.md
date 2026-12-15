@@ -21,7 +21,8 @@ This personal portfolio project explores full-stack development through a React 
 | Customer website | Home, Explore, favourites, recently viewed, registration, login, profile editing, address book, Sell and My listings |
 | Native mobile screens | Planned |
 | Buyer and seller conversations | Live messages, read receipts, blocking and price negotiation on the web |
-| Checkout, simulated payments and remaining administration | Planned |
+| Cart and checkout | Web cart, seller orders, reservations, cancellation and automatic expiry |
+| Simulated payments and remaining administration | Planned |
 
 ## Marketplace roadmap
 
@@ -58,7 +59,7 @@ Key decisions include:
 - A multi-seller checkout creates one order per seller, with independent simulated payments and fulfilment.
 - Accepted offers remain valid for 24 hours without reserving the item. Checkout creates a 15-minute reservation.
 - Orders preserve purchase prices, listing details and delivery information as historical snapshots.
-- Transactional locking and database constraints are planned to prevent duplicate purchases and successful payments.
+- Checkout locks listings to prevent competing reservations. Payment simulation is planned.
 
 Read the [database design and complete data dictionary](docs/database-design.md), or open the [editable ERD](docs/diagrams/erd.drawio) with Draw.io or VS Code's Draw.io Integration extension. The diagram includes a complete master ERD and eight focused module pages. The [database setup guide](database/README.md) explains migrations and maintenance commands. The implementation includes 80 enforced CHECK constraints and a separate Flyway history table.
 
@@ -121,7 +122,7 @@ Use a reachable development-machine address for the mobile API connection when r
 
 Open **My account** and select **Edit profile** to change your display name, photo, bio or private phone number. Buyers can select **View seller profile** on a listing to see the public name, photo, bio and available items. Email, phone number and addresses stay private.
 
-Select **Addresses** to add, edit or delete a delivery address. Malaysian postcodes use five digits and keep leading zeros. Saving an address does not place an order. Address selection at checkout is planned for the purchasing phase.
+Select **Addresses** to add, edit or delete a delivery address. Malaysian postcodes use five digits and keep leading zeros. Saving an address does not place an order. Saved addresses are available at checkout.
 
 The [profile API](backend/src/main/java/backend/user/controller/ProfileController.java) accepts a multipart PUT to `/api/users/me` with a JSON `profile` part and an optional JPEG or PNG `avatar` part. Send the version returned by GET. The [address API](backend/src/main/java/backend/user/controller/AddressController.java) supports GET and POST at `/api/users/me/addresses`. Use the address ID for PUT and DELETE. Include the last returned `updatedAt` in the PUT body or DELETE query to prevent overwriting newer changes.
 
@@ -141,15 +142,23 @@ Signed-in favourites and recent views are stored per account in MySQL. Guests ca
 
 Sign in as a buyer, open another seller's active listing and select **Chat with seller**. Send a message or make an offer. The seller can reply from **Messages** on desktop or **Inbox** on a narrow screen. Blocking someone stops new messages and offers across your conversations with them. Both people can still read the history.
 
-Each offer or counteroffer gives the recipient 24 hours to accept, reject or counter. The proposer can withdraw a pending offer. Acceptance starts a fresh 24-hour window for the agreed price. The listing remains available to other buyers. Checkout and reservations are planned for a later phase.
+Each offer or counteroffer gives the recipient 24 hours to accept, reject or counter. The proposer can withdraw a pending offer. Acceptance starts a fresh 24-hour window for the agreed price. The listing remains available to other buyers.
 
 The website opens a thread with POST `/api/listings/{id}/conversation` and loads the inbox with GET `/api/conversations`. The thread endpoint `/api/conversations/{id}` returns the latest 50 events and accepts a `before` timestamp for older history. Messages and offers are saved through HTTP. The client connects to `/api/ws` with a bearer token in the STOMP CONNECT frame and subscribes to `/user/queue/inbox` for private updates.
+
+### Cart and checkout
+
+Sign in and choose **Add to cart** on another seller's listing. Use the cart icon in the header to return later. Select the items you want and choose **Checkout**. Each seller gets one order and one delivery method. For courier delivery, choose a saved address. Only the highest courier fee among the selected items from that seller applies. Self-pickup is free and requires an agreed meeting point. If a seller's items have no shared delivery method, check them out separately.
+
+Review the prices and delivery fees before placing orders. Checkout applies valid agreed prices, checks current availability and reserves all selected items together for 15 minutes. It leaves unselected items in the cart. **My orders** shows the individual totals, delivery details and deadlines. Cancelling an unpaid order releases its items. Expiry releases them automatically. Neither restores an agreed price used at checkout. Simulated payments are planned, so current orders can only be cancelled or expire.
+
+The [purchase API](backend/src/main/java/backend/purchase/controller/PurchaseController.java) supports GET `/api/cart`, PUT and DELETE `/api/cart/{listing}`, POST `/api/checkout`, GET `/api/orders` and POST `/api/orders/{id}/cancel`. Retry the same checkout with the same UUID to retrieve the original orders.
 
 ### Verification
 
 From `web/`, run `yarn lint` and `yarn build`. Install Chromium once with `yarn playwright install chromium`, then run `yarn playwright test`. From `mobile/`, run `yarn lint` and `yarn tsc --noEmit`. The default browser tests simulate API responses. The backend tests use temporary MySQL schemas.
 
-To test a real buyer and seller together, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
+To test live chat, negotiated checkout and cancellation with two browser sessions, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
 
 ```bash
 LOOPIFY_CHAT_BROWSER=true ./gradlew test --tests "*ChatBrowserTests" --rerun-tasks

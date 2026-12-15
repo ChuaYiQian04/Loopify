@@ -4,9 +4,10 @@ import { OptionPicker } from './OptionPicker'
 import { Button } from './Button'
 import { useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Menu, MapPin, X } from 'lucide-react'
+import { ShoppingCart, Plus, Search, Menu, MapPin, X } from 'lucide-react'
 import type { Profile } from '../session'
 type Props = {
+  cart: () => void
   sell: () => void
   cities: string[]
   query: string
@@ -20,6 +21,7 @@ type Props = {
 }
 export function Header({
   sell,
+  cart,
   cities,
   query,
   city,
@@ -84,6 +86,9 @@ export function Header({
             'Checking session…'
           ) : user ? (
             <>
+              <Button variant="icon" aria-label="Shopping cart" title="Shopping cart" onClick={cart}>
+                <ShoppingCart />
+              </Button>
               <Button className="sell-action" variant="primary" onClick={sell}>
                 <Plus />
                 Sell

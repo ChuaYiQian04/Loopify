@@ -1,7 +1,6 @@
 package backend.security;
 
 import backend.auth.repository.RefreshTokenRepository;
-import backend.user.entity.User;
 import backend.user.repository.UserRepository;
 import backend.user.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,7 @@ public class SessionAuthentication {
         return jwt.getExpiresAt() != null && jwt.getExpiresAt().isAfter(Instant.now())
                 && tokens.existsByUserIdAndFamilyIdAndRevokedAtIsNullAndExpiresAtAfter(
                         id, family, LocalDateTime.now(ZoneOffset.UTC))
-                && users.findById(id).filter(User::active).isPresent();
+                && users.findById(id).filter(account -> account.active()).isPresent();
     }
 
     public JwtAuthenticationToken authenticate(Jwt jwt) {

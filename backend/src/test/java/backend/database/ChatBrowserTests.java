@@ -26,6 +26,11 @@ class ChatBrowserTests extends ApiTestSupport {
                 SELECT u.id,c.id,'Oak writing desk','Solid wood',250,'GOOD','Ipoh','Perak',0,'ACTIVE'
                 FROM users u CROSS JOIN categories c WHERE u.email='seller@example.org' AND c.slug='furniture'
                 """);
+        jdbc.update("INSERT INTO listing_images(listing_id, storage_key, position) SELECT id,'desk.jpg',0 FROM listings");
+        jdbc.update("""
+                INSERT INTO addresses(user_id,label,recipient_name,phone,line1,city,state_region,postal_code)
+                SELECT id,'Home','Alex','0123456789','12 Lane','Ipoh','Perak','30000' FROM users WHERE email='buyer@example.org'
+                """);
         var process = new ProcessBuilder("node","tests/chat-live.mjs",Integer.toString(port))
                 .directory(new File("../web")).redirectErrorStream(true).start();
         try {
