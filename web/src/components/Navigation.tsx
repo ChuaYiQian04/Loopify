@@ -12,6 +12,7 @@ import {
   Compass,
   Heart,
   House,
+  MessageCircle,
   PanelLeft,
   X,
 } from 'lucide-react'
@@ -19,6 +20,7 @@ import type { Category } from '../catalogue'
 import type { Profile } from '../session'
 const sections = { Home: House, Explore: Compass, Favourites: Heart, 'Recently viewed': Clock3 }
 type NavigationProps = {
+  unread: number
   section: string
   category: string
   user: Profile | null
@@ -29,6 +31,7 @@ function destination(label: string): Record<string, string> {
   return label === 'Home' ? {} : { section: label }
 }
 export function Sidebar({
+  unread,
   section,
   category,
   user,
@@ -78,6 +81,18 @@ export function Sidebar({
             {label === 'Favourites' && savedCount > 0 && <small>{savedCount}</small>}
           </Button>
         ))}
+        {user && (
+          <Button
+            variant="plain"
+            title="Messages"
+            aria-current={section === 'Messages' ? 'page' : undefined}
+            onClick={() => browse({ section: 'Messages' })}
+          >
+            <MessageCircle />
+            <span>Messages</span>
+            {unread > 0 && <small>{unread}</small>}
+          </Button>
+        )}
         {!user && (
           <Button variant="plain" title="Sell" onClick={() => browse({ section: 'Sell' })}>
             <Plus />
@@ -130,7 +145,7 @@ export function Sidebar({
     </>
   )
 }
-export function MobileTabs({ section, user, search, browse }: NavigationProps) {
+export function MobileTabs({ unread, section, user, search, browse }: NavigationProps) {
   return (
     <nav className="tabs" aria-label="Mobile navigation">
       {Object.entries(sections).map(([label, Icon]) => (
@@ -144,6 +159,17 @@ export function MobileTabs({ section, user, search, browse }: NavigationProps) {
           {label === 'Recently viewed' ? 'Recent' : label}
         </Button>
       ))}
+      {user && (
+        <Button
+          className="mobile-chat"
+          variant="plain"
+          aria-current={section === 'Messages' ? 'page' : undefined}
+          onClick={() => browse({ section: 'Messages' })}
+        >
+          <MessageCircle />
+          Inbox{unread > 0 && <b>{unread}</b>}
+        </Button>
+      )}
       <Link to={(user ? '/account' : '/login') + search}>
         <CircleUserRound />
         Account

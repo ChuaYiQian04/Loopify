@@ -1,3 +1,5 @@
+import { Messages } from './pages/Messages'
+import { useInbox } from './services/chat'
 import { Avatar } from './components/Avatar'
 import { Button } from './components/Button'
 import { useEffect, useState } from 'react'
@@ -32,6 +34,7 @@ function Marketplace() {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const [user, setUser] = useState<session.Profile | null>(null)
+  const inbox = useInbox(user?.id)
   const [restoring, setRestoring] = useState(session.hasSession)
   const [offline, setOffline] = useState(false)
   const [collapsed, collapse] = useState(false)
@@ -58,7 +61,7 @@ function Marketplace() {
   const home = params.size === 0
   const section = home ? 'Home' : get('section') || 'Explore'
   const category = get('category')
-  const management = ['Sell', 'My listings', 'Manage categories'].includes(section)
+  const management = ['Sell', 'My listings', 'Manage categories', 'Messages'].includes(section)
   const { data: tree, reload: reloadTree } = useRecords<CategoryEntry>('/categories', false)
   const roots = tree?.filter((c) => !c.parentId) ?? categories
   const selected = tree?.find((c) => c.slug === category)
@@ -158,6 +161,16 @@ function Marketplace() {
           </Button>
         </div>
       )
+    if (section === 'Messages')
+      return (
+        <Messages
+          key={user.id}
+          userId={user.id}
+          inbox={inbox}
+          active={Number(get('chat')) || 0}
+          select={(id) => browse({ section: 'Messages', chat: id ? String(id) : '' })}
+        />
+      )
     if (section === 'Manage categories')
       return user.roles.includes('ADMIN') ? (
         <Categories
@@ -181,7 +194,7 @@ function Marketplace() {
       )
     return <MyListings sell={sell} refresh={refresh} />
   }
-  const navigation = { section, category, user, search, browse }
+  const navigation = { unread: inbox.unread, section, category, user, search, browse }
   const actions = { toggle, open }
   const nav = (
     <Sidebar
@@ -343,6 +356,18 @@ function Marketplace() {
       <MobileTabs {...navigation} />
       {detail && (
         <Details
+          owner={detail.sellerId === user?.id}
+          chat={async () => {
+            if (!user) {
+              show(undefined)
+              navigate('/login' + search)
+              return
+            }
+            const id = await session.request<number>('/listings/' + detail.id + '/conversation', 'POST')
+            show(undefined)
+            inbox.refresh()
+            browse({ section: 'Messages', chat: String(id) })
+          }}
           visit={() => {
             show(undefined)
             browse({ seller: String(detail.sellerId) })

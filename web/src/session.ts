@@ -46,6 +46,11 @@ function renew() {
   })
   return rotation
 }
+export async function socketCredentials() {
+  if (!token || expires < Date.now() + 15000) await renew()
+  return { authorization: 'Bearer ' + token, expires }
+}
+
 export function profile() {
   return request<Profile>('/users/me')
 }

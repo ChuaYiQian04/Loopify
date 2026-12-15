@@ -1,0 +1,38 @@
+package backend.database;
+
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import java.io.File;
+import java.util.concurrent.TimeUnit;
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "LOOPIFY_CHAT_BROWSER", matches = "true")
+class ChatBrowserTests extends ApiTestSupport {
+    private static final IsolatedDatabase DATABASE = IsolatedDatabase.create(DatabaseSettings.load());
+    @DynamicPropertySource
+    static void configureDatabase(DynamicPropertyRegistry properties) { configure(properties,DATABASE); }
+    @AfterAll
+    static void cleanup() { DATABASE.close(); }
+
+    @Test
+    void buyerAndSeller() throws Exception {
+        register("seller@example.org");
+        register("buyer@example.org");
+        jdbc.update("UPDATE users SET display_name='Mei Lin' WHERE email='seller@example.org'");
+        jdbc.update("""
+                INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,city,state_region,courier_fee,listing_status)
+                SELECT u.id,c.id,'Oak writing desk','Solid wood',250,'GOOD','Ipoh','Perak',0,'ACTIVE'
+                FROM users u CROSS JOIN categories c WHERE u.email='seller@example.org' AND c.slug='furniture'
+                """);
+        var process = new ProcessBuilder("node","tests/chat-live.mjs",Integer.toString(port))
+                .directory(new File("../web")).redirectErrorStream(true).start();
+        try {
+            assertTrue(process.waitFor(90,TimeUnit.SECONDS));
+            assertEquals(0,process.exitValue(),new String(process.getInputStream().readAllBytes()));
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
+    }
+}

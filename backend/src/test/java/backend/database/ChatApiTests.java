@@ -1,0 +1,184 @@
+package backend.database;
+
+import org.junit.jupiter.api.*;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.JsonNode;
+
+import java.net.URI;
+import java.net.http.WebSocket;
+import java.util.*;
+import java.util.concurrent.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ChatApiTests extends ApiTestSupport {
+    private static final IsolatedDatabase DATABASE = IsolatedDatabase.create(DatabaseSettings.load());
+    @DynamicPropertySource
+    static void configureDatabase(DynamicPropertyRegistry properties) { configure(properties,DATABASE); }
+    @AfterAll
+    static void cleanup() { DATABASE.close(); }
+
+    private String buyer, seller, other, path;
+    private long listing;
+
+    @BeforeEach
+    void setup() throws Exception {
+        String suffix = UUID.randomUUID()+"@example.org";
+        buyer = login("buyer"+suffix).get("accessToken").asString();
+        seller = login("seller"+suffix).get("accessToken").asString();
+        other = login("other"+suffix).get("accessToken").asString();
+        jdbc.update("""
+                INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,city,state_region,courier_fee,listing_status)
+                SELECT u.id,c.id,'Desk','Oak',75,'GOOD','Ipoh','Perak',0,'ACTIVE' FROM users u CROSS JOIN categories c
+                WHERE u.email=? AND c.slug='books'
+                ""","seller"+suffix);
+        listing = jdbc.queryForObject("SELECT max(id) FROM listings",Long.class);
+        var start = request("listings/"+listing+"/conversation", Map.of(),buyer);
+        assertEquals(200,start.statusCode(),start.body());
+        path = "conversations/"+start.body();
+    }
+
+    private JsonNode thread(String token) throws Exception {
+        var response = request(path,null,token);
+        assertEquals(200,response.statusCode(),response.body());
+        return json.readTree(response.body());
+    }
+
+    private int put(String suffix, String method, Object body, String token) throws Exception {
+        return send(path+suffix,method,token,"application/json",json.writeValueAsBytes(body)).statusCode();
+    }
+
+    @Test
+    void privateMessagesReadMarkersAndBlocks() throws Exception {
+        var start = "listings/"+listing+"/conversation";
+        assertEquals(path,"conversations/"+request(start,Map.of(),buyer).body());
+        assertEquals(400,request(start,Map.of(),seller).statusCode());
+        assertEquals(401,request(path,null,null).statusCode());
+        assertEquals(404,request(path,null,other).statusCode());
+        var body = Map.of("key",UUID.randomUUID(),"body","Available?");
+        assertEquals(404,request(path+"/messages",body,other).statusCode());
+        assertEquals(204,request(path+"/messages",body,buyer).statusCode());
+        assertEquals(204,request(path+"/messages",body,buyer).statusCode());
+        assertEquals(409,request(path+"/messages",Map.of("key",body.get("key"),"body","Changed"),buyer).statusCode());
+        var first = thread(seller);
+        assertEquals(1,first.get("events").size());
+        assertEquals(1,first.at("/conversation/unread").asInt());
+        var read = Map.of("through",first.at("/conversation/updatedAt").asString());
+        assertEquals(204,request(path+"/messages",Map.of("key",UUID.randomUUID(),"body","Please?"),buyer).statusCode());
+        assertEquals(204,put("/read","PUT",read,seller));
+        assertEquals(1,thread(seller).at("/conversation/unread").asInt());
+        assertEquals(2,thread(seller).get("events").size());
+        assertFalse(thread(buyer).at("/conversation/seenThrough").isNull());
+        assertEquals(404,put("/block","PUT",Map.of(),other));
+        assertEquals(204,put("/block","PUT",Map.of(),seller));
+        assertEquals(403,request(path+"/messages",body,buyer).statusCode());
+        assertEquals(403,request(path+"/offers",Map.of("action","PROPOSE","amount",20),buyer).statusCode());
+        assertTrue(thread(buyer).at("/conversation/blockedMe").asBoolean());
+        assertEquals(204,put("/block","DELETE",Map.of(),seller));
+        assertEquals(204,request(path+"/messages",Map.of("key",UUID.randomUUID(),"body","Yes"),seller).statusCode());
+    }
+
+    private int offer(String user, Map<String,Object> input) throws Exception {
+        return request(path+"/offers",input,user).statusCode();
+    }
+
+    @Test
+    void countersAcceptanceAndExpiryKeepHistoryWithoutReservation() throws Exception {
+        var propose = Map.<String,Object>of("action","PROPOSE","amount",60,"note","Can collect");
+        assertEquals(403,offer(seller,propose));
+        assertEquals(404,offer(other,propose));
+        assertEquals(204,offer(buyer,propose));
+        assertEquals(409,offer(buyer,propose));
+        var initial = thread(seller);
+        long id = initial.at("/offer/id").asLong();
+        var accept = new HashMap<String,Object>(Map.of("action","ACCEPT","offerId",id,"version",0));
+        assertEquals(403,offer(buyer,accept));
+        var counter = Map.<String,Object>of("action","COUNTER","amount",65,"offerId",id,"version",0);
+        assertEquals(204,offer(seller,counter));
+        assertEquals(409,offer(buyer,accept));
+        accept.put("version",1);
+        assertEquals(204,offer(buyer,accept));
+        var result = thread(seller);
+        assertEquals("ACCEPTED",result.at("/offer/status").asString());
+        assertEquals(65,result.at("/offer/amount").asInt());
+        assertEquals(3,result.get("events").size());
+        assertEquals(3,result.at("/events/2/sequence").asInt());
+        assertEquals(86400,jdbc.queryForObject("SELECT TIMESTAMPDIFF(SECOND,accepted_at,expires_at) FROM offers WHERE id=?",Integer.class,id));
+        assertEquals("ACTIVE",jdbc.queryForObject("SELECT listing_status FROM listings WHERE id=?",String.class,listing));
+        jdbc.update("UPDATE offers SET expires_at=UTC_TIMESTAMP()-INTERVAL 1 SECOND WHERE id=?",id);
+        assertTrue(thread(buyer).get("offer").isNull());
+        assertEquals("EXPIRED",thread(buyer).at("/events/3/type").asString());
+        assertEquals(204,offer(buyer,propose));
+        long next = thread(buyer).at("/offer/id").asLong();
+        assertEquals(204,offer(buyer,Map.of("action","WITHDRAW","offerId",next,"version",0)));
+        assertEquals(204,offer(buyer,propose));
+        long last = thread(seller).at("/offer/id").asLong();
+        assertEquals(204,offer(seller,Map.of("action","REJECT","offerId",last,"version",0)));
+        jdbc.update("UPDATE listings SET listing_status='INACTIVE' WHERE id=?",listing);
+        assertEquals(409,offer(buyer,propose));
+    }
+
+    @Test
+    void competingResponsesOnlyChangeTheOfferOnce() throws Exception {
+        assertEquals(204, offer(buyer, Map.of("action", "PROPOSE", "amount", 60)));
+        long id = thread(seller).at("/offer/id").asLong();
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var accept = executor.submit(() -> offer(seller, Map.of("action", "ACCEPT", "offerId", id, "version", 0)));
+            var reject = executor.submit(() -> offer(seller, Map.of("action", "REJECT", "offerId", id, "version", 0)));
+            assertEquals(List.of(204, 409), java.util.stream.Stream.of(accept.get(), reject.get()).sorted().toList());
+        }
+        assertEquals(2, thread(buyer).get("events").size());
+    }
+
+    @Test
+    void concurrentRetriesSaveOneMessage() throws Exception {
+        var body = Map.of("key", UUID.randomUUID(), "body", "Available?");
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Callable<Integer> send = () -> request(path + "/messages", body, buyer).statusCode();
+            var first = executor.submit(send);
+            var retry = executor.submit(send);
+            assertEquals(204, first.get());
+            assertEquals(204, retry.get());
+        }
+        assertEquals(1, thread(seller).get("events").size());
+    }
+
+    private class Socket implements WebSocket.Listener, AutoCloseable {
+        final BlockingQueue<String> frames = new LinkedBlockingQueue<>();
+        final WebSocket webSocket;
+        Socket(String token) throws Exception {
+            webSocket = client.newWebSocketBuilder().subprotocols("v12.stomp")
+                    .buildAsync(URI.create("ws://127.0.0.1:"+port+"/api/ws"),this).get(5,TimeUnit.SECONDS);
+            write("CONNECT\naccept-version:1.2\nhost:localhost\nAuthorization:Bearer "+token+"\n\n");
+        }
+        void write(String data) { webSocket.sendText(data+"\0",true).join(); }
+        String next() throws Exception { return Objects.toString(frames.poll(5,TimeUnit.SECONDS),"timeout"); }
+        public CompletionStage<?> onText(WebSocket ws, CharSequence text, boolean last) {
+            frames.add(text.toString()); ws.request(1); return null;
+        }
+        public void close() { webSocket.abort(); }
+    }
+
+    @Test
+    void privateWebSocketAcceptsOnlyTheAuthenticatedUserQueue() throws Exception {
+        try (var invalid = new Socket("invalid")) {
+            assertTrue(invalid.next().startsWith("ERROR"));
+        }
+        try (var bad = new Socket(other)) {
+            assertTrue(bad.next().startsWith("CONNECTED"));
+            bad.write("SUBSCRIBE\nid:1\ndestination:/queue/inbox\n\n");
+            assertTrue(bad.next().startsWith("ERROR"));
+        }
+        try (var recipient = new Socket(seller); var outsider = new Socket(other)) {
+            for (Socket socket : List.of(recipient,outsider)) {
+                assertTrue(socket.next().startsWith("CONNECTED"));
+                socket.write("SUBSCRIBE\nid:1\ndestination:/user/queue/inbox\n\n");
+            }
+            assertEquals(204,request(path+"/messages",Map.of("key",UUID.randomUUID(),"body","Private text"),buyer).statusCode());
+            var message = recipient.next();
+            assertTrue(message.startsWith("MESSAGE") && message.contains("Private text"),message);
+            assertNull(outsider.frames.poll(300,TimeUnit.MILLISECONDS));
+        }
+    }
+}

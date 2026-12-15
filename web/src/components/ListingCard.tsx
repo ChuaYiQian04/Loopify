@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useRecords } from '../records'
 import { Avatar } from './Avatar'
 import { Button } from './Button'
-import { Heart, MapPin, Truck } from 'lucide-react'
+import { MessageCircle, Heart, MapPin, Truck } from 'lucide-react'
 import type { Listing } from '../catalogue'
 import { ListingImage } from './ListingImage'
 import { Modal } from './Modal'
@@ -63,7 +63,26 @@ export function ListingCard({ item, toggle, open }: Props) {
     </article>
   )
 }
-export function Details({ item, toggle, open, visit }: Props & { visit: () => void }) {
+export function Details({
+  item,
+  toggle,
+  open,
+  visit,
+  owner,
+  chat,
+}: Props & { visit: () => void; owner: boolean; chat: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function start() {
+    setBusy(true)
+    setError('')
+    try {
+      await chat()
+    } catch {
+      setError('Unable to start this conversation. Check the listing and try again.')
+      setBusy(false)
+    }
+  }
   const { data: images } = useRecords<string>('/listings/' + item.id + '/photos', false)
   const [active, setActive] = useState(0)
   return (
@@ -109,6 +128,13 @@ export function Details({ item, toggle, open, visit }: Props & { visit: () => vo
         <Button variant="plain" className="visit-seller" onClick={visit}>
           View seller profile
         </Button>
+        {error && <p role="alert">{error}</p>}
+        {!owner && (
+          <Button className="chat-start" variant="primary" disabled={busy} onClick={start}>
+            <MessageCircle />
+            Chat with seller
+          </Button>
+        )}
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />
           {item.saved ? 'Remove favourite' : 'Add to favourites'}

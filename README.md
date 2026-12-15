@@ -8,7 +8,7 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development.** The backend includes Flyway migrations and a [registration and authentication API](backend/src/main/java/backend/auth/controller/AuthController.java). The React website includes live authentication, marketplace search, selling, category administration, favourites and viewing history backed by MySQL. The mobile application is scaffolded.
+**In development.** The backend includes Flyway migrations and a [registration and authentication API](backend/src/main/java/backend/auth/controller/AuthController.java). The React website includes live authentication, marketplace search, selling, category administration, favourites, viewing history, private chat and price negotiation backed by MySQL. The mobile application is scaffolded.
 
 | Phase | Status |
 |---|---|
@@ -20,7 +20,8 @@ This personal portfolio project explores full-stack development through a React 
 | Marketplace APIs | Browsing, categories, seller listings, photos, favourites and history |
 | Customer website | Home, Explore, favourites, recently viewed, registration, login, profile editing, address book, Sell and My listings |
 | Native mobile screens | Planned |
-| Messaging, simulated payments and remaining administration | Planned |
+| Buyer and seller conversations | Live messages, read receipts, blocking and price negotiation on the web |
+| Checkout, simulated payments and remaining administration | Planned |
 
 ## Marketplace roadmap
 
@@ -41,7 +42,7 @@ These describe the intended product scope, rather than features currently availa
 | Mobile | React Native, Expo, Expo Router, TypeScript, Axios |
 | Backend | Java 21, Spring Boot, Gradle, Spring Web MVC, Spring Data JPA, Hibernate, Spring Security, JWT, Jakarta Validation, Flyway |
 | Database | MySQL, InnoDB, utf8mb4 |
-| Planned backend additions | WebSocket messaging |
+| Live updates | Spring WebSocket and STOMP |
 | Development tools | Git, VS Code, DBeaver, Draw.io |
 
 Both clients communicate independently with the same backend. Controllers will accept and return DTOs, services will handle business rules, and repositories will access MySQL. Clients do not connect directly to the database.
@@ -136,7 +137,23 @@ Upload up to six JPEG or PNG photos per listing, up to 5 MB and 25 megapixels ea
 
 Signed-in favourites and recent views are stored per account in MySQL. Guests can browse and keep their last 50 views in the current tab. Signing in keeps guest history separate.
 
-From `web/`, run `yarn lint` and `yarn build`. Install Chromium once with `yarn playwright install chromium`, then run `yarn playwright test`. From `mobile/`, run `yarn lint` and `yarn tsc --noEmit`. The browser tests simulate API responses. The backend tests use temporary MySQL schemas.
+### Messages and offers
+
+Sign in as a buyer, open another seller's active listing and select **Chat with seller**. Send a message or make an offer. The seller can reply from **Messages** on desktop or **Inbox** on a narrow screen. Blocking someone stops new messages and offers across your conversations with them. Both people can still read the history.
+
+Each offer or counteroffer gives the recipient 24 hours to accept, reject or counter. The proposer can withdraw a pending offer. Acceptance starts a fresh 24-hour window for the agreed price. The listing remains available to other buyers. Checkout and reservations are planned for a later phase.
+
+The website opens a thread with POST `/api/listings/{id}/conversation` and loads the inbox with GET `/api/conversations`. The thread endpoint `/api/conversations/{id}` returns the latest 50 events and accepts a `before` timestamp for older history. Messages and offers are saved through HTTP. The client connects to `/api/ws` with a bearer token in the STOMP CONNECT frame and subscribes to `/user/queue/inbox` for private updates.
+
+### Verification
+
+From `web/`, run `yarn lint` and `yarn build`. Install Chromium once with `yarn playwright install chromium`, then run `yarn playwright test`. From `mobile/`, run `yarn lint` and `yarn tsc --noEmit`. The default browser tests simulate API responses. The backend tests use temporary MySQL schemas.
+
+To test a real buyer and seller together, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
+
+```bash
+LOOPIFY_CHAT_BROWSER=true ./gradlew test --tests "*ChatBrowserTests" --rerun-tasks
+```
 
 **Backend — Windows PowerShell**
 
