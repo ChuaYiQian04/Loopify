@@ -39,6 +39,12 @@ abstract class ApiTestSupport {
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    HttpResponse<String> send(String path, String method, String token, String type, byte[] body) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/" + path))
+                .header("Authorization", "Bearer " + token).header("Content-Type", type)
+                .method(method, HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     JsonNode post(String action, Object body, int expected) throws Exception {
         var response = request("auth/" + action, body, null);
         assertEquals(expected, response.statusCode(), action);

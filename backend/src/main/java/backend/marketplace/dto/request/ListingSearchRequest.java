@@ -13,5 +13,6 @@ public record ListingSearchRequest(
         Integer page,
         String sort,
         String section,
+        Long seller,
         List<Long> recent
 ) {}

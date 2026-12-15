@@ -3,7 +3,8 @@ import { CornerDownRight, Plus, Folder } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { request } from '../session'
-import { describeError, useRecords, orderedCategories, type CategoryEntry } from '../selling'
+import { describeError, useRecords } from '../records'
+import { orderedCategories, type CategoryEntry } from '../selling'
 
 export function Categories({ refresh }: { refresh: () => void }) {
   const { data, error, reload } = useRecords<CategoryEntry>('/admin/categories')

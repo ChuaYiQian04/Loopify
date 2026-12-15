@@ -8,6 +8,8 @@ const item = {
   price: 42.5,
   details: 'Test description',
   seller: 'Seller',
+  sellerBio: 'Local books',
+  sellerId: 41,
   createdAt: '2026-01-01T00:00:00Z',
   avatar: null,
   image: null,
@@ -137,6 +139,8 @@ test('account flow with simulated API responses, reload and logout', async ({ pa
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page.locator('header')).toContainText('Log in')
   expect(actions).toContain('refresh')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL('http://localhost:5173/')
   expect(actions).toContain('logout')
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('sample-access')
 })
@@ -249,4 +253,68 @@ test('signed-in favourites survive refresh and can be removed', async ({ page })
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
   await heart.click()
   await expect(page.getByText('No favourites yet')).toBeVisible()
+})
+
+test('seller profile opens from a listing and scopes the results', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('View Test item').click()
+  await page.getByText('View seller profile').click()
+  await expect(page).toHaveURL(/seller=41/)
+  await expect(page.getByText('Local books')).toBeVisible()
+})
+
+test('mobile account editor and address book preserve private contact fields', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  let profile = {
+    displayName: 'Lee',
+    email: 'lee@example.org',
+    phone: '0123456789',
+    id: 3,
+    roles: ['USER'],
+    version: 0,
+  }
+  let rows: Record<string, unknown>[] = []
+  await page.route('**/api/auth/web/login', (route) =>
+    route.fulfill({ json: { accessToken: 'test', expiresIn: 900 } }),
+  )
+  await page.route('**/api/users/me', (route) => {
+    if (route.request().method() === 'PUT') {
+      expect(route.request().postDataBuffer()!.toString()).toContain('"displayName":"Lee Tan"')
+      profile = { ...profile, displayName: 'Lee Tan', version: 1 }
+    }
+    return route.fulfill({ json: profile })
+  })
+  await page.route('**/api/users/me/addresses', (route) => {
+    if (route.request().method() === 'POST') {
+      const input = route.request().postDataJSON()
+      expect(input.postalCode).toBe('01000')
+      rows = [{ ...input, id: 21, updatedAt: '2026-01-02T00:00:00' }]
+      return route.fulfill({ status: 201, json: rows[0] })
+    }
+    return route.fulfill({ json: rows })
+  })
+  await page.goto('/login')
+  await page.locator('#email').fill(profile.email)
+  await page.locator('#password').fill('test password')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.locator('header .profile-link').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('Edit profile').click()
+  await dialog.getByLabel('Display name').fill('Lee Tan')
+  await dialog.getByText('Save changes').click()
+  await expect(dialog.getByText('Lee Tan')).toBeVisible()
+  await dialog.getByText('Addresses', { exact: true }).click()
+  await dialog.getByText('Add address').click()
+  await expect(dialog.getByLabel('Recipient name')).toHaveValue('Lee Tan')
+  await expect(dialog.getByLabel('Phone number')).toHaveValue(profile.phone)
+  await dialog.getByLabel('Label', { exact: true }).fill('Office')
+  await dialog.getByLabel('Street address').fill('1 Jalan Test')
+  await dialog.getByLabel('City').fill('Kangar')
+  await dialog.getByLabel('State or region').fill('Perlis')
+  await dialog.getByLabel('Postcode').fill('01000')
+  await dialog.getByText('Save address').click()
+  await expect(dialog.getByText(/01000/)).toBeVisible()
+  await dialog.getByLabel('Delete Office').click()
+  await dialog.getByText('Cancel').click()
+  await expect(dialog.getByText(/01000/)).toBeVisible()
 })

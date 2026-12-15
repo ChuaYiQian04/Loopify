@@ -16,6 +16,12 @@ public class User {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
     private String displayName;
+    private String phone;
+    private String avatarUrl;
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+    @Column(insertable = false)
+    private LocalDateTime updatedAt;
     @Enumerated(EnumType.STRING)
     @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.VARCHAR)
     private AccountStatus accountStatus = AccountStatus.ACTIVE;
@@ -28,6 +34,14 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
+    }
+
+    public void updateProfile(String displayName, String phone, String bio, String avatarUrl) {
+        this.displayName = displayName;
+        this.phone = phone;
+        this.bio = bio;
+        this.avatarUrl = avatarUrl;
+        this.updatedAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
     }
 
     public boolean active() {

@@ -88,6 +88,10 @@ public class MarketplaceRepository {
                 from += " AND FALSE";
             }
         }
+        if (search.seller() != null) {
+            from += " AND l.seller_id = :seller";
+            args.addValue("seller", search.seller());
+        }
         if (search.category() != null) {
             from += " AND (c.slug = :category OR c.root_slug = :category)";
             args.addValue("category", search.category());
@@ -123,13 +127,14 @@ public class MarketplaceRepository {
         args.addValue("size", pageSize).addValue("offset", (page - 1) * pageSize);
         var items = db.query(TREE + """
                 SELECT l.id, l.title, l.description, l.price, l.city, l.item_condition,
-                       u.display_name, u.avatar_url, l.created_at, l.state_region,
+                       u.id AS seller_id, u.display_name, u.bio, u.avatar_url, l.created_at, l.state_region,
                        l.allows_pickup, l.allows_courier, l.courier_fee,
                 """ + COVER + " AS image, " + SAVED + " AS saved " + from
                 + " ORDER BY " + order + ", l.id DESC LIMIT :size OFFSET :offset", args,
                 (rs, row) -> new ListingResponse(rs.getLong("id"), rs.getString("title"),
                         rs.getString("description"), rs.getBigDecimal("price"), rs.getString("city"),
-                        label(rs.getString("item_condition")), rs.getString("display_name"), rs.getString("avatar_url"),
+                        label(rs.getString("item_condition")), rs.getLong("seller_id"),
+                        rs.getString("display_name"), rs.getString("bio"), rs.getString("avatar_url"),
                         rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         rs.getString("image"), rs.getString("state_region"), rs.getBoolean("allows_pickup"),
                         rs.getBoolean("allows_courier"), rs.getBigDecimal("courier_fee"), rs.getBoolean("saved")));

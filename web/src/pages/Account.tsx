@@ -1,8 +1,9 @@
+import { MyAccount } from './MyAccount'
 import { Button } from '../components/Button'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Field } from '../components/Field'
-import { LogOut, LoaderCircle, UserRound, Mail, LockKeyhole, CircleCheck } from 'lucide-react'
+import { LoaderCircle, UserRound, Mail, LockKeyhole, CircleCheck } from 'lucide-react'
 import axios from 'axios'
 import { Modal } from '../components/Modal'
 import { AccountSwitch } from '../components/AccountSwitch'
@@ -23,7 +24,6 @@ export function Account({ user, onChange, close }: Props) {
   const [emailDraft, setEmailDraft] = useState<string>(state?.registered ?? state?.email ?? '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
-  if (pathname === '/account' && !user) return <Navigate replace to={'/login' + search} />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -68,30 +68,7 @@ export function Account({ user, onChange, close }: Props) {
     }
   }
 
-  async function signOut() {
-    setBusy(true)
-    try {
-      await session.logout()
-      onChange(null)
-      close()
-    } catch {
-      setErrors({ form: 'Could not log out. Check your connection and try again.' })
-    } finally {
-      setBusy(false)
-    }
-  }
-  if (user)
-    return (
-      <Modal title="My account" close={close}>
-        <h3>{user.displayName}</h3>
-        <p>{user.email}</p>
-        {errors.form && <p role="alert">{errors.form}</p>}
-        <Button disabled={busy} onClick={signOut}>
-          <LogOut />
-          Log out
-        </Button>
-      </Modal>
-    )
+  if (user) return <MyAccount key={user.id} user={user} onChange={onChange} close={close} />
   const title = creating ? 'Create account' : 'Log in'
   return (
     <Modal

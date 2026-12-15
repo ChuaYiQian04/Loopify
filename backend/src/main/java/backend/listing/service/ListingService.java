@@ -1,5 +1,6 @@
 package backend.listing.service;
 
+import backend.common.media.PhotoStorage;
 import backend.common.exception.InvalidFieldException;
 import backend.listing.dto.request.ListingRequest;
 import backend.listing.dto.response.OwnedListingResponse;

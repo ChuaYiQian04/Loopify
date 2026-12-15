@@ -12,6 +12,8 @@ export type Listing = {
   courierFee: number
   pickup: boolean
   condition: string
+  sellerId: number
+  sellerBio: string | null
   seller: string
   avatar: string | null
   createdAt: string

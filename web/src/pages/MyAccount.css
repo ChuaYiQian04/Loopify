@@ -1,0 +1,186 @@
+.personal {
+  width: min(490px, calc(100vw - 28px));
+  max-height: calc(100dvh - 40px);
+  overscroll-behavior: contain;
+}
+.personal .account-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.personal .account-switch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.personal .account-switch button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--brand);
+  box-shadow: 0 1px 4px #12291c1c;
+}
+.account-row,
+.photo-tools,
+.photo-edit,
+.seller-profile,
+.address-blank,
+.address-card .account-row > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-row {
+  justify-content: space-between;
+}
+.account-row .button {
+  flex-shrink: 0;
+}
+.identity h3 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--heading);
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--active);
+  color: var(--brand);
+  font-weight: 600;
+  line-height: 1;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.personal dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 24px;
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+  margin: 20px 0;
+}
+.personal dt,
+.profile-bio,
+.seller-profile p,
+.address-card address {
+  color: var(--muted);
+}
+.personal dd {
+  margin: 0;
+  text-align: right;
+}
+.profile-bio,
+.seller-profile p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.personal .profile-bio {
+  margin-top: 16px;
+}
+.personal-form label,
+.personal-form .pair,
+.personal-form input {
+  min-width: 0;
+}
+.personal-form textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  font-size: var(--body);
+  font-weight: 400;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid #ced6d0;
+}
+.personal-form > small {
+  margin-top: -8px;
+}
+.photo-tools {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.photo-picker {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.photo-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-picker:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.address-book {
+  display: grid;
+  gap: 12px;
+}
+.address-blank {
+  justify-content: center;
+  color: var(--muted);
+  padding: 32px 0;
+}
+.address-card {
+  border: 1px solid var(--line);
+  padding: 8px 16px 16px;
+  border-radius: var(--radius-media);
+}
+.address-card .account-row > div {
+  gap: 8px;
+}
+.address-card .account-row button {
+  color: var(--brand);
+}
+.address-card address {
+  font-style: normal;
+  margin-top: 4px;
+}
+.seller-profile {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+}
+.visit-seller {
+  display: block;
+  color: var(--brand);
+  margin-bottom: 16px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .personal .modal-body {
+    padding: 18px;
+  }
+  .personal .account-row {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .personal .pair {
+    grid-template-columns: 1fr;
+  }
+  .personal-form textarea {
+    font-size: 16px;
+  }
+  .personal .identity h3 {
+    min-width: 75px;
+  }
+  .personal .manage-actions {
+    gap: 6px;
+  }
+  .personal .button {
+    padding-inline: 12px;
+  }
+  .personal .photo-tools button,
+  .personal .address-card button {
+    min-height: 44px;
+  }
+}

@@ -1,6 +1,15 @@
 import axios from 'axios'
 
-export type Profile = { id: number; displayName: string; email: string; roles: string[] }
+export type Profile = {
+  id: number
+  displayName: string
+  email: string
+  roles: string[]
+  phone: string | null
+  bio: string | null
+  avatar: string | null
+  version: number
+}
 type Access = { accessToken: string; expiresIn: number }
 
 export const apiBase =
