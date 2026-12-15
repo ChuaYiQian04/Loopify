@@ -27,13 +27,13 @@ public class ProfileService {
 
     @Transactional(readOnly = true)
     public ProfileResponse current(long id) {
-        User user = users.findById(id).filter(User::active).orElseThrow(UnauthorizedException::new);
+        User user = users.findById(id).filter(account -> account.active()).orElseThrow(UnauthorizedException::new);
         return ProfileResponse.from(user, roles.codes(id));
     }
 
     @Transactional
     public ProfileResponse update(long id, ProfileRequest input, MultipartFile upload) {
-        User user = users.lockById(id).filter(User::active).orElseThrow(UnauthorizedException::new);
+        User user = users.lockById(id).filter(account -> account.active()).orElseThrow(UnauthorizedException::new);
         if (user.getVersion() != input.version()) throw new ResponseStatusException(HttpStatus.CONFLICT);
         String phone = ContactDetails.phone(input.phone());
         String avatar = user.getAvatarUrl();

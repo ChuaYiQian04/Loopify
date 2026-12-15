@@ -14,6 +14,6 @@ public class OfferExpiry {
 
     @Scheduled(fixedDelay = 60000, initialDelay = 60000)
     public void sweep() {
-        offers.due().forEach(service::expireDue);
+        for (long conversation : offers.due()) service.expireDue(conversation);
     }
 }

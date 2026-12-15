@@ -58,7 +58,8 @@ class DatabaseMigrationTests {
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW())", Integer.class));
         assertEquals(java.sql.Connection.TRANSACTION_READ_COMMITTED,
-                jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Integer>) java.sql.Connection::getTransactionIsolation));
+                jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Integer>)
+                        connection -> connection.getTransactionIsolation()));
     }
 
     @Test

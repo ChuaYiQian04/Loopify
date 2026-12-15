@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Tag,
   Package,
+  ReceiptText,
   FolderTree,
   Plus,
   CircleUserRound,
@@ -91,6 +92,17 @@ export function Sidebar({
             <MessageCircle />
             <span>Messages</span>
             {unread > 0 && <small>{unread}</small>}
+          </Button>
+        )}
+        {user && (
+          <Button
+            variant="plain"
+            title="My orders"
+            aria-current={section === 'Orders' ? 'page' : undefined}
+            onClick={() => browse({ section: 'Orders' })}
+          >
+            <ReceiptText />
+            <span>My orders</span>
           </Button>
         )}
         {!user && (

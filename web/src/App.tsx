@@ -1,3 +1,6 @@
+import { addToCart } from './services/purchase'
+import { Cart } from './pages/Cart'
+import { Orders } from './pages/Orders'
 import { Messages } from './pages/Messages'
 import { useInbox } from './services/chat'
 import { Avatar } from './components/Avatar'
@@ -61,7 +64,9 @@ function Marketplace() {
   const home = params.size === 0
   const section = home ? 'Home' : get('section') || 'Explore'
   const category = get('category')
-  const management = ['Sell', 'My listings', 'Manage categories', 'Messages'].includes(section)
+  const management = ['Sell', 'My listings', 'Manage categories', 'Messages', 'Cart', 'Orders'].includes(
+    section,
+  )
   const { data: tree, reload: reloadTree } = useRecords<CategoryEntry>('/categories', false)
   const roots = tree?.filter((c) => !c.parentId) ?? categories
   const selected = tree?.find((c) => c.slug === category)
@@ -161,6 +166,19 @@ function Marketplace() {
           </Button>
         </div>
       )
+    if (section === 'Cart')
+      return (
+        <Cart
+          key={user.id}
+          user={user}
+          browse={browse}
+          refresh={() => {
+            refresh()
+            inbox.refresh()
+          }}
+        />
+      )
+    if (section === 'Orders') return <Orders key={user.id} browse={browse} refresh={refresh} />
     if (section === 'Messages')
       return (
         <Messages
@@ -237,6 +255,7 @@ function Marketplace() {
       )}
       <main>
         <Header
+          cart={() => browse({ section: 'Cart' })}
           sell={sell}
           cities={cities}
           query={query}
@@ -356,6 +375,16 @@ function Marketplace() {
       <MobileTabs {...navigation} />
       {detail && (
         <Details
+          cart={async () => {
+            if (!user) {
+              show(undefined)
+              navigate('/login' + search)
+              return
+            }
+            await addToCart(detail.id)
+            show(undefined)
+            browse({ section: 'Cart' })
+          }}
           owner={detail.sellerId === user?.id}
           chat={async () => {
             if (!user) {

@@ -34,7 +34,7 @@ export function OptionPicker({
         {Icon && <Icon />}
         <select {...binding} name={name} id={id} aria-label={label}>
           {choices.map((text, index) => (
-            <option value={values?.[index] ?? (index === 0 ? '' : text)} key={text}>
+            <option value={values?.[index] ?? (index === 0 ? '' : text)} key={values?.[index] ?? text}>
               {text}
             </option>
           ))}

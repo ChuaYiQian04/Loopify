@@ -1,6 +1,6 @@
 # Loopify database design
 
-Design date: 13 December 2026. Initial Flyway implementation: 14 December 2026. The database schema and [authentication API](authentication.md) are implemented. Marketplace services are planned.
+Design date: 13 December 2026. Initial Flyway implementation: 14 December 2026. The schema, authentication, marketplace, messaging, cart and checkout services are implemented.
 
 ## Introduction
 
@@ -65,7 +65,7 @@ Each row records alternatives, the recommendation, its reason, schema impact and
 | Payment attempts | One mutable payment / attempt records | Multiple immutable attempts with narrowly controlled terminal updates preserve failures. | payments attempt_no, request_key and generated success guard. | Order lock serializes retries and success. Never revive a failed attempt. |
 | Refunds | None / full / partial ledger | Full simulated refunds support cancellation without introducing real settlement. | Refund status on the successful attempt; order refund states. | Retry failed simulation against same successful attempt; never erase original success. |
 | Fulfilment | Courier only / pickup only / both | Both, confirmed; one method for every item in a seller order. | Listing method flags; order method; one delivery record. | Reject incompatible mixed-method selections and ask client to adjust selection. No silent order regrouping. |
-| Shipping fee | Seller flat fee / per-item / live quotation | Per-listing courier fee summed per seller order gives deterministic local simulation. | listings.courier_fee; frozen orders.shipping_fee. | Show fee and total before confirmation; pickup fee is zero. Confirm this pricing policy before implementing checkout UI. |
+| Shipping fee | Seller flat fee / per-item / live quotation | Charge the highest selected courier fee once per seller order. Self-pickup is free. | listings.courier_fee; frozen orders.shipping_fee. | Show fee and total before confirmation; pickup fee is zero. Confirmed by the project owner on 15 December 2026. |
 | Address snapshots | Live address FK / independent copy | Explicit immutable courier columns on orders preserve delivery evidence. | No order-to-address FK. | Verify address ownership before copying; private fields never enter public listing/profile DTOs. |
 | Item/user snapshots | Live joins / snapshot copies | Freeze title, image key, condition, price and participant display names for history. | order_items snapshots and order name snapshots. | Keep referenced media while order history needs it. Snapshot duplication is deliberate historical denormalization. |
 | Conversations | Free user pairs / listing pairs / group participants | One buyer/listing pair binds enquiry to an item; seller is derivable. | Unique listing_id/buyer_id; no redundant seller FK. | Listing seller cannot transfer. Enforce exact participants for HTTP and WebSocket. |
@@ -338,7 +338,7 @@ One unique preloved item per listing; checkout takes exclusive possession tempor
 | moderation_status | VARCHAR(24) | No | — | 'VISIBLE' | Allowed values: VISIBLE, HIDDEN. |
 | allows_courier | BOOLEAN | No | — | 1 | Courier option supported. |
 | allows_pickup | BOOLEAN | No | — | 1 | Self-pickup option supported. |
-| courier_fee | DECIMAL(12,2) | No | — | none | Nonnegative seller-set courier fee per listing; summed per seller order. |
+| courier_fee | DECIMAL(12,2) | No | — | none | Seller-set courier fee for this listing. Only the highest fee applies per seller order. |
 | reserved_order_id | BIGINT | Yes | FK | NULL | Temporary order owner of reservation; reference added after orders during migration. |
 | reservation_expires_at | DATETIME(6) | Yes | — | NULL | 15-minute checkout deadline, matching the pending order deadline. |
 | view_count | BIGINT | No | — | 0 | Approximate aggregate view counter, independent of signed-in recency records. |
@@ -503,7 +503,7 @@ One buyer and one seller per order, grouped by a checkout identifier.
 | order_status | VARCHAR(24) | No | — | 'PENDING_PAYMENT' | Allowed values: PENDING_PAYMENT, PAID, FULFILLING, COMPLETED, CANCELLED, EXPIRED, REFUND_PENDING, REFUNDED. |
 | currency | CHAR(3) | No | — | 'MYR' | Currency for every order amount. |
 | subtotal | DECIMAL(12,2) | No | — | none | Sum of immutable item unit prices. |
-| shipping_fee | DECIMAL(12,2) | No | — | none | Sum of courier fees, or zero for pickup. |
+| shipping_fee | DECIMAL(12,2) | No | — | none | Highest selected courier fee for this seller, or zero for pickup. |
 | total_amount | DECIMAL(12,2) | No | — | none | Subtotal plus shipping fee; backend calculated. |
 | delivery_method | VARCHAR(24) | No | — | none | Allowed values: COURIER, SELF_PICKUP. |
 | recipient_name | VARCHAR(100) | Yes | — | NULL | Courier recipient snapshot; NULL for pickup. |

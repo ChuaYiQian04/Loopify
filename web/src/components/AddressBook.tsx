@@ -5,7 +5,7 @@ import { request, type Profile } from '../session'
 import { describeError, useRecords } from '../records'
 
 const path = '/users/me/addresses'
-type Address = {
+export type Address = {
   id: number
   label: string
   recipientName: string

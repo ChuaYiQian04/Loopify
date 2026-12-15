@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useRecords } from '../records'
 import { Avatar } from './Avatar'
 import { Button } from './Button'
-import { MessageCircle, Heart, MapPin, Truck } from 'lucide-react'
+import { ShoppingCart, MessageCircle, Heart, MapPin, Truck } from 'lucide-react'
 import type { Listing } from '../catalogue'
 import { ListingImage } from './ListingImage'
 import { Modal } from './Modal'
@@ -70,16 +70,21 @@ export function Details({
   visit,
   owner,
   chat,
-}: Props & { visit: () => void; owner: boolean; chat: () => Promise<void> }) {
+  cart,
+}: Props & { visit: () => void; owner: boolean; chat: () => Promise<void>; cart: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  async function start() {
+  async function start(action: 'chat' | 'cart') {
     setBusy(true)
     setError('')
     try {
-      await chat()
+      await (action === 'chat' ? chat() : cart())
     } catch {
-      setError('Unable to start this conversation. Check the listing and try again.')
+      setError(
+        action === 'cart'
+          ? 'Unable to add this item. Check that it is still available.'
+          : 'Unable to start this conversation. Check the listing and try again.',
+      )
       setBusy(false)
     }
   }
@@ -130,10 +135,21 @@ export function Details({
         </Button>
         {error && <p role="alert">{error}</p>}
         {!owner && (
-          <Button className="chat-start" variant="primary" disabled={busy} onClick={start}>
-            <MessageCircle />
-            Chat with seller
-          </Button>
+          <>
+            <Button
+              className="chat-start"
+              variant="primary"
+              disabled={busy}
+              onClick={() => start('cart')}
+            >
+              <ShoppingCart />
+              Add to cart
+            </Button>
+            <Button className="contact-seller" disabled={busy} onClick={() => start('chat')}>
+              <MessageCircle />
+              Chat with seller
+            </Button>
+          </>
         )}
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />
