@@ -52,6 +52,7 @@
   padding: 16px;
 }
 .purchase-card h2 {
+  letter-spacing: -0.03em;
   font-size: var(--heading);
   gap: 8px;
 }
@@ -76,7 +77,7 @@
   flex-shrink: 0;
 }
 .cart-photo {
-  width: 64px;
+  width: 76px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -114,10 +115,14 @@
   font-size: var(--body);
 }
 .purchase-summary {
+  background: var(--side);
+  border-color: transparent;
+  padding: 20px;
   position: sticky;
   top: calc(var(--header) + 16px);
 }
 .purchase-summary .purchase-total {
+  border-color: #c8dbce;
   font-size: var(--heading);
 }
 .purchase-summary button:not(.button) {
@@ -223,4 +228,13 @@
   .header-inner .auth-links .sell-action svg {
     display: none;
   }
+}
+
+.order-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+.order-actions p {
+  margin-right: auto;
 }

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { ShoppingCart, Plus, Search, Menu, MapPin, X } from 'lucide-react'
 import type { Profile } from '../session'
 type Props = {
+  menuOpen: boolean
   cart: () => void
   sell: () => void
   cities: string[]
@@ -20,6 +21,7 @@ type Props = {
   onCity: (city: string) => void
 }
 export function Header({
+  menuOpen,
   sell,
   cart,
   cities,
@@ -50,18 +52,28 @@ export function Header({
   return (
     <header>
       <div className="header-inner">
-        <Button variant="icon" className="mobile" aria-label="Open menu" onClick={openMenu}>
+        <Button
+          variant="icon"
+          className="mobile"
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          onClick={openMenu}
+        >
           <Menu />
         </Button>
         <Link className="brand mobile" to="/">
           <Logo />
         </Link>
         <div className="search">
-          <Search />
+          <label htmlFor="listing-search">
+            <Search />
+            Search
+          </label>
           <input
+            id="listing-search"
             ref={input}
             aria-label="Search listings"
-            placeholder="Search listings"
+            placeholder="Find an item"
             value={query}
             onChange={(e) => onSearch(e.target.value)}
           />

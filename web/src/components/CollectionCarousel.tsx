@@ -17,7 +17,7 @@ export function CollectionCarousel({
   return (
     <section aria-labelledby="collections-heading" aria-roledescription="carousel">
       <div className="section-heading">
-        <h1 id="collections-heading">Collections</h1>
+        <h2 id="collections-heading">Collections</h2>
         {total > 2 && (
           <div className="collection-controls">
             <Button variant="icon" aria-label="Previous collections" onClick={() => move(-1)}>

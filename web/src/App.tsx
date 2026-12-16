@@ -247,14 +247,18 @@ function Marketplace() {
   }
   return (
     <div className={'shell' + (collapsed ? ' collapsed' : '')}>
+      <a className="skip" href="#content">
+        Skip to content
+      </a>
       <aside>{nav}</aside>
       {menu && (
         <Modal title="Navigation" close={() => setMenu(false)} kind="drawer">
           {nav}
         </Modal>
       )}
-      <main>
+      <div className="workspace">
         <Header
+          menuOpen={menu}
           cart={() => browse({ section: 'Cart' })}
           sell={sell}
           cities={cities}
@@ -280,16 +284,20 @@ function Marketplace() {
             {warning}
           </p>
         )}
-        <section className="content">
+        <main className="content wrap" id="content" tabIndex={-1}>
           {management ? (
             managementPage()
           ) : home ? (
-            (status ??
-            (items.length ? (
-              <Home items={items} categories={categories} {...actions} browse={browse} />
-            ) : (
-              emptyListings()
-            )))
+            (status ?? (
+              <Home
+                items={items}
+                roots={roots}
+                refresh={refresh}
+                categories={categories}
+                {...actions}
+                browse={browse}
+              />
+            ))
           ) : (
             <>
               {seller && !loading && items[0] && (
@@ -370,8 +378,8 @@ function Marketplace() {
               )}
             </>
           )}
-        </section>
-      </main>
+        </main>
+      </div>
       <MobileTabs {...navigation} />
       {detail && (
         <Details

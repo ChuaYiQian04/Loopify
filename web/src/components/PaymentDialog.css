@@ -1,0 +1,92 @@
+.payment-dialog {
+  width: min(430px, calc(100vw - 28px));
+}
+.payment-total,
+.payment-dialog [role='status'],
+.payment-dialog [role='alert'],
+.payment-dialog fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.payment-total {
+  justify-content: space-between;
+  background: var(--side);
+  border-radius: var(--radius);
+  padding: 16px;
+  color: var(--brand);
+}
+.payment-total strong {
+  white-space: nowrap;
+  font-size: var(--heading);
+}
+.payment-dialog p {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.payment-dialog [role='status'] {
+  color: var(--success);
+  font-weight: 600;
+}
+.payment-dialog [role='alert'] {
+  color: var(--error);
+}
+.payment-dialog fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.payment-dialog legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.payment-dialog fieldset label {
+  cursor: pointer;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-height: 44px;
+}
+.payment-dialog label:has(:checked) {
+  background: var(--side);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.payment-dialog input {
+  margin-left: auto;
+  accent-color: var(--brand);
+  width: 16px;
+  height: 16px;
+}
+.payment-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.payment-actions button {
+  min-height: 42px;
+}
+.payment-history {
+  margin: 18px 0 8px;
+}
+.payment-history > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.payment-history span {
+  text-align: right;
+  color: var(--brand);
+}
+.payment-reference {
+  grid-column: 1/-1;
+  font-size: var(--label);
+  overflow-wrap: anywhere;
+}

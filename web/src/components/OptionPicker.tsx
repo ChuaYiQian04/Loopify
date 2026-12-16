@@ -29,7 +29,7 @@ export function OptionPicker({
     : { defaultValue: value }
   return (
     <div className={'picker ' + variant}>
-      {variant === 'field' && <label htmlFor={id}>{label}</label>}
+      {variant !== 'sort' && <label htmlFor={id}>{label}</label>}
       <div className="picker-trigger">
         {Icon && <Icon />}
         <select {...binding} name={name} id={id} aria-label={label}>

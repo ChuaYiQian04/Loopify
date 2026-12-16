@@ -1,9 +1,9 @@
+import { CategoryIcon } from './CategoryIcon'
 import { Logo } from './Logo'
 import { Button } from './Button'
 import { Link } from 'react-router-dom'
 import {
   ChevronRight,
-  Tag,
   Package,
   ReceiptText,
   FolderTree,
@@ -133,7 +133,7 @@ export function Sidebar({
             <span>Manage categories</span>
           </Button>
         )}
-        {!!categories.length && <h4>Categories</h4>}
+        {!!categories.length && <strong className="nav-label">Categories</strong>}
         {categories.map(({ name, slug }) => (
           <Button
             variant="plain"
@@ -142,7 +142,7 @@ export function Sidebar({
             aria-current={category === slug ? 'page' : undefined}
             onClick={() => browse({ category: slug })}
           >
-            <Tag />
+            <CategoryIcon slug={slug} />
             <span>{name}</span>
           </Button>
         ))}

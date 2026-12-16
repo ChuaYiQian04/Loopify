@@ -170,4 +170,136 @@ class PurchaseApiTests extends ApiTestSupport {
         assertEquals(60,json.readTree(response.body()).get(0).get("total").asInt());
         assertEquals("CONSUMED",jdbc.queryForObject("SELECT offer_status FROM offers WHERE id=?",String.class,offer));
     }
+
+    private String paymentPath() throws Exception {
+        var response = request("checkout",checkout(buyer,pickup(owner)),buyer);
+        assertEquals(200,response.statusCode(),response.body());
+        return "orders/" + json.readTree(response.body()).get(0).get("id").asLong() + "/payments";
+    }
+
+    private JsonNode payment(String path, Object body) throws Exception {
+        var response = request(path,body,buyer);
+        assertEquals(200,response.statusCode(),response.body());
+        return json.readTree(response.body());
+    }
+
+    private Map<String,Object> card() {
+        return Map.of("key",UUID.randomUUID(),"method","SIMULATED_CARD");
+    }
+
+    @Test
+    void paymentRetriesAndRefundKeepOriginalSuccess() throws Exception {
+        String path = paymentPath();
+        var first = card();
+        assertEquals(401,request(path,null,null).statusCode());
+        assertEquals(404,request(path,first,seller).statusCode());
+        assertEquals(404,request(path,null,other).statusCode());
+        assertEquals(400,request(path,Map.of("key",UUID.randomUUID(),"method","CASH"),buyer).statusCode());
+        var started = payment(path,first);
+        assertEquals(75,started.get("amount").asInt());
+        assertEquals(started,payment(path,first));
+        assertEquals(409,request(path,card(),buyer).statusCode());
+        assertEquals(409,request(path,Map.of("key",first.get("key"),"method","SIMULATED_BANK"),buyer).statusCode());
+        String result = path+"/"+started.get("reference").asString()+"/result";
+        var success = Map.of("outcome","SUCCEEDED");
+        var decline = Map.of("outcome","FAILED");
+        assertEquals(404,request(result,success,other).statusCode());
+        assertEquals("FAILED",payment(result,decline).get("status").asString());
+        assertEquals(409,request(result,success,buyer).statusCode());
+        var retry = payment(path,Map.of("key",UUID.randomUUID(),"method","SIMULATED_WALLET"));
+        assertEquals(2,retry.get("attempt").asInt());
+        String ref = path+"/"+retry.get("reference").asString();
+        var paid = payment(ref+"/result",success);
+        assertEquals("SUCCEEDED",paid.get("status").asString());
+        assertEquals(paid,payment(ref+"/result",success));
+        assertEquals(409,request(path,card(),buyer).statusCode());
+        assertEquals(2,payment(path,null).size());
+        assertEquals("PAID",payment("orders",null).at("/0/status").asString());
+        assertEquals("PREPARING",jdbc.queryForObject("SELECT delivery_status FROM deliveries d JOIN orders o ON o.id=d.order_id WHERE buyer_id=?",String.class,buyerId));
+        assertEquals("PENDING",payment(ref+"/refund",Map.of()).get("refund").asString());
+        assertEquals("FAILED",payment(ref+"/refund/result",decline).get("refund").asString());
+        var refunded = payment(ref+"/refund/result",success);
+        assertEquals("SUCCEEDED",refunded.get("refund").asString());
+        assertEquals("SUCCEEDED",refunded.get("status").asString());
+        assertEquals(refunded,payment(ref+"/refund/result",success));
+        assertEquals("REFUNDED",payment("orders",null).at("/0/status").asString());
+        assertEquals("SOLD",jdbc.queryForObject("SELECT listing_status FROM listings WHERE id=?",String.class,desk));
+        assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM order_status_history h JOIN orders o ON o.id=h.order_id WHERE buyer_id=?",Integer.class,buyerId));
+    }
+
+    @Test
+    void expiryCancelsInFlightPaymentAndRejectsLateSuccess() throws Exception {
+        String path = paymentPath();
+        var attempt = payment(path,card());
+        jdbc.update("UPDATE orders SET created_at=UTC_TIMESTAMP()-INTERVAL 16 MINUTE,payment_due_at=UTC_TIMESTAMP()-INTERVAL 1 SECOND WHERE buyer_id=?",buyerId);
+        var result = path+"/"+attempt.get("reference").asString()+"/result";
+        assertEquals(409,request(result,Map.of("outcome","SUCCEEDED"),buyer).statusCode());
+        assertEquals("CANCELLED",payment(path,null).at("/0/status").asString());
+        assertEquals("EXPIRED",payment("orders",null).at("/0/status").asString());
+        assertEquals("ACTIVE",jdbc.queryForObject("SELECT listing_status FROM listings WHERE id=?",String.class,desk));
+    }
+
+    @Test
+    void losingOneReservationRollsBackEverySale() throws Exception {
+        long secondItem = item(owner,5);
+        String path = paymentPath();
+        var attempt = payment(path,card());
+        jdbc.update("UPDATE listings SET listing_status='ACTIVE',reserved_order_id=NULL,reservation_expires_at=NULL WHERE id=?",secondItem);
+        var result = path+"/"+attempt.get("reference").asString()+"/result";
+        assertEquals(409,request(result,Map.of("outcome","SUCCEEDED"),buyer).statusCode());
+        assertEquals("INITIATED",payment(path,null).at("/0/status").asString());
+        assertEquals("RESERVED",jdbc.queryForObject("SELECT listing_status FROM listings WHERE id=?",String.class,desk));
+    }
+
+    @Test
+    void paymentAndCancellationHaveOneWinner() throws Exception {
+        String path = paymentPath();
+        var attempt = payment(path,card());
+        String result = path+"/"+attempt.get("reference").asString()+"/result";
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var pay = pool.submit(() -> request(result,Map.of("outcome","SUCCEEDED"),buyer).statusCode());
+            var cancel = pool.submit(() -> request(path.replace("/payments","/cancel"),Map.of(),buyer).statusCode());
+            boolean paid = pay.get()==200;
+            assertEquals(paid ? 409 : 204,cancel.get());
+            assertEquals(paid ? 200 : 409,pay.get());
+            assertEquals(paid ? "SUCCEEDED" : "CANCELLED",payment(path,null).at("/0/status").asString());
+            assertEquals(paid ? "SOLD" : "ACTIVE",jdbc.queryForObject("SELECT listing_status FROM listings WHERE id=?",String.class,desk));
+        }
+    }
+
+    @Test
+    void independentSellerPaymentsAndNoRefundAfterDispatch() throws Exception {
+        item(second,8);
+        var placed = payment("checkout",checkout(buyer,pickup(owner),pickup(second)));
+        long first = placed.at("/0/id").asLong();
+        long next = placed.at("/1/id").asLong();
+        String firstPath = "orders/"+first+"/payments";
+        String nextPath = "orders/"+next+"/payments";
+        String firstRef = payment(firstPath,card()).get("reference").asString();
+        String nextRef = payment(nextPath,card()).get("reference").asString();
+        var success = Map.of("outcome","SUCCEEDED");
+        assertEquals(404,request(nextPath+"/"+firstRef+"/result",success,buyer).statusCode());
+        payment(firstPath+"/"+firstRef+"/result",success);
+        payment(nextPath+"/"+nextRef+"/result",Map.of("outcome","FAILED"));
+        var orders = payment("orders",null);
+        assertEquals("PAID",orders.at("/0/status").asString());
+        assertEquals("PENDING_PAYMENT",orders.at("/1/status").asString());
+        jdbc.update("UPDATE deliveries SET delivery_status='READY_FOR_PICKUP',ready_at=UTC_TIMESTAMP(6) WHERE order_id=?",first);
+        assertEquals(409,request(firstPath+"/"+firstRef+"/refund",Map.of(),buyer).statusCode());
+        assertEquals("NONE",payment(firstPath,null).at("/0/refund").asString());
+    }
+
+    @Test
+    void concurrentResultsProduceOneDelivery() throws Exception {
+        String path = paymentPath();
+        String result = path+"/"+payment(path,card()).get("reference").asString()+"/result";
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<JsonNode> complete = () -> payment(result,Map.of("outcome","SUCCEEDED"));
+            var first = pool.submit(complete);
+            var second = pool.submit(complete);
+            assertEquals(first.get(),second.get());
+        }
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM deliveries d JOIN orders o ON o.id=d.order_id WHERE buyer_id=?",Integer.class,buyerId));
+        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM order_status_history h JOIN orders o ON o.id=h.order_id WHERE buyer_id=?",Integer.class,buyerId));
+    }
 }

@@ -49,7 +49,13 @@ export function ListingCard({ item, toggle, open }: Props) {
   return (
     <article className="listing">
       <Photo item={item} />
-      <Info item={item} />
+      <div className="listing-copy">
+        <Info item={item} />
+        <span className="listing-place">
+          <MapPin />
+          {item.city}
+        </span>
+      </div>
       <Button variant="plain" className="open-item" aria-label={'View ' + item.title} onClick={open} />
       <Button
         variant="icon"

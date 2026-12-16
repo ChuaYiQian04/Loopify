@@ -1,3 +1,4 @@
+import { PaymentDialog } from '../components/PaymentDialog'
 import { useState, useEffect } from 'react'
 import { ReceiptText } from 'lucide-react'
 import { Button } from '../components/Button'
@@ -10,6 +11,8 @@ import './Purchase.css'
 
 export function Orders({ browse, refresh }: PurchaseProps) {
   const { data, error, reload } = useRecords<Order>('/orders')
+  const [paymentId, showPayment] = useState<number>()
+  const selected = data?.find((o) => o.id === paymentId)
   const [cancel, setCancel] = useState<Order>()
   const [failure, fail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -87,23 +90,46 @@ export function Orders({ browse, refresh }: PurchaseProps) {
                   <strong>Total</strong>
                   <strong>{money(order.total)}</strong>
                 </div>
-                {pending && (
-                  <div className="order-line">
-                    <p>Reserved until {stamp(order.due)}. Payments aren’t available yet.</p>
-                    <Button
-                      onClick={() => {
-                        fail('')
-                        setCancel(order)
-                      }}
-                    >
-                      Cancel order
-                    </Button>
-                  </div>
-                )}
+                <div className="order-line order-actions">
+                  {pending && (
+                    <>
+                      <p>Reserved until {stamp(order.due)}.</p>
+                      <Button
+                        onClick={() => {
+                          fail('')
+                          setCancel(order)
+                        }}
+                      >
+                        Cancel order
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    variant={pending || order.status === 'REFUND_PENDING' ? 'primary' : 'secondary'}
+                    onClick={() => showPayment(order.id)}
+                  >
+                    {pending
+                      ? 'Pay now'
+                      : order.status === 'REFUND_PENDING'
+                        ? 'Review refund'
+                        : 'Payment details'}
+                  </Button>
+                </div>
               </section>
             )
           })}
         </div>
+      )}
+      {selected && (
+        <PaymentDialog
+          key={selected.id}
+          order={selected}
+          close={() => showPayment(undefined)}
+          changed={() => {
+            reload()
+            refresh()
+          }}
+        />
       )}
       {cancel && (
         <Modal

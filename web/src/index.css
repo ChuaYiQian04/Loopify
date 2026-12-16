@@ -5,29 +5,29 @@
   --layout-max: 1460px;
   --brand: #285943;
   --hover: #1d4433;
-  --side: #e8f1ec;
+  --side: #edf4ef;
   --active: #d2e8da;
-  --paper: #fafbfa;
+  --paper: #f8faf8;
   --card: #fff;
   --ink: #18201c;
-  --muted: #6b7280;
+  --muted: #596960;
   --line: #e5e7eb;
   --success: #15803d;
   --warning: #d97706;
   --error: #dc2626;
-  --radius: 11px;
+  --radius: 12px;
   --radius-media: 16px;
-  --radius-panel: 20px;
+  --radius-panel: 22px;
   --pill: 999px;
-  --control: 34px;
+  --control: 36px;
   --pad: 24px;
-  --gap: 14px;
-  --header: 56px;
+  --gap: 16px;
+  --header: 64px;
   --small: 12px;
   --body: 13px;
   --label: 11px;
   --heading: 16px;
-  --title: 20px;
+  --title: 22px;
   font:
     400 var(--body)/1.5 'Inter Variable',
     Inter,
@@ -87,6 +87,32 @@ select {
 button {
   font-weight: 500;
 }
+.button:not(:disabled):hover {
+  translate: 0 -1px;
+}
+.button:not(:disabled):active,
+.icon:not(:disabled):active {
+  scale: 0.97;
+  translate: 0;
+}
+@media (max-width: 760px) {
+  .account-switch > * {
+    min-height: 44px;
+  }
+}
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  z-index: 10;
+  translate: 0 -150%;
+  padding: 12px;
+  background: var(--card);
+  border-radius: var(--radius);
+}
+.skip:focus {
+  translate: 0;
+}
 button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -96,10 +122,12 @@ a {
   transition:
     background-color 0.14s,
     color 0.14s,
-    border-color 0.14s;
+    border-color 0.14s,
+    translate 0.18s,
+    scale 0.14s;
 }
 :focus-visible,
-.search:focus-within {
+.search:focus-within:not(:has(input:focus-visible)) {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }

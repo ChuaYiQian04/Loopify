@@ -202,7 +202,10 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
             {review ? (
               <>
                 <p>Only the highest courier fee per seller applies. Pickup is free.</p>
-                <p>Items are reserved for 15 minutes. Payment is not available yet.</p>
+                <p>
+                  Items are reserved for 15 minutes. Simulate payment separately for each order in My
+                  orders.
+                </p>
               </>
             ) : (
               <p>Adding items to your cart doesn’t reserve them.</p>
