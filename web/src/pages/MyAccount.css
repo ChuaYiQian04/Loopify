@@ -14,8 +14,8 @@
   gap: 6px;
 }
 .personal .account-switch button[aria-pressed='true'] {
-  background: var(--card);
-  color: var(--brand);
+  background: var(--brand);
+  color: white;
   box-shadow: 0 1px 4px #12291c1c;
 }
 .account-row,

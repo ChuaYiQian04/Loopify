@@ -9,7 +9,7 @@
   height: calc(100dvh - var(--header) - 2 * var(--pad));
   min-height: 430px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-media);
+  border-radius: var(--radius-panel);
   overflow: hidden;
   background: var(--card);
 }
@@ -49,7 +49,7 @@
   background: var(--paper);
 }
 .chat-row[aria-current] {
-  background: var(--side);
+  background: var(--active);
 }
 .chat-row > span:nth-child(2) {
   flex: 1;
@@ -150,6 +150,7 @@
   display: none;
 }
 .chat-item {
+  background: var(--paper);
   padding: 10px 20px;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
@@ -164,7 +165,7 @@
   gap: 14px;
   padding: 20px;
   min-height: 100px;
-  background: var(--paper);
+  background: #f3f7f4;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -220,6 +221,7 @@
   margin-top: 2px;
 }
 .price-event strong {
+  color: var(--brand);
   display: block;
   font-size: 16px;
 }

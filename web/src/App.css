@@ -1,5 +1,5 @@
 .shell {
-  --rail: 208px;
+  --rail: 222px;
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
   transition: grid-template-columns 0.2s;
@@ -82,11 +82,25 @@ nav button,
   align-items: center;
   text-align: left;
   white-space: nowrap;
-  height: 36px;
-  gap: 10px;
+  height: 39px;
+  gap: 12px;
   border-radius: var(--radius);
   padding: 0 10px;
   overflow: hidden;
+}
+aside nav button[aria-current],
+.drawer nav button[aria-current] {
+  background: var(--brand);
+  color: white;
+}
+aside nav button[aria-current] small,
+.drawer nav button[aria-current] small {
+  color: inherit;
+}
+aside nav svg,
+.drawer nav svg {
+  width: 18px;
+  height: 18px;
 }
 nav button:hover,
 .bottom > *:hover,
@@ -103,7 +117,7 @@ nav small {
   font-size: var(--label);
   color: var(--brand);
 }
-nav h4 {
+nav .nav-label {
   margin: 24px 10px 6px;
   color: #587065;
   font-size: var(--label);
@@ -130,14 +144,14 @@ nav h4 {
   margin-left: auto;
   width: 14px;
 }
-.collapsed aside :is(.brand, span, small, h4, .bottom a svg:last-child) {
+.collapsed aside :is(.brand, span, small, .nav-label, .bottom a svg:last-child) {
   display: none;
 }
 .collapsed aside :is(.brand-row, nav button, .bottom > *) {
   justify-content: center;
   padding-inline: 0;
 }
-.collapsed aside nav h4 + button {
+.collapsed aside nav .nav-label + button {
   margin-top: 28px;
 }
 header {
@@ -155,13 +169,40 @@ header {
 }
 .search {
   min-width: 0;
-  width: min(50%, 520px);
+  width: min(54%, 610px);
   background: var(--paper);
   border: 1px solid var(--line);
-  height: var(--control);
+  height: 40px;
   border-radius: var(--pill);
-  padding: 0 12px;
+  padding: 0 16px;
   color: var(--muted);
+}
+.search input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.search label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--brand);
+  padding-right: 12px;
+  margin-right: 4px;
+  border-right: 1px solid #ccd8d0;
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  .search label {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    border: 0;
+  }
+  .search kbd {
+    display: none;
+  }
 }
 .search input {
   flex: 1;
@@ -182,7 +223,7 @@ header {
 }
 .auth-links {
   padding-left: 20px;
-  gap: 20px;
+  gap: 16px;
   position: relative;
   white-space: nowrap;
   font-weight: 500;
@@ -205,12 +246,15 @@ header {
   text-overflow: ellipsis;
 }
 .content {
+  scroll-margin-top: calc(var(--header) + 60px);
   padding: var(--pad);
   max-width: var(--layout-max);
   margin: auto;
 }
 .toolbar {
-  margin-bottom: 14px;
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
   gap: 10px;
 }
 .toolbar h1 {
@@ -268,7 +312,15 @@ header {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px var(--gap);
 }
+.listing-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.listing-place {
+  display: none;
+}
 .listing {
+  transition: translate 0.2s;
   position: relative;
   min-width: 0;
 }
@@ -294,8 +346,11 @@ header {
   object-fit: cover;
   transition: transform 0.25s;
 }
+.listing:has(.open-item:hover) {
+  translate: 0 -2px;
+}
 .listing:has(.open-item:hover) .photo img {
-  transform: scale(1.035);
+  transform: scale(1.025);
 }
 .open-item {
   position: absolute;
@@ -309,8 +364,8 @@ header {
   top: 10px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.96);
-  width: 29px;
-  height: 29px;
+  width: 34px;
+  height: 34px;
 }
 .heart svg {
   width: 16px;
@@ -321,19 +376,22 @@ button[aria-pressed='true'] .lucide-heart {
   fill: var(--brand);
 }
 .item-info {
+  overflow-wrap: anywhere;
   display: grid;
   gap: 4px;
   margin-top: 9px;
 }
 .item-info h3 {
-  font-weight: 550;
+  font-weight: 600;
+  font-size: 14px;
   letter-spacing: -0.015em;
 }
 .item-price {
   gap: 12px;
 }
 .item-price strong {
-  font-size: 14px;
+  font-size: 16px;
+  color: var(--brand);
   font-weight: 650;
   letter-spacing: -0.025em;
 }
@@ -376,8 +434,19 @@ button[aria-pressed='true'] .lucide-heart {
   width: 108px;
   flex: none;
 }
+.rows .listing-copy {
+  flex: 1;
+}
 .rows .item-info {
   margin: 0 40px 0 0;
+}
+.rows .listing-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--small);
+  margin-top: 6px;
 }
 .rows .heart {
   top: calc(50% - 16px);
@@ -469,19 +538,33 @@ dialog::backdrop {
   min-width: 0;
 }
 .detail {
-  width: min(660px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 32px));
 }
 .detail .modal-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
 }
 .detail .modal-head {
   grid-column: 1/-1;
   margin: 0;
 }
-.detail h3 {
+.detail .item-info h3 {
   font-size: 18px;
+}
+.detail .photo img {
+  object-fit: contain;
+}
+.detail .item-price strong {
+  font-size: 22px;
+}
+.detail .item-info {
+  gap: 10px;
+  margin-top: 0;
+}
+.detail .button {
+  width: 100%;
+  min-height: 40px;
 }
 .detail .button {
   color: var(--brand);
@@ -549,7 +632,7 @@ dialog::backdrop {
   }
 }
 @media (max-width: 760px) {
-  main {
+  .workspace {
     padding-bottom: 68px;
   }
   .header-inner {
@@ -557,6 +640,10 @@ dialog::backdrop {
     height: auto;
     padding: 8px 16px 12px;
     gap: 8px;
+  }
+  .header-inner .brand {
+    min-height: 44px;
+    align-items: center;
   }
   .header-inner .wordmark {
     font-size: clamp(17px, 5.2vw, 21px);
@@ -630,8 +717,11 @@ dialog::backdrop {
     display: flex;
     flex-direction: column;
   }
-  .products:not(.rows) .item-info {
+  .products:not(.rows) .listing-copy {
     flex: 1;
+    display: grid;
+  }
+  .products:not(.rows) .item-info {
     grid-template-rows: 1fr auto auto;
   }
   .item-info {
@@ -654,6 +744,11 @@ dialog::backdrop {
   .seller img {
     width: 18px;
     height: 18px;
+  }
+  .auth-links a:not(.button) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
   .tabs {
     position: fixed;
@@ -721,8 +816,9 @@ dialog::backdrop {
 }
 
 .home {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
-  gap: 26px;
+  gap: 24px;
 }
 .section-heading,
 .collection-label,
@@ -741,7 +837,7 @@ dialog::backdrop {
   margin-bottom: 14px;
 }
 .section-heading h2 {
-  font-size: 18px;
+  font-size: 20px;
 }
 .collection-controls .icon {
   width: 28px;

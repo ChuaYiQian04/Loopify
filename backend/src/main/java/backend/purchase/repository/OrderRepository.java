@@ -112,6 +112,10 @@ public class OrderRepository {
                 """, (rs,n) -> new Pending(rs.getLong(1), rs.getBoolean(2)), order).stream().findFirst().orElse(null);
         if (row == null || (buyer != null && row.buyer() != buyer) || (buyer == null && !row.expired())) return false;
         db.queryForList("SELECT id FROM listings WHERE reserved_order_id=? ORDER BY id FOR UPDATE", Long.class, order);
+        db.update("""
+                UPDATE payments SET payment_status='CANCELLED',processed_at=UTC_TIMESTAMP(6),
+                    updated_at=UTC_TIMESTAMP(6),version=version+1 WHERE order_id=? AND payment_status='INITIATED'
+                """, order);
         String status = row.expired() ? "EXPIRED" : "CANCELLED";
         db.update("""
                 UPDATE orders SET order_status=?,cancelled_at=UTC_TIMESTAMP(6),updated_at=UTC_TIMESTAMP(6),

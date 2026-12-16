@@ -10,7 +10,7 @@
 .picker-trigger:hover {
   border-color: #bdc9c1;
 }
-.picker-trigger:focus-within {
+.picker-trigger:focus-within:not(:has(select:focus-visible)) {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -147,4 +147,25 @@
   .sort .picker-chevron {
     right: 6px;
   }
+}
+
+.picker-trigger select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.location {
+  position: relative;
+}
+.location label {
+  position: absolute;
+  left: 36px;
+  top: 1px;
+  color: var(--muted);
+  font-size: var(--label);
+  z-index: 1;
+  pointer-events: none;
+}
+.location .picker-trigger select {
+  height: 44px;
+  padding-top: 14px;
 }

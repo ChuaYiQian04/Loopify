@@ -4,7 +4,7 @@
 
 Loopify is a cross-platform consumer-to-consumer marketplace for buying and selling preloved items. It aims to make secondhand shopping accessible while encouraging reuse and giving useful products another life.
 
-This personal portfolio project explores full-stack development through a React website, a React Native mobile application and a shared Spring Boot REST API backed by MySQL. Prices use Malaysian ringgit (MYR). Payment functionality will be simulated for demonstration purposes.
+This personal portfolio project explores full-stack development through a React website, a React Native mobile application and a shared Spring Boot REST API backed by MySQL. Prices use Malaysian ringgit (MYR). Payments and full refunds are simulated for demonstration purposes.
 
 ## Project status
 
@@ -22,7 +22,8 @@ This personal portfolio project explores full-stack development through a React 
 | Native mobile screens | Planned |
 | Buyer and seller conversations | Live messages, read receipts, blocking and price negotiation on the web |
 | Cart and checkout | Web cart, seller orders, reservations, cancellation and automatic expiry |
-| Simulated payments and remaining administration | Planned |
+| Payment simulation | Card, online banking and wallet attempts, receipts and full refunds |
+| Fulfilment and remaining administration | Planned |
 
 ## Marketplace roadmap
 
@@ -59,7 +60,7 @@ Key decisions include:
 - A multi-seller checkout creates one order per seller, with independent simulated payments and fulfilment.
 - Accepted offers remain valid for 24 hours without reserving the item. Checkout creates a 15-minute reservation.
 - Orders preserve purchase prices, listing details and delivery information as historical snapshots.
-- Checkout locks listings to prevent competing reservations. Payment simulation is planned.
+- Checkout locks listings to prevent competing reservations. Each order can have multiple attempts and at most one successful payment.
 
 Read the [database design and complete data dictionary](docs/database-design.md), or open the [editable ERD](docs/diagrams/erd.drawio) with Draw.io or VS Code's Draw.io Integration extension. The diagram includes a complete master ERD and eight focused module pages. The [database setup guide](database/README.md) explains migrations and maintenance commands. The implementation includes 80 enforced CHECK constraints and a separate Flyway history table.
 
@@ -150,15 +151,23 @@ The website opens a thread with POST `/api/listings/{id}/conversation` and loads
 
 Sign in and choose **Add to cart** on another seller's listing. Use the cart icon in the header to return later. Select the items you want and choose **Checkout**. Each seller gets one order and one delivery method. For courier delivery, choose a saved address. Only the highest courier fee among the selected items from that seller applies. Self-pickup is free and requires an agreed meeting point. If a seller's items have no shared delivery method, check them out separately.
 
-Review the prices and delivery fees before placing orders. Checkout applies valid agreed prices, checks current availability and reserves all selected items together for 15 minutes. It leaves unselected items in the cart. **My orders** shows the individual totals, delivery details and deadlines. Cancelling an unpaid order releases its items. Expiry releases them automatically. Neither restores an agreed price used at checkout. Simulated payments are planned, so current orders can only be cancelled or expire.
+Review the prices and delivery fees before placing orders. Checkout applies valid agreed prices, checks current availability and reserves all selected items together for 15 minutes. It leaves unselected items in the cart. **My orders** shows the individual totals, delivery details and deadlines. Cancelling an unpaid order releases its items. Expiry releases them automatically. Neither restores an agreed price used at checkout.
 
 The [purchase API](backend/src/main/java/backend/purchase/controller/PurchaseController.java) supports GET `/api/cart`, PUT and DELETE `/api/cart/{listing}`, POST `/api/checkout`, GET `/api/orders` and POST `/api/orders/{id}/cancel`. Retry the same checkout with the same UUID to retrieve the original orders.
+
+### Simulated payments
+
+Open **My orders** and select **Pay now** on one seller order. Choose Card, Online banking or Wallet. **Simulate decline** records a failed attempt. Retry with any method before the original deadline. **Simulate payment** marks the order paid, marks its listings sold and creates a delivery in preparation. This demo never collects payment credentials or transfers funds.
+
+Open **Payment details** to see payment references and attempts. Before fulfilment begins, **Cancel and refund** cancels preparation and lets you simulate a full refund or its failure. A failed refund remains pending for retry through **Review refund**. Refunded items stay sold.
+
+The [payment API](backend/src/main/java/backend/payment/controller/PaymentController.java) is scoped to the signed-in buyer at `/api/orders/{id}/payments`. GET lists attempts. POST starts an attempt with a UUID `key` and a `method` of `SIMULATED_CARD`, `SIMULATED_BANK` or `SIMULATED_WALLET`. Reuse the key for a network retry and use a new key after a decline. POST `/{reference}/result` with an `outcome` of `SUCCEEDED` or `FAILED`. POST `/{reference}/refund` starts cancellation and POST `/{reference}/refund/result` accepts the same outcome choices. These buyer-controlled outcomes are for local simulation only.
 
 ### Verification
 
 From `web/`, run `yarn lint` and `yarn build`. Install Chromium once with `yarn playwright install chromium`, then run `yarn playwright test`. From `mobile/`, run `yarn lint` and `yarn tsc --noEmit`. The default browser tests simulate API responses. The backend tests use temporary MySQL schemas.
 
-To test live chat, negotiated checkout and cancellation with two browser sessions, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
+To test live chat, negotiated checkout, payment retries and refunds with two browser sessions, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
 
 ```bash
 LOOPIFY_CHAT_BROWSER=true ./gradlew test --tests "*ChatBrowserTests" --rerun-tasks

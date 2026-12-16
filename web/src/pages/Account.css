@@ -14,7 +14,7 @@
   padding: 28px;
 }
 .account-dialog .modal-head {
-  justify-content: center;
+  justify-content: flex-start;
   position: relative;
   margin-bottom: 22px;
 }
@@ -30,8 +30,8 @@
   right: -12px;
   top: -12px;
   margin: 0;
-  width: 30px;
-  height: 30px;
+  width: var(--control);
+  height: var(--control);
   color: #526057;
   background: #f0f3f1;
 }
@@ -41,7 +41,7 @@
 }
 .account-switch {
   padding: 3px;
-  background: #eef1ef;
+  background: var(--side);
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-radius: var(--pill);
@@ -56,12 +56,12 @@
   font-weight: 500;
 }
 .account-switch [aria-current] {
-  background: var(--card);
-  color: var(--ink);
+  background: var(--brand);
+  color: white;
   box-shadow: 0 1px 4px #12291c1c;
   font-weight: 600;
 }
-.account-switch a:hover {
+.account-switch a:not([aria-current]):hover {
   color: var(--brand);
 }
 .account-dialog form {

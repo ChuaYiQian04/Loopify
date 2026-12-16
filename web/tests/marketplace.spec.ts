@@ -318,3 +318,23 @@ test('mobile account editor and address book preserve private contact fields', a
   await dialog.getByText('Cancel').click()
   await expect(dialog.getByText(/01000/)).toBeVisible()
 })
+
+test('Home keeps category links and live listings accessible across viewport sizes', async ({ page }) => {
+  await page.goto('/')
+  const intro = page.locator('.market-intro')
+  await expect(intro).toBeVisible()
+  await intro.locator('img').evaluate((image: HTMLImageElement) => image.decode())
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1440, 1024, 820, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await expect(page.getByRole('article')).toHaveCount(1)
+    await expect(page.getByRole('article')).toContainText('Test item')
+  }
+  await page.getByRole('region', { name: 'Shop by category' }).getByText('Books').click()
+  await expect(page.getByRole('heading', { name: 'Books' })).toBeVisible()
+  await page.goBack()
+  await intro.getByRole('button', { name: 'Explore listings' }).click()
+  await expect(page.getByRole('heading', { name: 'Explore' })).toBeVisible()
+})
