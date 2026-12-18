@@ -1,5 +1,5 @@
 .payment-dialog {
-  width: min(430px, calc(100vw - 28px));
+  width: min(460px, calc(100vw - 28px));
 }
 .payment-total,
 .payment-dialog [role='status'],
@@ -10,15 +10,17 @@
   gap: 10px;
 }
 .payment-total {
+  flex-wrap: wrap;
   justify-content: space-between;
-  background: var(--side);
+  background: var(--brand);
   border-radius: var(--radius);
   padding: 16px;
-  color: var(--brand);
+  color: white;
 }
 .payment-total strong {
   white-space: nowrap;
-  font-size: var(--heading);
+  font: 480 24px var(--display);
+  letter-spacing: -0.04em;
 }
 .payment-dialog p {
   color: var(--muted);

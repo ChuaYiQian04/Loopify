@@ -1,5 +1,6 @@
-import { ArrowUpRight, ArrowRight, ChevronRight, Tag } from 'lucide-react'
-import { CollectionCarousel } from '../components/CollectionCarousel'
+import { ArrowUpRight, ArrowRight, ChevronRight } from 'lucide-react'
+import { WordHighlight } from '../components/WordHighlight'
+import { CollectionGrid } from '../components/CollectionGrid'
 import { ListingGrid, type ListingActions } from '../components/ListingGrid'
 import { Button } from '../components/Button'
 import { CategoryIcon } from '../components/CategoryIcon'
@@ -11,19 +12,19 @@ type Browse = (values: Record<string, string>) => void
 
 function MarketIntro({ browse }: { browse: Browse }) {
   return (
-    <section className="market-intro" data-enter="" aria-labelledby="market-heading">
-      <div>
+    <section className="market-intro hero hero--photo" data-enter="" aria-labelledby="market-heading">
+      <img className="hero__bg" src="/secondhand.webp" alt="" fetchPriority="high" />
+      <div className="wrap">
         <h1 id="market-heading">
-          Preloved finds,
+          Good things
           <br />
-          closer to home.
+          go around.
         </h1>
-        <p>Buy and sell secondhand across Malaysia.</p>
+        <p>Shop and sell preloved items across Malaysia.</p>
         <Button variant="primary" onClick={() => browse({ section: 'Explore' })}>
           Explore listings <ArrowRight />
         </Button>
       </div>
-      <img src="/market.webp" alt="" fetchPriority="high" />
     </section>
   )
 }
@@ -31,33 +32,43 @@ function MarketIntro({ browse }: { browse: Browse }) {
 type Root = Pick<Category, 'name' | 'slug'>
 function Categories({ roots, browse }: { roots: Root[]; browse: Browse }) {
   return (
-    <section aria-label="Shop by category" className="category-shelf">
-      {roots.map(({ slug, name }) => (
-        <Button key={slug} variant="plain" onClick={() => browse({ category: slug })}>
-          <span data-category={slug}>
-            <CategoryIcon slug={slug} />
-          </span>
-          {name}
-        </Button>
-      ))}
+    <section aria-label="Shop by category" className="category-shelf wrap">
+      <h2>Shop by category</h2>
+      <div className="categories">
+        {roots.map(({ slug, name }) => (
+          <Button key={slug} variant="plain" onClick={() => browse({ category: slug })}>
+            <span data-category={slug}>
+              <CategoryIcon slug={slug} />
+            </span>
+            {name}
+          </Button>
+        ))}
+      </div>
     </section>
   )
 }
 
-function SellPrompt({ browse }: { browse: Browse }) {
+function SellPrompt({ browse, status }: { browse: Browse; status: React.ReactNode }) {
   return (
-    <div className="sell-prompt">
-      <Tag aria-hidden="true" />
-      <strong>Something to sell?</strong>
-      <p>Take a photo, set a price and choose how buyers can collect it.</p>
-      <Button variant="plain" onClick={() => browse({ section: 'Sell' })}>
-        List an item <ArrowUpRight />
-      </Button>
-    </div>
+    <section className="sell-prompt">
+      <div className="wrap">
+        {status}
+        <div className="sell-content">
+          <div>
+            <WordHighlight text="That camera you hardly use could take someone else’s first roll of film." />
+            <Button variant="primary" onClick={() => browse({ section: 'Sell' })}>
+              List an item <ArrowUpRight />
+            </Button>
+          </div>
+          <img src="/market.webp" alt="" loading="lazy" />
+        </div>
+      </div>
+    </section>
   )
 }
 
 export function Home({
+  status,
   items,
   categories,
   roots,
@@ -65,6 +76,7 @@ export function Home({
   refresh,
   ...actions
 }: ListingActions & {
+  status: React.ReactNode
   items: Listing[]
   categories: Category[]
   roots: Root[]
@@ -73,29 +85,39 @@ export function Home({
 }) {
   const collections = categories.filter((c) => c.cover)
   return (
-    <div className="home">
+    <>
       <MarketIntro browse={browse} />
       {!!roots.length && <Categories roots={roots} browse={browse} />}
-      {items.length ? (
-        <section aria-labelledby="recent-heading">
-          <div className="section-heading">
-            <h2 id="recent-heading">Recently listed</h2>
-            <Button variant="plain" className="view-all" onClick={() => browse({ section: 'Explore' })}>
-              View all
-              <ChevronRight />
-            </Button>
-          </div>
-          <div className={items.length === 1 ? 'single-find' : undefined}>
-            <ListingGrid items={items.slice(0, 10)} {...actions} />
-            {items.length === 1 && <SellPrompt browse={browse} />}
+      {!status && (
+        <section className="shelves" aria-label="Marketplace listings">
+          <div className="wrap">
+            {items.length ? (
+              <section aria-labelledby="recent-heading">
+                <div className="section-heading">
+                  <h2 id="recent-heading">Recently listed</h2>
+                  <Button
+                    variant="plain"
+                    className="view-all"
+                    onClick={() => browse({ section: 'Explore' })}
+                  >
+                    View all
+                    <ChevronRight />
+                  </Button>
+                </div>
+                <div className={items.length === 1 ? 'single-find' : undefined}>
+                  <ListingGrid items={items.slice(0, 10)} {...actions} />
+                </div>
+              </section>
+            ) : (
+              <EmptyListings state="market" browse={refresh} />
+            )}
+            {collections.length >= 2 && (
+              <CollectionGrid collections={collections} onSelect={(category) => browse({ category })} />
+            )}
           </div>
         </section>
-      ) : (
-        <EmptyListings state="market" browse={refresh} />
       )}
-      {collections.length >= 2 && (
-        <CollectionCarousel collections={collections} onSelect={(category) => browse({ category })} />
-      )}
-    </div>
+      <SellPrompt browse={browse} status={status} />
+    </>
   )
 }

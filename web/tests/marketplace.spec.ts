@@ -80,6 +80,8 @@ test('failed request can retry an empty database without showing examples', asyn
     })
   })
   await page.goto('/')
+  await expect(page.getByRole('alert').getByText('Could not load listings')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explore listings' })).toBeVisible()
   await page.getByText('Try again').click()
   await expect(page.getByText('No listings yet')).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(0)
@@ -148,7 +150,9 @@ test('account flow with simulated API responses, reload and logout', async ({ pa
 test('Home collections link to relevant listings and View all opens Explore', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Collections' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Previous collections' })).toBeDisabled()
   await page.getByRole('button', { name: 'Next collections' }).click()
+  await expect(page.getByRole('button', { name: 'Next collections' })).toBeDisabled()
   await expect(page.locator('.collection').last()).toContainText('Furniture')
   await page.getByRole('button', { name: 'Previous collections' }).click()
   await page.locator('.collection').first().click()
@@ -253,6 +257,12 @@ test('signed-in favourites survive refresh and can be removed', async ({ page })
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
   await heart.click()
   await expect(page.getByText('No favourites yet')).toBeVisible()
+  for (const width of [1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(page.getByRole('button', { name: 'Shopping cart' })).toBeInViewport()
+    await expect(page.locator('.profile-link')).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
 })
 
 test('seller profile opens from a listing and scopes the results', async ({ page }) => {
@@ -319,7 +329,9 @@ test('mobile account editor and address book preserve private contact fields', a
   await expect(dialog.getByText(/01000/)).toBeVisible()
 })
 
-test('Home keeps category links and live listings accessible across viewport sizes', async ({ page }) => {
+test('Home keeps category links and live listings accessible across viewport sizes', async ({
+  page,
+}) => {
   await page.goto('/')
   const intro = page.locator('.market-intro')
   await expect(intro).toBeVisible()

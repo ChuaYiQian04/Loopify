@@ -6,7 +6,7 @@
 .messages {
   display: grid;
   grid-template-columns: clamp(285px, 31%, 380px) minmax(0, 1fr);
-  height: calc(100dvh - var(--header) - 2 * var(--pad));
+  height: calc(100dvh - var(--header) - 2 * clamp(24px, 3vw, 48px));
   min-height: 430px;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -32,6 +32,9 @@
   align-items: center;
   border-bottom: 1px solid var(--line);
 }
+.inbox h1 {
+  font-size: 30px;
+}
 .inbox-list {
   padding: 8px;
   overflow: auto;
@@ -40,7 +43,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 14px 10px;
+  padding: 16px 12px;
   border-radius: var(--radius);
   text-align: left;
   width: 100%;
@@ -165,7 +168,7 @@
   gap: 14px;
   padding: 20px;
   min-height: 100px;
-  background: #f3f7f4;
+  background: var(--paper);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -235,7 +238,7 @@
   border-top: 1px solid var(--line);
 }
 .offer-panel {
-  background: var(--side);
+  background: var(--active);
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
@@ -266,7 +269,7 @@
   padding: 10px 14px;
   line-height: 20px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-panel);
   background: var(--paper);
   field-sizing: content;
   max-height: 112px;
@@ -289,7 +292,7 @@
     padding: 8px 12px;
   }
   .messages {
-    height: calc(100dvh - 186px - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--header) - 72px - env(safe-area-inset-bottom));
     min-height: 390px;
     display: flex;
   }

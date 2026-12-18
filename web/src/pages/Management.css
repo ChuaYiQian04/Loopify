@@ -1,5 +1,5 @@
 .manage {
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
 }
 .manage-title,
@@ -15,7 +15,8 @@
 }
 .manage-title {
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
 }
 .manage-actions {
   justify-content: flex-end;
@@ -38,14 +39,14 @@
 }
 .category-choices [aria-pressed='true'],
 .choice:has(:checked) {
-  background: var(--side);
+  background: var(--active);
   border-color: #98b9a5;
   color: var(--brand);
 }
 .listing-form {
   grid-template-columns: minmax(260px, 2fr) minmax(380px, 3fr);
   align-items: start;
-  gap: 20px;
+  gap: clamp(18px, 3vw, 42px);
 }
 .editor-fields,
 .sheet,
@@ -60,19 +61,21 @@
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: var(--radius-media);
-  padding: 20px;
+  padding: clamp(16px, 2.4vw, 32px);
 }
 .sheet h2 {
+  font: 480 22px/1.2 var(--display);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .sheet small {
+  font-family: 'Inter Variable', sans-serif;
   font-weight: 400;
   letter-spacing: 0;
 }
 .sheet textarea {
-  border: 1px solid #ced6d0;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   font: inherit;
   font-weight: 400;
@@ -316,11 +319,6 @@ form .choice {
   }
 }
 
-@media (max-width: 950px) {
-  .shell {
-    transition: none;
-  }
-}
 .detail p,
 .item-info h3 {
   overflow-wrap: anywhere;

@@ -5,7 +5,10 @@
   min-height: var(--control);
   border-radius: var(--radius);
   background: var(--card);
-  border: 1px solid #dce1de;
+  border: 1px solid var(--line);
+}
+.sort .picker-trigger {
+  border-radius: var(--pill);
 }
 .picker-trigger:hover {
   border-color: #bdc9c1;
@@ -54,6 +57,7 @@
   flex: none;
 }
 .location .picker-trigger {
+  background: transparent;
   border-color: transparent;
 }
 .location .picker-trigger:hover {

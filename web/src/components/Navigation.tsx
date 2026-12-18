@@ -14,7 +14,6 @@ import {
   Heart,
   House,
   MessageCircle,
-  PanelLeft,
   X,
 } from 'lucide-react'
 import type { Category } from '../catalogue'
@@ -31,7 +30,7 @@ type NavigationProps = {
 function destination(label: string): Record<string, string> {
   return label === 'Home' ? {} : { section: label }
 }
-export function Sidebar({
+export function MarketplaceNav({
   unread,
   section,
   category,
@@ -39,42 +38,35 @@ export function Sidebar({
   search,
   browse,
   savedCount,
-  collapsed,
-  onCollapse,
+  drawer,
   close,
   categories,
 }: NavigationProps & {
   savedCount: number
-  collapsed: boolean
-  onCollapse: () => void
+  drawer: boolean
   close: () => void
   categories: Pick<Category, 'name' | 'slug'>[]
 }) {
   return (
     <>
-      <div className="brand-row">
-        <Link className="brand" to="/" onClick={close}>
-          <Logo />
-        </Link>
-        <Button
-          variant="icon"
-          className="collapse"
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={onCollapse}
-        >
-          <PanelLeft />
-        </Button>
-        <Button variant="icon" className="mobile" aria-label="Close menu" onClick={close}>
-          <X />
-        </Button>
-      </div>
-      <nav aria-label="Marketplace">
+      {drawer && (
+        <div className="brand-row">
+          <Link className="brand" to="/" onClick={close}>
+            <Logo />
+          </Link>
+
+          <Button variant="icon" className="mobile" aria-label="Close menu" onClick={close}>
+            <X />
+          </Button>
+        </div>
+      )}
+      <nav className={drawer ? 'drawer-links' : 'market-nav'} aria-label="Marketplace">
         {Object.entries(sections).map(([label, Icon]) => (
           <Button
             variant="plain"
             key={label}
             title={label}
-            aria-current={!category && section === label ? 'page' : undefined}
+            aria-current={section === label ? 'page' : undefined}
             onClick={() => browse(destination(label))}
           >
             <Icon />
@@ -133,27 +125,30 @@ export function Sidebar({
             <span>Manage categories</span>
           </Button>
         )}
-        {!!categories.length && <strong className="nav-label">Categories</strong>}
-        {categories.map(({ name, slug }) => (
-          <Button
-            variant="plain"
-            key={slug}
-            title={name}
-            aria-current={category === slug ? 'page' : undefined}
-            onClick={() => browse({ category: slug })}
-          >
-            <CategoryIcon slug={slug} />
-            <span>{name}</span>
-          </Button>
-        ))}
+        {drawer && !!categories.length && <strong className="nav-label">Categories</strong>}
+        {drawer &&
+          categories.map(({ name, slug }) => (
+            <Button
+              variant="plain"
+              key={slug}
+              title={name}
+              aria-current={category === slug ? 'page' : undefined}
+              onClick={() => browse({ category: slug })}
+            >
+              <CategoryIcon slug={slug} />
+              <span>{name}</span>
+            </Button>
+          ))}
       </nav>
-      <div className="bottom">
-        <Link title="My account" to={(user ? '/account' : '/login') + search} onClick={close}>
-          <CircleUserRound />
-          <span>{user?.displayName || 'My account'}</span>
-          <ChevronRight />
-        </Link>
-      </div>
+      {drawer && (
+        <div className="bottom">
+          <Link title="My account" to={(user ? '/account' : '/login') + search} onClick={close}>
+            <CircleUserRound />
+            <span>{user?.displayName || 'My account'}</span>
+            <ChevronRight />
+          </Link>
+        </div>
+      )}
     </>
   )
 }

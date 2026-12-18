@@ -17,7 +17,7 @@ import { Account } from './pages/Account'
 import { Details } from './components/ListingCard'
 import { ListingGrid } from './components/ListingGrid'
 import { Header } from './components/Header'
-import { Sidebar, MobileTabs } from './components/Navigation'
+import { MarketplaceNav, MobileTabs } from './components/Navigation'
 import { Filters } from './components/Filters'
 import { Home } from './pages/Home'
 import { Modal } from './components/Modal'
@@ -40,7 +40,6 @@ function Marketplace() {
   const inbox = useInbox(user?.id)
   const [restoring, setRestoring] = useState(session.hasSession)
   const [offline, setOffline] = useState(false)
-  const [collapsed, collapse] = useState(false)
   const [menu, setMenu] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [detail, show] = useState<Listing>()
@@ -70,6 +69,7 @@ function Marketplace() {
   const { data: tree, reload: reloadTree } = useRecords<CategoryEntry>('/categories', false)
   const roots = tree?.filter((c) => !c.parentId) ?? categories
   const selected = tree?.find((c) => c.slug === category)
+  const parentSlug = tree?.find((c) => c.id === selected?.parentId)?.slug
   const children = selected ? tree?.filter((c) => c.parentId === (selected.parentId ?? selected.id)) : []
   const categoryName = selected?.name || categories.find((c) => c.slug === category)?.name || category
   const seller = get('seller')
@@ -224,13 +224,12 @@ function Marketplace() {
   }
   const navigation = { unread: inbox.unread, section, category, user, search, browse }
   const actions = { toggle, open }
-  const nav = (
-    <Sidebar
+  const nav = (drawer = false) => (
+    <MarketplaceNav
       {...navigation}
       savedCount={savedCount}
       categories={roots}
-      collapsed={collapsed}
-      onCollapse={() => collapse(!collapsed)}
+      drawer={drawer}
       close={() => setMenu(false)}
     />
   )
@@ -240,7 +239,7 @@ function Marketplace() {
     <p role="status">Loading listings...</p>
   ) : !data ? (
     <div className="empty" role="alert">
-      <h2>Could not load listings</h2>
+      <p>Could not load listings</p>
       <Button onClick={refresh}>Try again</Button>
     </div>
   ) : null
@@ -256,140 +255,155 @@ function Marketplace() {
     return <EmptyListings state="market" browse={refresh} />
   }
   return (
-    <div className={'shell' + (collapsed ? ' collapsed' : '')}>
+    <>
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <aside>{nav}</aside>
       {menu && (
         <Modal title="Navigation" close={() => setMenu(false)} kind="drawer">
-          {nav}
+          {nav(true)}
         </Modal>
       )}
-      <div className="workspace">
-        <Header
-          menuOpen={menu}
-          cart={() => browse({ section: 'Cart' })}
-          sell={sell}
-          cities={cities}
-          query={query}
-          city={city}
-          user={user}
-          restoring={restoring}
-          search={search}
-          openMenu={() => setMenu(true)}
-          onSearch={(q) => change({ q }, management, true)}
-          onCity={(city) => change({ city }, management)}
-        />
-        {offline && (
-          <p role="alert" className="offline">
-            Could not check your session.{' '}
-            <Button variant="plain" onClick={() => setRestoring(true)}>
-              Retry
-            </Button>
-          </p>
-        )}
-        {warning && (
-          <p className="offline" role="alert">
-            {warning}
-          </p>
-        )}
-        <main className="content wrap" id="content" tabIndex={-1}>
-          {management ? (
-            managementPage()
-          ) : home ? (
-            (status ?? (
-              <Home
-                items={items}
-                roots={roots}
-                refresh={refresh}
-                categories={categories}
-                {...actions}
-                browse={browse}
-              />
-            ))
-          ) : (
-            <>
-              {seller && !loading && items[0] && (
-                <section className="seller-profile">
-                  <Avatar source={items[0].avatar} name={items[0].seller} size={58} />
-                  <div>
-                    <h2>{items[0].seller}</h2>
-                    {items[0].sellerBio && <p>{items[0].sellerBio}</p>}
-                  </div>
-                </section>
-              )}
-              <ListingToolbar
-                title={title}
-                filters={filters}
-                recent={section === 'Recently viewed'}
-                sort={get('sort')}
-                list={list}
-                setList={setList}
-                onFilter={() => setFilterOpen(true)}
-                onSort={(sort) => change({ sort })}
-              />
-              {!!children?.length && (
-                <div className="category-choices">
-                  {children.map((c) => (
-                    <Button
-                      key={c.id}
-                      aria-pressed={c.id === selected?.id}
-                      onClick={() =>
-                        change({
-                          category:
-                            c.id === selected?.id
-                              ? (tree?.find((p) => p.id === c.parentId)?.slug ?? '')
-                              : c.slug,
-                        })
-                      }
-                    >
-                      {c.name}
-                    </Button>
-                  ))}
+
+      <Header
+        navigation={nav()}
+        menuOpen={menu}
+        cart={() => browse({ section: 'Cart' })}
+        sell={sell}
+        cities={cities}
+        query={query}
+        city={city}
+        user={user}
+        restoring={restoring}
+        search={search}
+        openMenu={() => setMenu(true)}
+        onSearch={(q) => change({ q }, management, true)}
+        onCity={(city) => change({ city }, management)}
+      />
+      {offline && (
+        <p role="alert" className="offline">
+          Could not check your session.{' '}
+          <Button variant="plain" onClick={() => setRestoring(true)}>
+            Retry
+          </Button>
+        </p>
+      )}
+      {warning && (
+        <p className="offline" role="alert">
+          {warning}
+        </p>
+      )}
+      <main className={home ? 'home' : 'content wrap'} id="content" tabIndex={-1}>
+        {management ? (
+          managementPage()
+        ) : home ? (
+          <Home
+            status={status}
+            items={items}
+            roots={roots}
+            refresh={refresh}
+            categories={categories}
+            {...actions}
+            browse={browse}
+          />
+        ) : (
+          <>
+            {seller && !loading && items[0] && (
+              <section className="seller-profile">
+                <Avatar source={items[0].avatar} name={items[0].seller} size={58} />
+                <div>
+                  <h2>{items[0].seller}</h2>
+                  {items[0].sellerBio && <p>{items[0].sellerBio}</p>}
                 </div>
-              )}
-              {status ?? (
-                <>
-                  {!!(filters || city || query) && (
-                    <div className="applied">
-                      {total} {total === 1 ? 'listing' : 'listings'}{' '}
-                      {query && (category || section !== 'Explore') && 'in ' + (categoryName || section)}
-                      {condition && (
-                        <Button variant="plain" onClick={() => change({ condition: '' })}>
-                          {condition}
-                          <X />
-                        </Button>
-                      )}
-                      {(min || max) && (
-                        <Button variant="plain" onClick={() => change({ min: '', max: '' })}>
-                          RM {min || 0} – {max || 'Any'}
-                          <X />
-                        </Button>
-                      )}
-                      {city && (
-                        <Button variant="plain" onClick={() => change({ city: '' })}>
-                          {city}
-                          <X />
-                        </Button>
-                      )}
-                      <Button variant="plain" onClick={clear}>
-                        Clear all
+              </section>
+            )}
+            <ListingToolbar
+              title={title}
+              filters={filters}
+              recent={section === 'Recently viewed'}
+              sort={get('sort')}
+              list={list}
+              setList={setList}
+              onFilter={() => setFilterOpen(true)}
+              onSort={(sort) => change({ sort })}
+            />
+            {section === 'Explore' && !seller && roots.length > 0 && (
+              <div className="category-links">
+                {roots.map(({ slug, name }) => (
+                  <Button
+                    key={slug}
+                    title={name}
+                    variant="plain"
+                    aria-pressed={category === slug || parentSlug === slug}
+                    onClick={() =>
+                      change({ section: 'Explore', category: category === slug ? '' : slug })
+                    }
+                  >
+                    {name}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {!!children?.length && (
+              <div className="category-choices">
+                {children.map((c) => (
+                  <Button
+                    key={c.id}
+                    aria-pressed={c.id === selected?.id}
+                    onClick={() =>
+                      change({
+                        category:
+                          c.id === selected?.id
+                            ? (tree?.find((p) => p.id === c.parentId)?.slug ?? '')
+                            : c.slug,
+                      })
+                    }
+                  >
+                    {c.name}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {status ?? (
+              <>
+                {!!(filters || city || query) && (
+                  <div className="applied">
+                    {total} {total === 1 ? 'listing' : 'listings'}{' '}
+                    {query && (category || section !== 'Explore') && 'in ' + (categoryName || section)}
+                    {condition && (
+                      <Button variant="plain" onClick={() => change({ condition: '' })}>
+                        {condition}
+                        <X />
                       </Button>
-                    </div>
-                  )}
-                  {total ? <ListingGrid {...actions} list={list} items={items} /> : emptyListings()}
-                  <Pagination
-                    page={page}
-                    pages={pages}
-                    onPage={(page) => change({ page: String(page) })}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </main>
-      </div>
+                    )}
+                    {(min || max) && (
+                      <Button variant="plain" onClick={() => change({ min: '', max: '' })}>
+                        RM {min || 0} – {max || 'Any'}
+                        <X />
+                      </Button>
+                    )}
+                    {city && (
+                      <Button variant="plain" onClick={() => change({ city: '' })}>
+                        {city}
+                        <X />
+                      </Button>
+                    )}
+                    <Button variant="plain" onClick={clear}>
+                      Clear all
+                    </Button>
+                  </div>
+                )}
+                {total ? <ListingGrid {...actions} list={list} items={items} /> : emptyListings()}
+                <Pagination
+                  page={page}
+                  pages={pages}
+                  onPage={(page) => change({ page: String(page) })}
+                />
+              </>
+            )}
+          </>
+        )}
+      </main>
       <MobileTabs {...navigation} />
       {detail && (
         <Details
@@ -451,7 +465,7 @@ function Marketplace() {
           />
         </Modal>
       )}
-    </div>
+    </>
   )
 }
 
