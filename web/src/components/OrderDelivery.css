@@ -1,0 +1,88 @@
+.order-tools,
+.order-views,
+.delivery-state,
+.delivery-progress li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.order-views {
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--pill);
+  width: fit-content;
+  background: var(--side);
+  gap: 4px;
+}
+.order-views button {
+  height: var(--control);
+  padding: 0 20px;
+  border-radius: var(--pill);
+  color: var(--brand);
+}
+.order-views button[aria-pressed='true'] {
+  background: var(--brand);
+  color: white;
+}
+.delivery-progress {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  min-width: 0;
+}
+.delivery-progress > button {
+  justify-self: start;
+}
+.delivery-state {
+  color: var(--brand);
+}
+.delivery-progress summary {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: var(--small);
+  padding-block: 6px;
+}
+.delivery-progress ol {
+  padding: 0;
+  margin: 0;
+  font-size: var(--small);
+}
+.delivery-progress li {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.delivery-progress time {
+  color: var(--muted);
+}
+.delivery-progress form p {
+  margin: 0;
+}
+.delivery-progress form [role='alert'] {
+  color: var(--error);
+}
+@media (max-width: 600px) {
+  .order-views {
+    width: 100%;
+  }
+  .order-views button {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .delivery-progress {
+    padding: 12px;
+  }
+  .delivery-progress summary {
+    padding-block: 12px;
+  }
+  .delivery-progress > button {
+    width: 100%;
+  }
+  .order-tools {
+    gap: 2px;
+  }
+}

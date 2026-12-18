@@ -1,6 +1,7 @@
+import { OrderDelivery } from '../components/OrderDelivery'
 import { PaymentDialog } from '../components/PaymentDialog'
 import { useState, useEffect } from 'react'
-import { ReceiptText } from 'lucide-react'
+import { ReceiptText, RefreshCw } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { money, stamp } from '../services/chat'
@@ -9,8 +10,8 @@ import { request } from '../session'
 import type { Order, PurchaseProps } from '../services/purchase'
 import './Purchase.css'
 
-export function Orders({ browse, refresh }: PurchaseProps) {
-  const { data, error, reload } = useRecords<Order>('/orders')
+export function Orders({ browse, refresh, sales }: PurchaseProps & { sales: boolean }) {
+  const { data, error, reload } = useRecords<Order>(sales ? '/orders/sales' : '/orders')
   const [paymentId, showPayment] = useState<number>()
   const selected = data?.find((o) => o.id === paymentId)
   const [cancel, setCancel] = useState<Order>()
@@ -24,6 +25,10 @@ export function Orders({ browse, refresh }: PurchaseProps) {
     const timer = setTimeout(reload, Math.max(2000, due - Date.now() + 500))
     return () => clearTimeout(timer)
   }, [data, reload])
+  useEffect(() => {
+    window.addEventListener('focus', reload)
+    return () => window.removeEventListener('focus', reload)
+  }, [reload])
   async function release() {
     if (!cancel || busy) return
     setBusy(true)
@@ -42,7 +47,28 @@ export function Orders({ browse, refresh }: PurchaseProps) {
     <div className="purchase orders">
       <div className="purchase-heading">
         <h1>My orders</h1>
-        <Button onClick={() => browse({ section: 'Cart' })}>View cart</Button>
+        <div className="order-tools">
+          <Button variant="icon" aria-label="Refresh orders" onClick={reload}>
+            <RefreshCw />
+          </Button>
+          {sales ? (
+            <Button onClick={() => browse({ section: 'My listings' })}>My listings</Button>
+          ) : (
+            <Button onClick={() => browse({ section: 'Cart' })}>View cart</Button>
+          )}
+        </div>
+      </div>
+      <div className="order-views" role="group" aria-label="Order view">
+        <Button variant="plain" aria-pressed={!sales} onClick={() => browse({ section: 'Orders' })}>
+          Purchases
+        </Button>
+        <Button
+          variant="plain"
+          aria-pressed={sales}
+          onClick={() => browse({ section: 'Orders', view: 'sales' })}
+        >
+          Sales
+        </Button>
       </div>
       {error ? (
         <p role="alert">
@@ -54,8 +80,12 @@ export function Orders({ browse, refresh }: PurchaseProps) {
       ) : !data.length ? (
         <div className="empty">
           <ReceiptText />
-          <h2>No orders yet</h2>
-          <Button onClick={() => browse({ section: 'Explore' })}>Explore listings</Button>
+          <h2>{sales ? 'No paid sales yet' : 'No orders yet'}</h2>
+          {sales ? (
+            <Button onClick={() => browse({ section: 'Sell' })}>List an item</Button>
+          ) : (
+            <Button onClick={() => browse({ section: 'Explore' })}>Explore listings</Button>
+          )}
         </div>
       ) : (
         <div className="purchase-groups">
@@ -65,7 +95,7 @@ export function Orders({ browse, refresh }: PurchaseProps) {
               <section className="purchase-card" key={order.id}>
                 <div className="purchase-heading">
                   <h2>
-                    #{order.id} · {order.seller}
+                    #{order.id} · {sales ? order.buyer : order.seller}
                   </h2>
                   <strong>
                     {pending
@@ -74,6 +104,7 @@ export function Orders({ browse, refresh }: PurchaseProps) {
                         order.status.slice(1).toLowerCase().replaceAll('_', ' ')}
                   </strong>
                 </div>
+                <small>Placed {stamp(order.placedAt)}</small>
                 {order.items.map((item, i) => (
                   <div key={i} className="order-line">
                     <span>{item.title}</span>
@@ -82,7 +113,8 @@ export function Orders({ browse, refresh }: PurchaseProps) {
                 ))}
                 <div className="order-line">
                   <span>
-                    {order.method === 'COURIER' ? 'Courier' : 'Self-pickup'} · {order.destination}
+                    {order.method === 'COURIER' ? 'Courier' : 'Self-pickup'}{' '}
+                    {order.destination && ' · ' + order.destination}
                   </span>
                   <span>{money(order.shipping)}</span>
                 </div>
@@ -90,31 +122,34 @@ export function Orders({ browse, refresh }: PurchaseProps) {
                   <strong>Total</strong>
                   <strong>{money(order.total)}</strong>
                 </div>
-                <div className="order-line order-actions">
-                  {pending && (
-                    <>
-                      <p>Reserved until {stamp(order.due)}.</p>
-                      <Button
-                        onClick={() => {
-                          fail('')
-                          setCancel(order)
-                        }}
-                      >
-                        Cancel order
-                      </Button>
-                    </>
-                  )}
-                  <Button
-                    variant={pending || order.status === 'REFUND_PENDING' ? 'primary' : 'secondary'}
-                    onClick={() => showPayment(order.id)}
-                  >
-                    {pending
-                      ? 'Pay now'
-                      : order.status === 'REFUND_PENDING'
-                        ? 'Review refund'
-                        : 'Payment details'}
-                  </Button>
-                </div>
+                <OrderDelivery order={order} sales={sales} reload={reload} />
+                {!sales && (
+                  <div className="order-line order-actions">
+                    {pending && (
+                      <>
+                        <p>Reserved until {stamp(order.due)}.</p>
+                        <Button
+                          onClick={() => {
+                            fail('')
+                            setCancel(order)
+                          }}
+                        >
+                          Cancel order
+                        </Button>
+                      </>
+                    )}
+                    <Button
+                      variant={pending || order.status === 'REFUND_PENDING' ? 'primary' : 'secondary'}
+                      onClick={() => showPayment(order.id)}
+                    >
+                      {pending
+                        ? 'Pay now'
+                        : order.status === 'REFUND_PENDING'
+                          ? 'Review refund'
+                          : 'Payment details'}
+                    </Button>
+                  </div>
+                )}
               </section>
             )
           })}

@@ -11,6 +11,8 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.sql.Statement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.*;
 import java.util.*;
 
@@ -81,22 +83,61 @@ public class OrderRepository {
         if (changed != 1) throw new IllegalStateException("Listing lock lost");
     }
 
+    public void transition(long id, String from, String to, Long actor, LocalDateTime at) {
+        int changed = db.update("""
+                UPDATE orders SET order_status=?,updated_at=?,version=version+1,
+                    completed_at=IF(?='COMPLETED',?,completed_at),
+                    paid_at=IF(?='PAID',?,paid_at),cancelled_at=IF(?='REFUND_PENDING',?,cancelled_at)
+                WHERE id=? AND order_status=?
+                """,to,at,to,at,to,at,to,at,id,from);
+        if (changed != 1) throw new IllegalStateException("Unexpected order state");
+        int sequence = db.queryForObject("SELECT COALESCE(MAX(sequence_no),0)+1 FROM order_status_history WHERE order_id=?",
+                Integer.class,id);
+        db.update("""
+                INSERT INTO order_status_history(order_id,actor_id,sequence_no,from_status,to_status,created_at)
+                VALUES (?,?,?,?,?,?)
+                """,id,actor,sequence,from,to,at);
+    }
+
     public List<OrderResponse> list(long buyer, UUID key) {
+        return list(buyer,key,false);
+    }
+
+    public List<OrderResponse> sales(long seller) {
+        return list(seller,null,true);
+    }
+
+    private Instant instant(ResultSet rs, String field) throws SQLException {
+        var time = rs.getObject(field,LocalDateTime.class);
+        return time == null ? null : time.toInstant(ZoneOffset.UTC);
+    }
+
+    private List<OrderResponse> list(long user, UUID key, boolean sales) {
         var items = new HashMap<Long,List<OrderResponse.Item>>();
-        String filter = " WHERE o.buyer_id=?" + (key == null ? "" : " AND o.checkout_key=UUID_TO_BIN(?)");
-        Object[] args = key == null ? new Object[]{buyer} : new Object[]{buyer, key.toString()};
+        String filter = sales ? " WHERE o.seller_id=? AND o.paid_at IS NOT NULL" : " WHERE o.buyer_id=?" + (key == null ? "" : " AND o.checkout_key=UUID_TO_BIN(?)");
+        Object[] args = key == null ? new Object[]{user} : new Object[]{user, key.toString()};
         db.query("SELECT i.* FROM order_items i JOIN orders o ON o.id=i.order_id" + filter + " ORDER BY i.id",
                 (RowCallbackHandler) rs -> items.computeIfAbsent(rs.getLong("order_id"), id -> new ArrayList<>())
                         .add(new OrderResponse.Item(rs.getString("title_snapshot"),rs.getBigDecimal("unit_price"))), args);
         return db.query("""
-                SELECT o.*,COALESCE(pickup_location,CONCAT_WS(', ',address_line1,address_line2,postal_code,city,state_region))
-                    AS destination FROM orders o
-                """ + filter + " ORDER BY o.id DESC", (rs,n) -> new OrderResponse(
+                SELECT o.*,d.delivery_status,d.courier_name,d.tracking_number,d.shipped_at,d.ready_at,d.confirmed_at,
+                    COALESCE(pickup_location,CONCAT_WS(', ',address_line1,address_line2,postal_code,city,state_region))
+                    AS destination FROM orders o LEFT JOIN deliveries d ON d.order_id=o.id
+                """ + filter + " ORDER BY o.id DESC", (rs,n) -> {
+            String status = rs.getString("order_status");
+            boolean showAddress = !sales || "PAID".equals(status) || "FULFILLING".equals(status);
+            return new OrderResponse(
                 rs.getLong("id"), rs.getString("seller_name_snapshot"), rs.getString("order_status"),
-                rs.getString("delivery_method"), rs.getString("destination"), rs.getBigDecimal("subtotal"),
+                rs.getString("delivery_method"), showAddress ? rs.getString("destination") : null, rs.getBigDecimal("subtotal"),
                 rs.getBigDecimal("shipping_fee"), rs.getBigDecimal("total_amount"),
                 rs.getObject("payment_due_at",LocalDateTime.class).toInstant(ZoneOffset.UTC),
-                items.get(rs.getLong("id"))), args);
+                items.get(rs.getLong("id")), rs.getString("buyer_name_snapshot"), instant(rs,"created_at"),
+                instant(rs,"paid_at"), instant(rs,"completed_at"), showAddress ? rs.getString("recipient_name") : null,
+                showAddress ? rs.getString("recipient_phone") : null,
+                rs.getString("delivery_status") == null ? null : new OrderResponse.Delivery(
+                    rs.getString("delivery_status"), rs.getString("courier_name"), rs.getString("tracking_number"),
+                    instant(rs,"shipped_at"), instant(rs,"ready_at"), instant(rs,"confirmed_at")));
+        }, args);
     }
 
     public List<Long> overdue(Long buyer) {

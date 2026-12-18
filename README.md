@@ -23,7 +23,8 @@ This personal portfolio project explores full-stack development through a React 
 | Buyer and seller conversations | Live messages, read receipts, blocking and price negotiation on the web |
 | Cart and checkout | Web cart, seller orders, reservations, cancellation and automatic expiry |
 | Payment simulation | Card, online banking and wallet attempts, receipts and full refunds |
-| Fulfilment and remaining administration | Planned |
+| Order management | Purchases, sales, courier tracking, self-pickup and buyer confirmation |
+| Remaining administration | Planned |
 
 ## Marketplace roadmap
 
@@ -163,11 +164,21 @@ Open **Payment details** to see payment references and attempts. Before fulfilme
 
 The [payment API](backend/src/main/java/backend/payment/controller/PaymentController.java) is scoped to the signed-in buyer at `/api/orders/{id}/payments`. GET lists attempts. POST starts an attempt with a UUID `key` and a `method` of `SIMULATED_CARD`, `SIMULATED_BANK` or `SIMULATED_WALLET`. Reuse the key for a network retry and use a new key after a decline. POST `/{reference}/result` with an `outcome` of `SUCCEEDED` or `FAILED`. POST `/{reference}/refund` starts cancellation and POST `/{reference}/refund/result` accepts the same outcome choices. These buyer-controlled outcomes are for local simulation only.
 
+### Orders and fulfilment
+
+Open **My orders** and switch between **Purchases** and **Sales**. Sellers see orders after payment. To try the entire flow locally, sign in using separate browser profiles for the buyer and seller. Switch back to the orders tab or select **Refresh orders** to see the latest changes.
+
+- For courier orders, the seller selects **Ship order** and enters the courier name and tracking number. The buyer can view both and select **Confirm receipt** once every item arrives. Tracking details are entered manually. Loopify does not contact a carrier.
+- For self-pickup, the seller selects **Mark ready for pickup**. The buyer selects **Confirm collection** after receiving the items at the agreed location.
+- Both participants can expand **Order timeline**. Dispatch or pickup readiness closes the refund window. Only the buyer can complete the order. Delivery addresses, pickup locations and recipient contact details are hidden from the seller after completion or cancellation.
+
+The [fulfilment API](backend/src/main/java/backend/fulfilment/controller/FulfilmentController.java) provides GET `/api/orders/sales` for the seller. Use POST `/api/orders/{id}/ship` with `courier` and `tracking`, or POST `/api/orders/{id}/ready` for pickup. The buyer uses GET `/api/orders` and POST `/api/orders/{id}/confirm` for either delivery method.
+
 ### Verification
 
 From `web/`, run `yarn lint` and `yarn build`. Install Chromium once with `yarn playwright install chromium`, then run `yarn playwright test`. From `mobile/`, run `yarn lint` and `yarn tsc --noEmit`. The default browser tests simulate API responses. The backend tests use temporary MySQL schemas.
 
-To test live chat, negotiated checkout, payment retries and refunds with two browser sessions, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
+To test live chat, negotiated checkout, payment retries, refunds and both fulfilment methods with two browser sessions, install web dependencies and Playwright Chromium, then run the following from `backend/` in Git Bash. The test starts Vite on port 4173 and Spring on a temporary port. Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
 
 ```bash
 LOOPIFY_CHAT_BROWSER=true ./gradlew test --tests "*ChatBrowserTests" --rerun-tasks

@@ -75,7 +75,7 @@ public class PaymentService {
             for (long listing : items) {
                 if (!payments.sell(id,listing,now)) throw conflict();
             }
-            payments.transition(id,order.status(),"PAID",null,now);
+            orders.transition(id,order.status(),"PAID",null,now);
             payments.prepare(id);
         }
         payments.finish(reference,outcome,now);
@@ -89,7 +89,7 @@ public class PaymentService {
         if ("REFUND_PENDING".equals(order.status()) || "REFUNDED".equals(order.status())) return attempt;
         if (!"PAID".equals(order.status()) || !payments.cancelDelivery(id)) throw conflict();
         var now = payments.now();
-        payments.transition(id,"PAID","REFUND_PENDING",buyer,now);
+        orders.transition(id,"PAID","REFUND_PENDING",buyer,now);
         payments.refund(reference,"PENDING",now);
         return payments.attempt(id,reference);
     }
@@ -103,7 +103,7 @@ public class PaymentService {
         if (!"REFUND_PENDING".equals(order.status())) throw conflict();
         var now = payments.now();
         payments.refund(reference,outcome,now);
-        if ("SUCCEEDED".equals(outcome)) payments.transition(id,order.status(),"REFUNDED",null,now);
+        if ("SUCCEEDED".equals(outcome)) orders.transition(id,order.status(),"REFUNDED",null,now);
         return payments.attempt(id,reference);
     }
 }
