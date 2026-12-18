@@ -1,5 +1,6 @@
 package backend.chat.repository;
 
+import backend.moderation.dto.response.BlockedUser;
 import backend.chat.dto.response.ActivityResponse;
 import backend.chat.dto.response.ConversationResponse;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,26 @@ public class ChatRepository {
                 SELECT EXISTS(SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?)
                     OR (blocker_id=? AND blocked_id=?))
                 """, Boolean.class, a,b,b,a);
+    }
+
+    public List<BlockedUser> blockedUsers(long user) {
+        return db.query("""
+                SELECT u.id, u.display_name, b.created_at FROM user_blocks b JOIN users u ON u.id=b.blocked_id
+                WHERE b.blocker_id=? ORDER BY b.id DESC
+                """, (rs,n) -> new BlockedUser(rs.getLong("id"), rs.getString("display_name"),
+                rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC)), user);
+    }
+
+    public boolean blockedBy(long user, long other) {
+        return db.queryForObject("SELECT EXISTS(SELECT 1 FROM user_blocks WHERE blocker_id=? AND blocked_id=?)",
+                Boolean.class, user, other);
+    }
+
+    public Long sharedConversation(long user, long other) {
+        return db.queryForList("""
+                SELECT c.id FROM conversations c JOIN listings l ON l.id=c.listing_id
+                WHERE (c.buyer_id=? AND l.seller_id=?) OR (c.buyer_id=? AND l.seller_id=?) LIMIT 1
+                """, Long.class, user, other, other, user).stream().findFirst().orElse(null);
     }
 
     public void block(long user, long other, boolean block) {

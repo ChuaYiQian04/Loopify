@@ -114,6 +114,70 @@ class ChatApiTests extends ApiTestSupport {
         assertEquals(204,request(path+"/messages",Map.of("key",UUID.randomUUID(),"body","Yes"),seller).statusCode());
     }
 
+    private String moderator() throws Exception {
+        String email = UUID.randomUUID()+"@example.org";
+        String token = login(email).get("accessToken").asString();
+        jdbc.update("""
+                INSERT INTO user_roles(user_id,role_id)
+                SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.email=? AND r.code='ADMIN'
+                """,email);
+        return token;
+    }
+
+    @Test
+    void privateReportsRequireAnAssignedModeratorAndLeaveAnAuditTrail() throws Exception {
+        String admin = moderator(), another = moderator();
+        var input = Map.of("listingId",listing,"reason","SCAM","details","Misleading price");
+        assertEquals(401,request("reports",input,null).statusCode());
+        assertEquals(400,request("reports",input,seller).statusCode());
+        assertEquals(400,request("reports",Map.of("reason","SCAM","details","Missing target"),buyer).statusCode());
+        assertEquals(201,request("reports",input,buyer).statusCode());
+        assertEquals(409,request("reports",input,buyer).statusCode());
+        assertEquals("[]",request("reports",null,seller).body());
+        assertEquals(403,request("admin/reports",null,buyer).statusCode());
+        var report = json.readTree(request("reports",null,buyer).body()).get(0);
+        long id = report.get("id").asLong();
+        String decision = "admin/reports/"+id+"/decision";
+        var hide = Map.of("action","HIDE_LISTING","note","Private evidence","version",1);
+        var claim = Map.of("action","CLAIM","version",0);
+        assertEquals(403,request(decision,claim,buyer).statusCode());
+        assertEquals(409,request(decision,hide,admin).statusCode());
+        assertEquals(204,request(decision,claim,admin).statusCode());
+        assertEquals(409,request(decision,claim,another).statusCode());
+        assertEquals(403,request(decision,hide,another).statusCode());
+        assertEquals(400,request(decision,Map.of("action","RESOLVE","version",1),admin).statusCode());
+        assertEquals(204,request(decision,hide,admin).statusCode());
+        assertEquals(409,request(decision,hide,admin).statusCode());
+        assertEquals("HIDDEN",jdbc.queryForObject("SELECT moderation_status FROM listings WHERE id=?",String.class,listing));
+        assertTrue(request("admin/reports",null,admin).body().contains("Private evidence"));
+        String mine = request("reports",null,buyer).body();
+        assertTrue(mine.contains("RESOLVED"));
+        assertFalse(mine.contains("Private evidence"));
+        assertFalse(request("notifications",null,seller).body().contains("Misleading price"));
+        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE resource_type='REPORT' AND resource_id=?",
+                Integer.class,id));
+    }
+
+    @Test
+    void blockedAccountsCanStillReportAndOnlyBlockersCanUnblock() throws Exception {
+        long otherId = thread(buyer).at("/conversation/sellerId").asLong();
+        assertEquals(204,put("/block","PUT",Map.of(),buyer));
+        assertEquals(204,put("/block","PUT",Map.of(),buyer));
+        assertEquals(1,json.readTree(request("users/me/blocks",null,buyer).body()).size());
+        assertEquals("[]",request("users/me/blocks",null,seller).body());
+        var input = Map.of("userId",otherId,"reason","HARASSMENT","details","Unwanted messages");
+        assertEquals(400,request("reports",input,seller).statusCode());
+        assertEquals(201,request("reports",input,buyer).statusCode());
+        String decision = "admin/reports/"+json.readTree(request("reports",null,buyer).body()).at("/0/id").asLong()+"/decision";
+        String admin = moderator();
+        assertEquals(204,request(decision,Map.of("action","CLAIM","version",0),admin).statusCode());
+        assertEquals(204,request(decision,Map.of("action","WARN_USER","note","Warning","version",1),admin).statusCode());
+        assertTrue(request("notifications",null,seller).body().contains("Account warning"));
+        assertEquals(404,send("users/me/blocks/"+otherId,"DELETE",other,"application/json",new byte[0]).statusCode());
+        assertEquals(204,send("users/me/blocks/"+otherId,"DELETE",buyer,"application/json",new byte[0]).statusCode());
+        assertFalse(thread(buyer).at("/conversation/blockedByMe").asBoolean());
+    }
+
     private int offer(String user, Map<String,Object> input) throws Exception {
         return request(path+"/offers",input,user).statusCode();
     }

@@ -76,6 +76,27 @@ public class NotificationWriter {
                 "An administrator updated " + name + ". Check your listings.", "LISTINGS", id);
     }
 
+    public void report(long reporter, long report, String status) {
+        String title = switch (status) {
+            case "IN_REVIEW" -> "Report under review";
+            case "DISMISSED" -> "Report dismissed";
+            case "RESOLVED" -> "Report resolved";
+            default -> throw new IllegalArgumentException(status);
+        };
+        save(reporter, "ADMIN", "report:" + report + ":" + status, title,
+                "Check report #" + report + " in My account.", "REPORTS", report);
+    }
+
+    public void listingHidden(long seller, long listing, long report) {
+        save(seller, "ADMIN", "listing-hidden:" + report, "Listing hidden",
+                "An administrator hid listing #" + listing + " from the marketplace.", "LISTINGS", listing);
+    }
+
+    public void warning(long user, long report) {
+        save(user, "ADMIN", "warning:" + report, "Account warning",
+                "A moderator issued a warning. Keep messages respectful and listings accurate.", null, 0);
+    }
+
     private void save(long user, String type, String key, String title, String body, String destination, long target) {
         notifications.insert(user, type, key, title, body, destination, target);
         events.publishEvent(new NotificationService.Changed(user));

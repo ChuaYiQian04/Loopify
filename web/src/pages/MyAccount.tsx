@@ -1,3 +1,5 @@
+import { AccountSafety } from '../components/AccountSafety'
+import { useLocation } from 'react-router-dom'
 import { UserReviews } from '../components/Reviews'
 import { useState } from 'react'
 import { LogOut, MapPin, Pencil, UserRound } from 'lucide-react'
@@ -11,6 +13,8 @@ import './MyAccount.css'
 
 type Props = { user: Profile; onChange: (profile: Profile | null) => void; close: () => void }
 export function MyAccount({ user, onChange, close }: Props) {
+  const { state } = useLocation()
+  const [safety, setSafety] = useState(Boolean(state?.reports))
   const [tab, setTab] = useState<'profile' | 'addresses' | 'edit'>('profile')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -72,6 +76,14 @@ export function MyAccount({ user, onChange, close }: Props) {
                 <dt>Phone</dt>
                 <dd>{user.phone || 'Not added'}</dd>
               </dl>
+              <Button
+                className="safety-toggle"
+                aria-expanded={safety}
+                onClick={() => setSafety(!safety)}
+              >
+                Reports and blocks
+              </Button>
+              {safety && <AccountSafety />}
               {error && <p role="alert">{error}</p>}
               <Button disabled={busy} onClick={signOut}>
                 <LogOut />

@@ -122,7 +122,7 @@ export function MarketplaceNav({
             onClick={() => browse({ section: 'Manage categories' })}
           >
             <FolderTree />
-            <span>Manage categories</span>
+            <span>Categories &amp; reports</span>
           </Button>
         )}
         {drawer && !!categories.length && <strong className="nav-label">Categories</strong>}

@@ -1,5 +1,6 @@
 package backend.chat.controller;
 
+import backend.moderation.dto.response.BlockedUser;
 import backend.chat.dto.request.*;
 import backend.chat.dto.response.*;
 import backend.chat.service.ChatService;
@@ -18,6 +19,17 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ChatController {
     private final ChatService chats;
+
+    @GetMapping("/users/me/blocks")
+    public List<BlockedUser> blockedUsers(@AuthenticationPrincipal Jwt jwt) {
+        return chats.blockedUsers(Long.parseLong(jwt.getSubject()));
+    }
+
+    @DeleteMapping("/users/me/blocks/{other}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unblockUser(@AuthenticationPrincipal Jwt jwt, @PathVariable long other) {
+        chats.unblock(Long.parseLong(jwt.getSubject()), other);
+    }
 
     @GetMapping("/conversations")
     public List<ConversationResponse> inbox(@AuthenticationPrincipal Jwt jwt) {

@@ -1,5 +1,6 @@
 package backend.chat.service;
 
+import backend.moderation.dto.response.BlockedUser;
 import backend.notification.service.NotificationWriter;
 import backend.chat.dto.request.MessageRequest;
 import backend.chat.dto.response.*;
@@ -66,6 +67,20 @@ public class ChatService {
     public void read(long user, long id, Instant through) {
         var pair = access.participant(user,id);
         if (chats.read(pair,user,through)) access.notifyParticipants(pair,null);
+    }
+
+    public List<BlockedUser> blockedUsers(long user) {
+        return chats.blockedUsers(user);
+    }
+
+    @Transactional
+    public void unblock(long user, long other) {
+        if (!chats.blockedBy(user,other))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        access.lockUsers(user, other, false);
+        chats.block(user, other, false);
+        Long conversation = chats.sharedConversation(user, other);
+        if (conversation != null) access.notifyParticipants(chats.participants(conversation), null);
     }
 
     @Transactional
