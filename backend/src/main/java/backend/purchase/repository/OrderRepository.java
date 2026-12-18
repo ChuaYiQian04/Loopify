@@ -1,5 +1,7 @@
 package backend.purchase.repository;
 
+import backend.notification.service.NotificationWriter;
+import backend.notification.service.NotificationWriter.OrderEvent;
 import backend.purchase.dto.request.CheckoutRequest.Delivery;
 import backend.purchase.dto.response.*;
 import backend.user.dto.response.AddressResponse;
@@ -19,6 +21,7 @@ import java.util.*;
 @Repository
 @RequiredArgsConstructor
 public class OrderRepository {
+    private final NotificationWriter notifications;
     private final JdbcTemplate db;
 
     public byte[] fingerprint(long buyer, UUID key) {
@@ -188,6 +191,7 @@ public class OrderRepository {
                 INSERT INTO order_status_history(order_id,actor_id,sequence_no,from_status,to_status)
                 VALUES (?,?,2,'PENDING_PAYMENT',?)
                 """, order, row.expired() ? null : buyer, status);
+        notifications.order(row.buyer(), order, false, row.expired() ? OrderEvent.EXPIRED : OrderEvent.CANCELLED);
         return true;
     }
 

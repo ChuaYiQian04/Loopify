@@ -104,10 +104,18 @@ class MarketplaceApiTests extends ApiTestSupport {
         var child = json.writeValueAsBytes(Map.of("name","Pianos","active",true,"version",0,"parentId",id));
         assertEquals(201, send(path,"POST",token,"application/json",child).statusCode());
         assertTrue(request("categories", null, null).body().contains("Pianos"));
+        var seller = login("pianos@example.org").get("accessToken").asString();
+        jdbc.update("""
+                INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,city,state_region,courier_fee,listing_status)
+                SELECT u.id,c.id,'Piano','Upright',75,'GOOD','Ipoh','Perak',0,'ACTIVE' FROM users u CROSS JOIN categories c
+                WHERE u.email='pianos@example.org' AND c.slug='pianos'
+                """);
         var off = json.writeValueAsBytes(Map.of("name","Music","active",false,"version",0));
         assertEquals(204, send(path+"/"+id,"PUT",token,"application/json",off).statusCode());
         assertEquals(409, send(path+"/"+id,"PUT",token,"application/json",off).statusCode());
         assertFalse(request("categories", null, null).body().contains("Pianos"));
+        assertEquals("1",request("notifications/unread",null,seller).body());
+        assertEquals("ADMIN",json.readTree(request("notifications",null,seller).body()).at("/items/0/type").asString());
         assertTrue(request(path,null,token).body().contains("Pianos"));
     }
 

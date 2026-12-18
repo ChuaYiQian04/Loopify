@@ -54,7 +54,9 @@ public class InboxSocketConfig implements WebSocketMessageBrokerConfigurer {
                     }
                     case SUBSCRIBE -> {
                         Jwt jwt = connected.get(id);
-                        if (!"/user/queue/inbox".equals(frame.getDestination()) || jwt == null
+                        boolean allowed = "/user/queue/inbox".equals(frame.getDestination())
+                                || "/user/queue/notifications".equals(frame.getDestination());
+                        if (!allowed || jwt == null
                                 || frame.getUser() == null || !jwt.getSubject().equals(frame.getUser().getName())
                                 || !sessions.active(jwt)) throw denied();
                     }

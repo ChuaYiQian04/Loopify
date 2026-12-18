@@ -1,5 +1,6 @@
 package backend.category.service;
 
+import backend.notification.service.NotificationWriter;
 import backend.category.dto.request.CategoryRequest;
 import backend.category.dto.response.CategoryResponse;
 import backend.category.repository.CategoryRepository;
@@ -16,9 +17,11 @@ import java.util.UUID;
 
 @Service
 public class CategoryService {
+    private final NotificationWriter notifications;
     private final CategoryRepository repository;
 
-    public CategoryService(CategoryRepository repository) {
+    public CategoryService(CategoryRepository repository, NotificationWriter notifications) {
+        this.notifications = notifications;
         this.repository = repository;
     }
 
@@ -52,6 +55,12 @@ public class CategoryService {
             }
             if (repository.update(id, name, input.active(), input.version()) == 0) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+            boolean parentActive = current.parentId() == null || all.stream()
+                    .anyMatch(c -> c.id() == current.parentId() && c.available());
+            if (parentActive && current.active() != input.active()) {
+                for (long seller : repository.affectedSellers(id))
+                    notifications.category(seller, id, current.version()+1, name, input.active());
             }
         }
     }

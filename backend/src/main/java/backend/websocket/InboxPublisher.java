@@ -1,5 +1,6 @@
 package backend.websocket;
 
+import backend.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,11 @@ import tools.jackson.databind.ObjectMapper;
 public class InboxPublisher {
     private final SimpMessagingTemplate broker;
     private final ObjectMapper json;
+
+    @TransactionalEventListener
+    public void refreshNotifications(NotificationService.Changed update) {
+        broker.convertAndSendToUser(Long.toString(update.user()), "/queue/notifications", "refresh");
+    }
 
     @TransactionalEventListener
     public void publish(InboxUpdate update) {

@@ -1,5 +1,7 @@
 package backend.purchase.service;
 
+import backend.notification.service.NotificationWriter;
+import backend.notification.service.NotificationWriter.OrderEvent;
 import backend.chat.repository.ChatRepository;
 import backend.chat.service.ChatAccess;
 import backend.common.exception.InvalidFieldException;
@@ -25,6 +27,7 @@ import java.util.*;
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class PurchaseService {
+    private final NotificationWriter notifications;
     private final CartRepository cart;
     private final OrderRepository orders;
     private final ChatRepository chats;
@@ -140,6 +143,7 @@ public class PurchaseService {
             if (subtotal.add(shipping).precision() > 12)
                 throw new InvalidFieldException("total", "Select fewer items from this seller.");
             long order = orders.create(buyer, input.key(), hash, d, addresses.get(group.getKey()), subtotal, shipping, now);
+            notifications.order(buyer, order, false, OrderEvent.PLACED);
             for (CartItem item : items) {
                 if (item.offerId() != null) consume(buyer, item);
                 orders.reserve(order, item, now);
@@ -158,6 +162,7 @@ public class PurchaseService {
         LocalDateTime at = chats.nextTime(id);
         offers.change(offer.id(),"CONSUMED",item.price(),offer.proposer(),at);
         offers.record(offer.id(), buyer, offer.version()+2,"CONSUMED",item.price(),null,at);
+        notifications.offer(pair.seller(), id, offer.id(), offer.version()+2, "CONSUMED");
         access.notifyParticipants(pair, null);
     }
 }

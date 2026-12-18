@@ -1,5 +1,7 @@
 package backend.payment.service;
 
+import backend.notification.service.NotificationWriter;
+import backend.notification.service.NotificationWriter.OrderEvent;
 import backend.payment.dto.request.*;
 import backend.payment.dto.response.PaymentResponse;
 import backend.payment.repository.PaymentRepository;
@@ -17,6 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class PaymentService {
+    private final NotificationWriter notifications;
     private final PaymentRepository payments;
     private final OrderRepository orders;
 
@@ -77,6 +80,10 @@ public class PaymentService {
             }
             orders.transition(id,order.status(),"PAID",null,now);
             payments.prepare(id);
+            notifications.order(order.seller(), id, true, OrderEvent.SALE);
+            notifications.order(buyer, id, false, OrderEvent.PAID);
+        } else {
+            notifications.order(buyer, id, false, OrderEvent.DECLINED, attempt.attempt());
         }
         payments.finish(reference,outcome,now);
         return payments.attempt(id,reference);
@@ -91,6 +98,8 @@ public class PaymentService {
         var now = payments.now();
         orders.transition(id,"PAID","REFUND_PENDING",buyer,now);
         payments.refund(reference,"PENDING",now);
+        notifications.order(buyer, id, false, OrderEvent.REFUND_PENDING);
+        notifications.order(order.seller(), id, true, OrderEvent.REFUND_PENDING);
         return payments.attempt(id,reference);
     }
 
@@ -103,7 +112,13 @@ public class PaymentService {
         if (!"REFUND_PENDING".equals(order.status())) throw conflict();
         var now = payments.now();
         payments.refund(reference,outcome,now);
-        if ("SUCCEEDED".equals(outcome)) orders.transition(id,order.status(),"REFUNDED",null,now);
+        if ("SUCCEEDED".equals(outcome)) {
+            orders.transition(id,order.status(),"REFUNDED",null,now);
+            notifications.order(buyer, id, false, OrderEvent.REFUNDED);
+            notifications.order(order.seller(), id, true, OrderEvent.REFUNDED);
+        } else {
+            notifications.order(buyer, id, false, OrderEvent.REFUND_FAILED);
+        }
         return payments.attempt(id,reference);
     }
 }

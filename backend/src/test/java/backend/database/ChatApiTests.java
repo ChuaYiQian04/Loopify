@@ -50,6 +50,41 @@ class ChatApiTests extends ApiTestSupport {
     }
 
     @Test
+    void notificationsArePrivatePagedAndIndependentOfMessageReceipts() throws Exception {
+        assertEquals(401, request("notifications", null, null).statusCode());
+        var input = Map.of("key",UUID.randomUUID(),"body","Private message text");
+        for (int i=0; i<2; i++)
+            assertEquals(204, request(path+"/messages",input,buyer).statusCode());
+        assertEquals("0",request("notifications/unread",null,buyer).body());
+        assertEquals("1",request("notifications/unread",null,seller).body());
+        var response = request("notifications",null,seller);
+        assertEquals(200,response.statusCode(),response.body());
+        assertFalse(response.body().contains("Private message text"));
+        var item = json.readTree(response.body()).at("/items/0");
+        assertEquals("MESSAGE",item.get("type").asString());
+        assertEquals(path,"conversations/"+item.get("target").asLong());
+        String read = "notifications/"+item.get("id").asLong()+"/read";
+        assertEquals(404,request(read,Map.of(),other).statusCode());
+        assertEquals(204,request(read,Map.of(),seller).statusCode());
+        assertEquals(204,request(read,Map.of(),seller).statusCode());
+        assertEquals("0",request("notifications/unread",null,seller).body());
+        assertEquals(1,thread(seller).at("/conversation/unread").asInt());
+        for (int i=0;i<20;i++)
+            assertEquals(204,request(path+"/messages",Map.of("key",UUID.randomUUID(),"body","More"),buyer).statusCode());
+        var page = json.readTree(request("notifications",null,seller).body());
+        assertTrue(page.get("more").asBoolean());
+        assertEquals(20,page.get("items").size());
+        var older = json.readTree(request("notifications?before="+page.at("/items/19/id").asLong(),null,seller).body());
+        assertEquals(1,older.get("items").size());
+        assertEquals(item.get("id"),older.at("/items/0/id"));
+        assertFalse(older.at("/items/0/readAt").isNull());
+        assertEquals(204,request("notifications/read-all",Map.of(),buyer).statusCode());
+        assertEquals("20",request("notifications/unread",null,seller).body());
+        assertEquals(204,request("notifications/read-all",Map.of(),seller).statusCode());
+        assertEquals("0",request("notifications/unread",null,seller).body());
+    }
+
+    @Test
     void privateMessagesReadMarkersAndBlocks() throws Exception {
         var start = "listings/"+listing+"/conversation";
         assertEquals(path,"conversations/"+request(start,Map.of(),buyer).body());

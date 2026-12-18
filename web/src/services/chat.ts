@@ -59,6 +59,7 @@ export function stamp(time: string) {
 
 export function useInbox(userId?: number) {
   const [state, setState] = useState<{ userId: number; rows?: Conversation[]; error?: boolean }>()
+  const [notifications, signal] = useState(0)
   const [revision, update] = useState(0)
   const refresh = useCallback(() => update((v) => v + 1), [])
   useEffect(() => {
@@ -93,6 +94,8 @@ export function useInbox(userId?: number) {
           onConnect: () => {
             if (stopped) return
             socket.subscribe('/user/queue/inbox', refresh)
+            socket.subscribe('/user/queue/notifications', () => signal((n) => n + 1))
+            signal((n) => n + 1)
             refresh()
           },
           onWebSocketClose: () => {
@@ -121,7 +124,10 @@ export function useInbox(userId?: number) {
     void connect()
     // Recover missed events after sleep or a dropped connection.
     const resume = () => {
-      if (!document.hidden) refresh()
+      if (!document.hidden) {
+        refresh()
+        signal((n) => n + 1)
+      }
     }
     document.addEventListener('visibilitychange', resume)
     const poll = window.setInterval(resume, 30000)
@@ -140,6 +146,7 @@ export function useInbox(userId?: number) {
     error: current?.error,
     refresh,
     revision,
+    notifications,
     unread: current?.rows?.reduce((n, row) => n + row.unread, 0) ?? 0,
   }
 }
