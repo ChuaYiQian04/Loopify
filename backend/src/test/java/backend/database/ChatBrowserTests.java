@@ -26,6 +26,13 @@ class ChatBrowserTests extends ApiTestSupport {
                 SELECT u.id,c.id,'Oak writing desk','Solid wood',250,'GOOD','Ipoh','Perak',0,'ACTIVE'
                 FROM users u CROSS JOIN categories c WHERE u.email='seller@example.org' AND c.slug='furniture'
                 """);
+        for (String title : java.util.List.of("Oak stool", "Desk lamp")) {
+            jdbc.update("""
+                    INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,city,state_region,courier_fee,listing_status)
+                    SELECT seller_id,category_id,?,description,45,item_condition,city,state_region,5,'ACTIVE'
+                    FROM listings WHERE title='Oak writing desk'
+                    """, title);
+        }
         jdbc.update("INSERT INTO listing_images(listing_id, storage_key, position) SELECT id,'desk.jpg',0 FROM listings");
         jdbc.update("""
                 INSERT INTO addresses(user_id,label,recipient_name,phone,line1,city,state_region,postal_code)

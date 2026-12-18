@@ -302,4 +302,95 @@ class PurchaseApiTests extends ApiTestSupport {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM deliveries d JOIN orders o ON o.id=d.order_id WHERE buyer_id=?",Integer.class,buyerId));
         assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM order_status_history h JOIN orders o ON o.id=h.order_id WHERE buyer_id=?",Integer.class,buyerId));
     }
+
+    private String payOrder(String path) throws Exception {
+        String reference = path + "/" + payment(path, card()).get("reference").asString();
+        payment(reference + "/result", Map.of("outcome", "SUCCEEDED"));
+        return reference;
+    }
+
+    private JsonNode sales() throws Exception {
+        var response = request("orders/sales", null, seller);
+        assertEquals(200, response.statusCode());
+        return json.readTree(response.body());
+    }
+
+    @Test
+    void pickupRequiresPaymentSellerReadinessAndBuyerConfirmation() throws Exception {
+        String path = paymentPath();
+        String order = path.replace("/payments", "");
+        String ready = order + "/ready";
+        String confirm = order + "/confirm";
+        assertEquals(401, request("orders/sales", null, null).statusCode());
+        assertEquals(0, sales().size());
+        assertEquals(409, request(ready, Map.of(), seller).statusCode());
+        String reference = payOrder(path);
+        assertEquals("PREPARING", sales().at("/0/delivery/status").asString());
+        assertEquals("[]", request("orders/sales", null, other).body());
+        assertEquals(404, request(ready, Map.of(), buyer).statusCode());
+        assertEquals(404, request(ready, Map.of(), other).statusCode());
+        assertEquals(409, request(confirm, Map.of(), buyer).statusCode());
+        assertEquals(409, request(order+"/ship", Map.of("courier","Test","tracking","123"), seller).statusCode());
+        assertEquals(204, request(ready, Map.of(), seller).statusCode());
+        assertEquals(204, request(ready, Map.of(), seller).statusCode());
+        assertEquals(409, request(reference+"/refund", Map.of(), buyer).statusCode());
+        assertEquals(404, request(confirm, Map.of(), seller).statusCode());
+        assertEquals(404, request(confirm, Map.of(), other).statusCode());
+        assertEquals("READY_FOR_PICKUP", payment("orders",null).at("/0/delivery/status").asString());
+        assertEquals(204, request(confirm, Map.of(), buyer).statusCode());
+        assertEquals(204, request(confirm, Map.of(), buyer).statusCode());
+        var result = sales().get(0);
+        assertEquals("COMPLETED", result.get("status").asString());
+        assertEquals("COLLECTED", result.at("/delivery/status").asString());
+        assertEquals(result.get("completedAt"), result.at("/delivery/confirmedAt"));
+        assertTrue(result.at("/delivery/shippedAt").isNull());
+        assertEquals(List.of(owner,buyerId), jdbc.queryForList("""
+                SELECT h.actor_id FROM order_status_history h JOIN orders o ON o.id=h.order_id
+                WHERE o.buyer_id=? AND h.sequence_no>=3 ORDER BY h.sequence_no
+                """,Long.class,buyerId));
+    }
+
+    @Test
+    void courierTrackingAndPrivateDeliverySnapshot() throws Exception {
+        jdbc.update("""
+                INSERT INTO addresses(user_id,label,recipient_name,phone,line1,city,state_region,postal_code)
+                VALUES (?,'Home','Alex','0123456789','12 Lane','Ipoh','Perak','30000')
+                """,buyerId);
+        var address = payment("users/me/addresses", null).get(0);
+        var delivery = Map.of("sellerId",owner,"method","COURIER","addressId",address.get("id"),
+                "addressUpdatedAt",address.get("updatedAt"));
+        String order = "orders/" + payment("checkout",checkout(buyer,delivery)).at("/0/id").asLong();
+        payOrder(order+"/payments");
+        assertEquals("0123456789", sales().at("/0/phone").asString());
+        assertTrue(sales().at("/0/destination").asString().contains("12 Lane"));
+        assertEquals(409,request(order+"/ready",Map.of(),seller).statusCode());
+        assertEquals(400,request(order+"/ship",Map.of("courier"," ","tracking","1"),seller).statusCode());
+        assertEquals(400,request(order+"/ship",Map.of("courier","Local"),seller).statusCode());
+        var shipping = Map.of("courier","Local","tracking"," MY123 ");
+        assertEquals(204,request(order+"/ship",shipping,seller).statusCode());
+        assertEquals(204,request(order+"/ship",shipping,seller).statusCode());
+        assertEquals(409,request(order+"/ship",Map.of("courier","Local","tracking","2"),seller).statusCode());
+        assertEquals("MY123",payment("orders",null).at("/0/delivery/tracking").asString());
+        assertEquals(204,request(order+"/confirm",Map.of(),buyer).statusCode());
+        var done = sales().get(0);
+        assertEquals("DELIVERED",done.at("/delivery/status").asString());
+        assertTrue(done.get("destination").isNull());
+        assertTrue(done.get("phone").isNull());
+        assertTrue(done.get("recipient").isNull());
+    }
+
+    @Test
+    void refundAndDispatchCannotBothSucceed() throws Exception {
+        String path = paymentPath();
+        String reference = payOrder(path);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var ready = pool.submit(() -> request(path.replace("/payments","/ready"),Map.of(),seller).statusCode());
+            var refund = pool.submit(() -> request(reference+"/refund",Map.of(),buyer).statusCode());
+            boolean dispatched = ready.get()==204;
+            assertEquals(dispatched ? 409 : 200,refund.get());
+            assertEquals(dispatched ? 204 : 409,ready.get());
+            assertEquals(dispatched ? "READY_FOR_PICKUP" : "CANCELLED",sales().at("/0/delivery/status").asString());
+            assertEquals(dispatched ? "FULFILLING" : "REFUND_PENDING",sales().at("/0/status").asString());
+        }
+    }
 }

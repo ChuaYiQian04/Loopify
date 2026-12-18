@@ -167,6 +167,11 @@
   margin: 12px 0;
   font-size: var(--body);
 }
+.orders .order-line:not(.order-actions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
 .orders .purchase-total {
   margin-top: 12px;
 }

@@ -95,6 +95,52 @@ try {
   await expect(buyer.getByText('Full refund successful')).toBeVisible()
   await buyer.keyboard.press('Escape')
   await expect(buyer.getByText('Refunded', { exact: true })).toBeVisible()
+  for (const courier of [false, true]) {
+    const item = courier ? 'Desk lamp' : 'Oak stool'
+    await buyer.goto('http://127.0.0.1:4173/')
+    await click(buyer, 'View ' + item)
+    await click(buyer, 'Add to cart')
+    await click(buyer, 'Checkout')
+    if (!courier) {
+      await click(buyer, 'Self-pickup \u00b7 Free')
+      await buyer.getByLabel('Agreed pickup location').fill('Ipoh station')
+    }
+    await click(buyer, 'Place order')
+    await click(buyer, 'Pay now')
+    await click(buyer, 'Simulate payment')
+    await expect(buyer.getByText('Payment successful')).toBeVisible()
+    await buyer.keyboard.press('Escape')
+    await seller.getByTitle('My orders', { exact: true }).click()
+    await click(seller, 'Sales')
+    await expect(seller.getByText(item, { exact: true })).toBeVisible()
+    if (courier) {
+      await click(seller, 'Ship order')
+      await seller.getByLabel('Courier name').fill('Local Express')
+      await seller.getByLabel('Tracking number').fill('MY123')
+      await click(seller, 'Confirm shipment')
+    } else {
+      await click(seller, 'Mark ready for pickup')
+      await click(seller, 'Confirm ready')
+    }
+    await expect(seller.getByText('Fulfilling', { exact: true })).toBeVisible()
+    await click(buyer, 'Refresh orders')
+    if (courier) await expect(buyer.getByText('MY123', { exact: true })).toBeVisible()
+    await click(buyer, courier ? 'Confirm receipt' : 'Confirm collection')
+    await click(buyer, 'Complete order')
+    const completed = courier ? 'Delivered' : 'Collected'
+    await expect(buyer.getByText(completed, { exact: true })).toBeVisible()
+    await seller.reload()
+    await expect(seller.getByText(completed, { exact: true })).toBeVisible()
+    await expect(
+      buyer.evaluate(() => document.documentElement.scrollWidth),
+    ).resolves.toBeLessThanOrEqual(375)
+    const fees = buyer.locator('.purchase-card').first().locator('.order-line').nth(1)
+    const tops = await fees
+      .locator('span')
+      .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top))
+    expect(Math.abs(tops[0] - tops[1])).toBeLessThan(2)
+    if (courier) await buyer.screenshot({ path: 'node_modules/.tmp/fulfilled.png' })
+  }
 } finally {
   await browser.close()
   await server.close()

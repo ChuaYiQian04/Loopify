@@ -25,12 +25,27 @@ export type Delivery = {
   pickupLocation?: string
 }
 export type PurchaseProps = { browse: (values: Record<string, string>) => void; refresh: () => void }
+export type DeliveryProgress = {
+  status: 'PREPARING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COLLECTED' | 'CANCELLED'
+  courier: string | null
+  tracking: string | null
+  shippedAt: string | null
+  readyAt: string | null
+  confirmedAt: string | null
+}
 export type Order = {
+  buyer: string
+  recipient: string | null
+  phone: string | null
+  placedAt: string
+  paidAt: string | null
+  completedAt: string | null
+  delivery: DeliveryProgress | null
   id: number
   seller: string
   status: string
   method: string
-  destination: string
+  destination: string | null
   subtotal: number
   shipping: number
   total: number

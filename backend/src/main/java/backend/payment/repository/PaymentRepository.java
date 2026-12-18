@@ -88,20 +88,6 @@ public class PaymentRepository {
                 """,at,at,listing,order,at)==1;
     }
 
-    public void transition(long id, String from, String to, Long actor, LocalDateTime at) {
-        db.update("""
-                UPDATE orders SET order_status=?,updated_at=?,version=version+1,
-                    paid_at=IF(?='PAID',?,paid_at),cancelled_at=IF(?='REFUND_PENDING',?,cancelled_at)
-                WHERE id=? AND order_status=?
-                """,to,at,to,at,to,at,id,from);
-        int sequence = db.queryForObject("SELECT COALESCE(MAX(sequence_no),0)+1 FROM order_status_history WHERE order_id=?",
-                Integer.class,id);
-        db.update("""
-                INSERT INTO order_status_history(order_id,actor_id,sequence_no,from_status,to_status,created_at)
-                VALUES (?,?,?,?,?,?)
-                """,id,actor,sequence,from,to,at);
-    }
-
     public void prepare(long order) {
         db.update("INSERT INTO deliveries(order_id) VALUES (?)",order);
     }

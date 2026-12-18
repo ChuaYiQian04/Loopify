@@ -178,7 +178,17 @@ function Marketplace() {
           }}
         />
       )
-    if (section === 'Orders') return <Orders key={user.id} browse={browse} refresh={refresh} />
+    if (section === 'Orders') {
+      const sales = get('view') === 'sales'
+      return (
+        <Orders
+          key={user.id + (sales ? '-sales' : '-purchases')}
+          sales={sales}
+          browse={browse}
+          refresh={refresh}
+        />
+      )
+    }
     if (section === 'Messages')
       return (
         <Messages
