@@ -1,5 +1,7 @@
 package backend.review.service;
 
+import backend.notification.service.NotificationWriter;
+import backend.notification.service.NotificationWriter.OrderEvent;
 import backend.fulfilment.repository.DeliveryRepository;
 import backend.review.dto.request.ReviewRequest;
 import backend.review.dto.response.RatingResponse;
@@ -14,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
+    private final NotificationWriter notifications;
     private final DeliveryRepository deliveries;
     private final ReviewRepository reviews;
 
@@ -32,6 +35,7 @@ public class ReviewService {
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        notifications.order(other, orderId, other == order.seller(), OrderEvent.REVIEWED);
     }
 
     @Transactional(readOnly = true)

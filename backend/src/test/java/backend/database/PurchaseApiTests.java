@@ -339,6 +339,14 @@ class PurchaseApiTests extends ApiTestSupport {
             assertEquals(Set.of(201,409), Set.of(first.get(), second.get()));
         }
         assertEquals(201, request(endpoint, Map.of("rating", 4), seller).statusCode());
+        var alerts = json.readTree(request("notifications",null,buyer).body());
+        assertEquals(5,alerts.get("unread").asInt());
+        assertEquals("REVIEW",alerts.at("/items/0/type").asString());
+        assertEquals("ORDER",alerts.at("/items/1/type").asString());
+        assertEquals("DELIVERY",alerts.at("/items/2/type").asString());
+        assertEquals("PAYMENT",alerts.at("/items/3/type").asString());
+        assertEquals("PURCHASES",alerts.at("/items/0/destination").asString());
+        assertEquals("SALES",json.readTree(request("notifications",null,seller).body()).at("/items/0/destination").asString());
         assertEquals(4, sales().at("/0/myReview/rating").asInt());
         assertEquals("Great seller", sales().at("/0/receivedReview/comment").asString());
         assertEquals(4, payment("orders",null).at("/0/receivedReview/rating").asInt());

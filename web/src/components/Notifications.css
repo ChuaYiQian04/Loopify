@@ -1,0 +1,148 @@
+.notification-bell {
+  position: relative;
+}
+.notification-bell svg {
+  width: 19px;
+  height: 19px;
+}
+.notification-bell span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: var(--brand);
+  color: white;
+  border: 2px solid var(--paper);
+  border-radius: var(--pill);
+  font-size: 10px;
+  min-width: 19px;
+  line-height: 15px;
+  padding: 0 3px;
+}
+.notifications {
+  width: min(470px, calc(100vw - 28px));
+  white-space: normal;
+  font-weight: 400;
+  overscroll-behavior: contain;
+}
+.notifications .modal-head {
+  margin-bottom: 6px;
+}
+.notifications .modal-body {
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.notifications .modal-body > *:not(ul) {
+  flex-shrink: 0;
+}
+.notifications ul {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 96px;
+  padding: 0;
+  list-style: none;
+  margin: 8px 0;
+}
+.notification-tools,
+.notifications li,
+.notification-tools button,
+.notification-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notification-tools {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.notification-tools button {
+  color: var(--brand);
+  min-height: 44px;
+}
+.notifications li {
+  border-top: 1px solid var(--line);
+  padding: 2px 4px;
+  gap: 0;
+}
+.notifications li.unread {
+  background: var(--active);
+}
+.notification-item {
+  flex: 1;
+  text-align: left;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.notification-item > svg {
+  color: var(--brand);
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+}
+.notification-item strong,
+.notification-item time {
+  display: block;
+}
+.notification-item strong {
+  color: var(--ink);
+  font-size: 14px;
+  margin-bottom: 3px;
+  font-weight: 550;
+}
+.notification-item time {
+  font-size: var(--small);
+  margin-top: 5px;
+}
+.notification-item:hover strong {
+  text-decoration: underline;
+}
+.notifications .unread strong {
+  font-weight: 700;
+}
+.notifications li .icon {
+  color: var(--brand);
+}
+.purchase-card[data-linked] {
+  scroll-margin-top: calc(var(--header) + 12px);
+  border-color: var(--brand);
+}
+@media (max-width: 415px) {
+  .header-inner .auth-links:has(.notification-bell) {
+    gap: 2px;
+  }
+  .auth-links .sell-action svg {
+    display: none;
+  }
+}
+@media (max-width: 369px) {
+  .header-inner:has(.notification-bell) .wordmark {
+    font-size: 16px;
+  }
+  .header-inner:has(.notification-bell) {
+    column-gap: 2px;
+    padding-inline: 10px;
+  }
+  .header-inner .auth-links:has(.notification-bell) {
+    gap: 0;
+  }
+  .header-inner .auth-links .sell-action {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 350px) {
+  .header-inner:has(.notification-bell) .wordmark {
+    font-size: 0;
+  }
+  .header-inner:has(.notification-bell) .wordmark img {
+    width: 27px;
+    height: 27px;
+  }
+}

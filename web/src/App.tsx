@@ -17,6 +17,7 @@ import { useCatalogue, type Listing } from './catalogue'
 import { Account } from './pages/Account'
 import { Details } from './components/ListingCard'
 import { ListingGrid } from './components/ListingGrid'
+import { Notifications } from './components/Notifications'
 import { Header } from './components/Header'
 import { MarketplaceNav, MobileTabs } from './components/Navigation'
 import { Filters } from './components/Filters'
@@ -35,7 +36,7 @@ type Params = Record<string, string>
 
 function Marketplace() {
   const [params, setParams] = useSearchParams()
-  const { pathname, search } = useLocation()
+  const { pathname, search, key: routeKey } = useLocation()
   const navigate = useNavigate()
   const [user, setUser] = useState<session.Profile | null>(null)
   const inbox = useInbox(user?.id)
@@ -183,7 +184,8 @@ function Marketplace() {
       const sales = get('view') === 'sales'
       return (
         <Orders
-          key={user.id + (sales ? '-sales' : '-purchases')}
+          key={user.id + (sales ? '-sales' : '-purchases') + (get('order') ? routeKey : '')}
+          target={Number(get('order'))}
           sales={sales}
           browse={browse}
           refresh={refresh}
@@ -268,6 +270,9 @@ function Marketplace() {
 
       <Header
         navigation={nav()}
+        notifications={
+          user && <Notifications key={user.id} revision={inbox.notifications} browse={browse} />
+        }
         menuOpen={menu}
         cart={() => browse({ section: 'Cart' })}
         sell={sell}

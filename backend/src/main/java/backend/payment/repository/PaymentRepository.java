@@ -16,14 +16,14 @@ import java.util.*;
 public class PaymentRepository {
     private final JdbcTemplate db;
 
-    public record Order(long id, String status, BigDecimal total, String currency, LocalDateTime due) {}
+    public record Order(long id, String status, BigDecimal total, String currency, LocalDateTime due, long seller) {}
 
     public Order lock(long id, long buyer) {
         return db.query("""
-                SELECT id,order_status,total_amount,currency,payment_due_at FROM orders
+                SELECT id,order_status,total_amount,currency,payment_due_at,seller_id FROM orders
                 WHERE id=? AND buyer_id=? FOR UPDATE
                 """, (rs,n) -> new Order(rs.getLong(1),rs.getString(2),rs.getBigDecimal(3),
-                rs.getString(4),rs.getObject(5,LocalDateTime.class)), id,buyer).stream().findFirst().orElse(null);
+                rs.getString(4),rs.getObject(5,LocalDateTime.class),rs.getLong(6)), id,buyer).stream().findFirst().orElse(null);
     }
 
     public LocalDateTime now() {

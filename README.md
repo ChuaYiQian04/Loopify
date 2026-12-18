@@ -25,6 +25,7 @@ This personal portfolio project explores full-stack development through a React 
 | Payment simulation | Card, online banking and wallet attempts, receipts and full refunds |
 | Order management | Purchases, sales, courier tracking, self-pickup and buyer confirmation |
 | Reviews and ratings | Buyers and sellers can rate completed orders and view public feedback |
+| In-app notifications | Private live alerts, unread counts, read controls and links to the related activity |
 | Remaining administration | Planned |
 
 ## Marketplace roadmap
@@ -182,6 +183,23 @@ After the buyer confirms delivery or collection, open **My orders**. Choose **Re
 Expand the rating on a listing, seller profile or your own profile to read the ten most recent visible reviews. The average includes all visible ratings across purchases and sales. Hidden reviews remain submitted and do not affect the average.
 
 The [review API](backend/src/main/java/backend/review/controller/ReviewController.java) accepts an authenticated POST to `/api/orders/{id}/reviews` with `rating` and optional `comment`. The server determines both participants from the signed-in account and the order. Public GET `/api/reviews/{userId}` returns the count, average and recent feedback without order identifiers or contact fields.
+
+### Notifications
+
+Sign in and open the bell in the web header. Select a notification to read it and open the corresponding conversation, purchase, sale or listing manager. Use the checkmark to mark a single notification as read without leaving the page. **Mark all as read** includes older pages. Notification read status is independent of message receipts.
+
+Alerts cover new messages, offer changes, order reservations and expiry, simulated payments and refunds, delivery, reviews and administrator changes to category visibility. Sellers receive new order alerts after payment. A message notification omits the private message text.
+
+The [notification API](backend/src/main/java/backend/notification/controller/NotificationController.java) uses the signed-in account for every request.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/notifications` | Fetch 20 recent alerts and the total unread count. Pass the last ID as `before` for older alerts. |
+| GET | `/api/notifications/unread` | Fetch the unread count for the bell. |
+| POST | `/api/notifications/{id}/read` | Mark one alert as read. |
+| POST | `/api/notifications/read-all` | Mark all alerts for the current account as read. |
+
+The server saves each alert with the underlying change. After commit it sends a private refresh signal on `/user/queue/notifications`. The browser fetches the current data over HTTP and checks again on reconnect, when the tab becomes visible and every 30 seconds while visible. This phase covers in-app alerts only.
 
 ### Verification
 

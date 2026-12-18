@@ -1,7 +1,7 @@
 import { OrderReviews } from '../components/Reviews'
 import { OrderDelivery } from '../components/OrderDelivery'
 import { PaymentDialog } from '../components/PaymentDialog'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ReceiptText, RefreshCw } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
@@ -11,8 +11,21 @@ import { request } from '../session'
 import type { Order, PurchaseProps } from '../services/purchase'
 import './Purchase.css'
 
-export function Orders({ browse, refresh, sales }: PurchaseProps & { sales: boolean }) {
+export function Orders({
+  browse,
+  refresh,
+  sales,
+  target,
+}: PurchaseProps & { sales: boolean; target: number }) {
   const { data, error, reload } = useRecords<Order>(sales ? '/orders/sales' : '/orders')
+  const ready = !!data?.some((order) => order.id === target)
+  const focused = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (ready) {
+      focused.current?.focus({ preventScroll: true })
+      focused.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [target, ready])
   const [paymentId, showPayment] = useState<number>()
   const selected = data?.find((o) => o.id === paymentId)
   const [cancel, setCancel] = useState<Order>()
@@ -93,7 +106,13 @@ export function Orders({ browse, refresh, sales }: PurchaseProps & { sales: bool
           {data.map((order) => {
             const pending = order.status === 'PENDING_PAYMENT'
             return (
-              <section className="purchase-card" key={order.id}>
+              <section
+                className="purchase-card"
+                key={order.id}
+                ref={order.id === target ? focused : null}
+                tabIndex={order.id === target ? -1 : undefined}
+                data-linked={order.id === target || undefined}
+              >
                 <div className="purchase-heading">
                   <h2>
                     #{order.id} · {sales ? order.buyer : order.seller}

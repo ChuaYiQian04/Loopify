@@ -1,5 +1,7 @@
 package backend.fulfilment.service;
 
+import backend.notification.service.NotificationWriter;
+import backend.notification.service.NotificationWriter.OrderEvent;
 import backend.fulfilment.dto.request.ShipmentRequest;
 import backend.fulfilment.repository.DeliveryRepository;
 import backend.fulfilment.repository.DeliveryRepository.Order;
@@ -17,6 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class FulfilmentService {
+    private final NotificationWriter notifications;
     private final DeliveryRepository deliveries;
     private final OrderRepository orders;
 
@@ -50,6 +53,7 @@ public class FulfilmentService {
         if (courier) deliveries.ship(id, shipment.courier().strip(), shipment.tracking().strip(), now);
         else deliveries.ready(id, now);
         orders.transition(id, "PAID", "FULFILLING", seller, now);
+        notifications.order(order.buyer(), id, false, courier ? OrderEvent.SHIPPED : OrderEvent.READY);
     }
 
     public void confirm(long buyer, long id) {
@@ -65,5 +69,7 @@ public class FulfilmentService {
         var now = deliveries.now();
         deliveries.confirm(id, completed, now);
         orders.transition(id, "FULFILLING", "COMPLETED", buyer, now);
+        notifications.order(order.seller(), id, true, OrderEvent.COMPLETED);
+        notifications.order(buyer, id, false, OrderEvent.COMPLETED);
     }
 }

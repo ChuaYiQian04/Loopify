@@ -1,5 +1,6 @@
 package backend.offer.service;
 
+import backend.notification.service.NotificationWriter;
 import backend.chat.repository.ChatRepository;
 import backend.chat.repository.ChatRepository.Participants;
 import backend.chat.service.ChatAccess;
@@ -20,6 +21,7 @@ import static backend.offer.dto.request.OfferRequest.Action.*;
 @Service
 @RequiredArgsConstructor
 public class OfferService {
+    private final NotificationWriter notifications;
     private final ChatAccess access;
     private final ChatRepository chats;
     private final OfferRepository offers;
@@ -29,6 +31,8 @@ public class OfferService {
         var at = chats.nextTime(pair.id());
         offers.change(current.id(),"EXPIRED",current.amount(),current.proposer(),at);
         offers.record(current.id(),null,current.version()+2,"EXPIRED",current.amount(),null,at);
+        notifications.offer(pair.buyer(), pair.id(), current.id(), current.version()+2, "EXPIRED");
+        notifications.offer(pair.seller(), pair.id(), current.id(), current.version()+2, "EXPIRED");
         access.notifyParticipants(pair,null);
         return true;
     }
@@ -70,6 +74,7 @@ public class OfferService {
             var at = chats.nextTime(conversation);
             long id = offers.propose(pair,input.amount(),at);
             offers.record(id,user,1,"PROPOSED",input.amount(),note,at);
+            notifications.offer(pair.seller(), conversation, id, 1, "PROPOSED");
         } else {
             if (current == null || !Long.valueOf(current.id()).equals(input.offerId())
                     || !Long.valueOf(current.version()).equals(input.version()) || current.status().equals("ACCEPTED")) {
@@ -90,6 +95,7 @@ public class OfferService {
             var at = chats.nextTime(conversation);
             offers.change(current.id(),status,amount,proposer,at);
             offers.record(current.id(),user,current.version()+2,status,amount,note,at);
+            notifications.offer(pair.other(user), conversation, current.id(), current.version()+2, status);
         }
         access.notifyParticipants(pair,null);
         return true;

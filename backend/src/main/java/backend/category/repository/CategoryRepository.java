@@ -32,6 +32,15 @@ public class CategoryRepository {
         db.queryForList("SELECT id FROM categories ORDER BY id FOR UPDATE", Long.class);
     }
 
+    public List<Long> affectedSellers(long category) {
+        return db.queryForList("""
+                SELECT DISTINCT l.seller_id FROM listings l JOIN categories c ON c.id=l.category_id
+                WHERE (c.id=? OR (c.parent_id=? AND c.is_active))
+                  AND l.listing_status='ACTIVE' AND l.moderation_status='VISIBLE' AND l.deleted_at IS NULL
+                ORDER BY l.seller_id
+                """, Long.class, category, category);
+    }
+
     public boolean duplicate(String name, Long parent, Long id) {
         return db.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM categories WHERE name=? AND parent_id <=> ? AND NOT (id <=> ?))

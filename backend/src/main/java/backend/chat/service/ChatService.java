@@ -1,5 +1,6 @@
 package backend.chat.service;
 
+import backend.notification.service.NotificationWriter;
 import backend.chat.dto.request.MessageRequest;
 import backend.chat.dto.response.*;
 import backend.chat.repository.ChatRepository;
@@ -16,6 +17,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ChatService {
+    private final NotificationWriter notifications;
     private final ChatRepository chats;
     private final ChatAccess access;
     private final OfferService offers;
@@ -56,6 +58,7 @@ public class ChatService {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         chats.send(id,user,input.key(),body,chats.nextTime(id));
+        notifications.message(pair, user, input.key());
         access.notifyParticipants(pair,body);
     }
 

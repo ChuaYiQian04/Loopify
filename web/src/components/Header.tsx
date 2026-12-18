@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { ShoppingCart, Plus, Search, Menu, MapPin, X } from 'lucide-react'
 import type { Profile } from '../session'
 type Props = {
+  notifications: React.ReactNode
   navigation: React.ReactNode
   menuOpen: boolean
   cart: () => void
@@ -22,6 +23,7 @@ type Props = {
   onCity: (city: string) => void
 }
 export function Header({
+  notifications,
   navigation,
   menuOpen,
   sell,
@@ -63,7 +65,7 @@ export function Header({
         >
           <Menu />
         </Button>
-        <Link className="brand" to="/">
+        <Link className="brand" to="/" aria-label="Loopify home">
           <Logo />
         </Link>
         <div className="search">
@@ -99,6 +101,7 @@ export function Header({
             'Checking session…'
           ) : user ? (
             <>
+              {notifications}
               <Button variant="icon" aria-label="Shopping cart" title="Shopping cart" onClick={cart}>
                 <ShoppingCart />
               </Button>
