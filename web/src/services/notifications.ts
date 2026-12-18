@@ -5,7 +5,7 @@ export type Notice = {
   type: 'MESSAGE' | 'OFFER' | 'PAYMENT' | 'ORDER' | 'DELIVERY' | 'REVIEW' | 'ADMIN'
   title: string
   body: string
-  destination: 'CHAT' | 'PURCHASES' | 'SALES' | 'LISTINGS' | null
+  destination: 'CHAT' | 'PURCHASES' | 'SALES' | 'LISTINGS' | 'REPORTS' | null
   target: number | null
   createdAt: string
   readAt: string | null

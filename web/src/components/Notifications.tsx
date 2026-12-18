@@ -1,3 +1,4 @@
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useEffect, useState, useRef } from 'react'
 import {
   Bell,
@@ -37,6 +38,8 @@ const icons = {
 type Props = { revision: number; browse: (values: Record<string, string>) => void }
 
 export function Notifications({ revision, browse }: Props) {
+  const go = useNavigate()
+  const { search } = useLocation()
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(0)
   const [page, setPage] = useState<NotificationPage>()
@@ -94,7 +97,10 @@ export function Notifications({ revision, browse }: Props) {
     try {
       if (!item?.readAt) await markRead(item?.id)
       if (active !== session.current) return
-      if (target) {
+      if (navigate && item?.destination === 'REPORTS') {
+        close()
+        go('/account' + search, { state: { reports: true } })
+      } else if (target) {
         close()
         browse(target)
       } else reload((n) => n + 1)

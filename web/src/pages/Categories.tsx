@@ -1,3 +1,4 @@
+import { ReportQueue } from '../components/ReportQueue'
 import { useState, type FormEvent } from 'react'
 import { CornerDownRight, Plus, Folder } from 'lucide-react'
 import { Button } from '../components/Button'
@@ -8,6 +9,7 @@ import { orderedCategories, type CategoryEntry } from '../selling'
 
 export function Categories({ refresh }: { refresh: () => void }) {
   const { data, error, reload } = useRecords<CategoryEntry>('/admin/categories')
+  const [queue, setQueue] = useState(false)
   const [current, setCurrent] = useState<CategoryEntry | null>()
   const [busy, setBusy] = useState(false)
   const [issue, setIssue] = useState('')
@@ -48,12 +50,16 @@ export function Categories({ refresh }: { refresh: () => void }) {
   return (
     <div className="manage">
       <div className="manage-title">
-        <h1>Categories</h1>
+        <h1>Categories &amp; reports</h1>
         <Button variant="primary" disabled={!data} onClick={() => open(null)}>
           <Plus />
           Add category
         </Button>
       </div>
+      <Button className="reports-toggle" aria-expanded={queue} onClick={() => setQueue(!queue)}>
+        Review reports
+      </Button>
+      {queue && <ReportQueue refresh={refresh} />}
       {error ? (
         <p role="alert">
           {error} <Button onClick={reload}>Retry</Button>

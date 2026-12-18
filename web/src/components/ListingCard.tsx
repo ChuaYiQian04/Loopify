@@ -1,3 +1,4 @@
+import { ReportButton } from './ReportButton'
 import { UserReviews } from './Reviews'
 import { useState } from 'react'
 import { useRecords } from '../records'
@@ -76,9 +77,16 @@ export function Details({
   open,
   visit,
   owner,
+  signedIn,
   chat,
   cart,
-}: Props & { visit: () => void; owner: boolean; chat: () => Promise<void>; cart: () => Promise<void> }) {
+}: Props & {
+  visit: () => void
+  owner: boolean
+  signedIn: boolean
+  chat: () => Promise<void>
+  cart: () => Promise<void>
+}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function start(action: 'chat' | 'cart') {
@@ -159,6 +167,7 @@ export function Details({
             </Button>
           </>
         )}
+        {signedIn && !owner && <ReportButton target="listing" id={item.id} name={item.title} />}
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />
           {item.saved ? 'Remove favourite' : 'Add to favourites'}

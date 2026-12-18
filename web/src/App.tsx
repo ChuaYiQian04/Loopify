@@ -1,3 +1,4 @@
+import { ReportButton } from './components/ReportButton'
 import { UserReviews } from './components/Reviews'
 import { addToCart } from './services/purchase'
 import { Cart } from './pages/Cart'
@@ -321,6 +322,9 @@ function Marketplace() {
                   <h2>{items[0].seller}</h2>
                   {items[0].sellerBio && <p>{items[0].sellerBio}</p>}
                   <UserReviews key={items[0].sellerId} userId={items[0].sellerId} />
+                  {user && user.id !== items[0].sellerId && (
+                    <ReportButton target="user" id={items[0].sellerId} name={items[0].seller} />
+                  )}
                 </div>
               </section>
             )}
@@ -424,6 +428,7 @@ function Marketplace() {
             show(undefined)
             browse({ section: 'Cart' })
           }}
+          signedIn={!!user}
           owner={detail.sellerId === user?.id}
           chat={async () => {
             if (!user) {

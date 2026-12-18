@@ -1,3 +1,4 @@
+import { ReportButton } from './ReportButton'
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { ArrowLeft, Ban, Send, LockOpen } from 'lucide-react'
 import { Button } from './Button'
@@ -123,6 +124,12 @@ export function ChatThread({ id, userId, revision, refresh, back }: Props) {
           {c.blockedByMe ? <LockOpen /> : <Ban />}
           {c.blockedByMe ? 'Unblock' : 'Block'}
         </Button>
+        <ReportButton
+          target="user"
+          name={c.name}
+          id={c.buyerId === userId ? c.sellerId : c.buyerId}
+          compact
+        />
       </div>
       <div className="chat-item">
         <div>

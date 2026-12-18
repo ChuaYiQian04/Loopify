@@ -26,6 +26,7 @@ This personal portfolio project explores full-stack development through a React 
 | Order management | Purchases, sales, courier tracking, self-pickup and buyer confirmation |
 | Reviews and ratings | Buyers and sellers can rate completed orders and view public feedback |
 | In-app notifications | Private live alerts, unread counts, read controls and links to the related activity |
+| Reports and blocking | Listing and user reports, status updates, blocked accounts and administrator decisions |
 | Remaining administration | Planned |
 
 ## Marketplace roadmap
@@ -200,6 +201,14 @@ The [notification API](backend/src/main/java/backend/notification/controller/Not
 | POST | `/api/notifications/read-all` | Mark all alerts for the current account as read. |
 
 The server saves each alert with the underlying change. After commit it sends a private refresh signal on `/user/queue/notifications`. The browser fetches the current data over HTTP and checks again on reconnect, when the tab becomes visible and every 30 seconds while visible. This phase covers in-app alerts only.
+
+### Reports and moderation
+
+Signed-in users can select **Report listing** in listing details or **Report user** on a seller profile or in a conversation. Choose a reason and describe what happened. **My account → Reports and blocks** shows your submissions, their status and the people you blocked. Select **Unblock** there or in the conversation. Blocking stops new messages, offers and checkout between the two accounts. Existing orders and reporting stay available.
+
+Administrators can open **Categories & reports → Review reports**. Select **Start review** to claim a report. Only the assigned moderator can close it. A moderator can dismiss it, resolve it, hide a reported listing or warn a reported user. The reporter gets status notifications. The decision note stays private to moderators. Each transition writes an audit record without the report text or the decision note.
+
+The [report API](backend/src/main/java/backend/moderation/controller/ReportController.java) accepts POST `/api/reports` with one of `userId` or `listingId`, plus `reason` and `details`. GET `/api/reports` lists the current user's submissions. GET `/api/admin/reports` lists cases the moderator can view. POST `/api/admin/reports/{id}/decision` takes the current version, action and a note for final decisions. Each reporter can have one pending report per target. Administrators cannot review reports they submitted or reports about themselves or their own listings.
 
 ### Verification
 
