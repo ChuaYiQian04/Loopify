@@ -1,3 +1,4 @@
+import { UserReviews } from '../components/Reviews'
 import { useState } from 'react'
 import { LogOut, MapPin, Pencil, UserRound } from 'lucide-react'
 import { Modal } from '../components/Modal'
@@ -64,6 +65,7 @@ export function MyAccount({ user, onChange, close }: Props) {
                 </Button>
               </div>
               {user.bio && <p className="profile-bio">{user.bio}</p>}
+              <UserReviews userId={user.id} />
               <dl>
                 <dt>Email</dt>
                 <dd>{user.email}</dd>

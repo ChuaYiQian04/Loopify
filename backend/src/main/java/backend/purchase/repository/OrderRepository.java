@@ -112,6 +112,12 @@ public class OrderRepository {
         return time == null ? null : time.toInstant(ZoneOffset.UTC);
     }
 
+    private OrderResponse.Review review(ResultSet rs, String prefix) throws SQLException {
+        if (!"VISIBLE".equals(rs.getString(prefix + "_visibility"))) return null;
+        return new OrderResponse.Review(rs.getInt(prefix + "_rating"), rs.getString(prefix + "_comment"),
+                instant(rs, prefix + "_created"));
+    }
+
     private List<OrderResponse> list(long user, UUID key, boolean sales) {
         var items = new HashMap<Long,List<OrderResponse.Item>>();
         String filter = sales ? " WHERE o.seller_id=? AND o.paid_at IS NOT NULL" : " WHERE o.buyer_id=?" + (key == null ? "" : " AND o.checkout_key=UUID_TO_BIN(?)");
@@ -121,8 +127,14 @@ public class OrderRepository {
                         .add(new OrderResponse.Item(rs.getString("title_snapshot"),rs.getBigDecimal("unit_price"))), args);
         return db.query("""
                 SELECT o.*,d.delivery_status,d.courier_name,d.tracking_number,d.shipped_at,d.ready_at,d.confirmed_at,
+                    b.moderation_status AS buyer_visibility, b.rating AS buyer_rating,
+                    b.comment AS buyer_comment, b.created_at AS buyer_created,
+                    s.moderation_status AS seller_visibility, s.rating AS seller_rating,
+                    s.comment AS seller_comment, s.created_at AS seller_created,
                     COALESCE(pickup_location,CONCAT_WS(', ',address_line1,address_line2,postal_code,city,state_region))
                     AS destination FROM orders o LEFT JOIN deliveries d ON d.order_id=o.id
+                LEFT JOIN reviews b ON b.order_id=o.id AND b.reviewer_id=o.buyer_id
+                LEFT JOIN reviews s ON s.order_id=o.id AND s.reviewer_id=o.seller_id
                 """ + filter + " ORDER BY o.id DESC", (rs,n) -> {
             String status = rs.getString("order_status");
             boolean showAddress = !sales || "PAID".equals(status) || "FULFILLING".equals(status);
@@ -136,7 +148,9 @@ public class OrderRepository {
                 showAddress ? rs.getString("recipient_phone") : null,
                 rs.getString("delivery_status") == null ? null : new OrderResponse.Delivery(
                     rs.getString("delivery_status"), rs.getString("courier_name"), rs.getString("tracking_number"),
-                    instant(rs,"shipped_at"), instant(rs,"ready_at"), instant(rs,"confirmed_at")));
+                    instant(rs,"shipped_at"), instant(rs,"ready_at"), instant(rs,"confirmed_at")),
+                rs.getString(sales ? "seller_visibility" : "buyer_visibility") != null,
+                review(rs, sales ? "seller" : "buyer"), review(rs, sales ? "buyer" : "seller"));
         }, args);
     }
 

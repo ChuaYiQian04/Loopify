@@ -24,6 +24,7 @@ This personal portfolio project explores full-stack development through a React 
 | Cart and checkout | Web cart, seller orders, reservations, cancellation and automatic expiry |
 | Payment simulation | Card, online banking and wallet attempts, receipts and full refunds |
 | Order management | Purchases, sales, courier tracking, self-pickup and buyer confirmation |
+| Reviews and ratings | Buyers and sellers can rate completed orders and view public feedback |
 | Remaining administration | Planned |
 
 ## Marketplace roadmap
@@ -173,6 +174,14 @@ Open **My orders** and switch between **Purchases** and **Sales**. Sellers see o
 - Both participants can expand **Order timeline**. Dispatch or pickup readiness closes the refund window. Only the buyer can complete the order. Delivery addresses, pickup locations and recipient contact details are hidden from the seller after completion or cancellation.
 
 The [fulfilment API](backend/src/main/java/backend/fulfilment/controller/FulfilmentController.java) provides GET `/api/orders/sales` for the seller. Use POST `/api/orders/{id}/ship` with `courier` and `tracking`, or POST `/api/orders/{id}/ready` for pickup. The buyer uses GET `/api/orders` and POST `/api/orders/{id}/confirm` for either delivery method.
+
+### Reviews and ratings
+
+After the buyer confirms delivery or collection, open **My orders**. Choose **Review seller** in Purchases or **Review buyer** in Sales. Each participant can submit one final rating of 1–5 stars per completed order and an optional comment of up to 2,000 characters. The form shows what will be public before submission.
+
+Expand the rating on a listing, seller profile or your own profile to read the ten most recent visible reviews. The average includes all visible ratings across purchases and sales. Hidden reviews remain submitted and do not affect the average.
+
+The [review API](backend/src/main/java/backend/review/controller/ReviewController.java) accepts an authenticated POST to `/api/orders/{id}/reviews` with `rating` and optional `comment`. The server determines both participants from the signed-in account and the order. Public GET `/api/reviews/{userId}` returns the count, average and recent feedback without order identifiers or contact fields.
 
 ### Verification
 
