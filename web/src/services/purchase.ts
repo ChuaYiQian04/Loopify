@@ -1,3 +1,4 @@
+import type { Review } from './reviews'
 import type { Address } from '../components/AddressBook'
 import { request } from '../session'
 export function addToCart(id: number) {
@@ -40,6 +41,9 @@ export type Order = {
   placedAt: string
   paidAt: string | null
   completedAt: string | null
+  reviewed: boolean
+  myReview: Review | null
+  receivedReview: Review | null
   delivery: DeliveryProgress | null
   id: number
   seller: string

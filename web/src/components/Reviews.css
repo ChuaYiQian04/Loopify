@@ -1,0 +1,148 @@
+.order-reviews,
+.feedback {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.order-reviews > .feedback:first-child {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.order-reviews > .feedback + * {
+  margin-top: 16px;
+}
+.order-reviews form {
+  gap: 10px;
+}
+.order-reviews fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.order-reviews legend {
+  padding: 0;
+  font-weight: 600;
+}
+.rating-options,
+.review-actions,
+.feedback > div,
+.user-reviews summary,
+.score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rating-options {
+  gap: 0;
+}
+.rating-options label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.rating-options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.rating-options label:has(:focus-visible) {
+  outline: 2px solid var(--brand);
+  border-radius: var(--radius);
+}
+.rating-options svg {
+  width: 25px;
+  height: 25px;
+}
+.rating-options label:hover,
+.rating-options,
+.score {
+  color: var(--brand);
+}
+.rating-options label:hover svg {
+  stroke-width: 2.5;
+}
+.rating-options strong {
+  margin-left: 6px;
+}
+.order-reviews textarea {
+  font:
+    400 var(--body)/1.5 'Inter Variable',
+    sans-serif;
+  padding: 12px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.order-reviews [role='alert'] {
+  color: var(--error);
+}
+.review-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.feedback > div {
+  flex-wrap: wrap;
+  font-size: var(--small);
+}
+.feedback time {
+  color: var(--muted);
+  margin-left: auto;
+}
+.feedback p {
+  color: var(--ink);
+  font-size: var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+}
+.score {
+  font-weight: 650;
+  gap: 4px;
+}
+.score svg {
+  fill: currentColor;
+}
+.user-reviews summary,
+.rating-retry {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: var(--small);
+  font-weight: 550;
+}
+.user-reviews summary::-webkit-details-marker {
+  display: none;
+}
+.user-reviews[open] summary > svg {
+  transform: rotate(180deg);
+}
+.user-reviews[open] {
+  margin-bottom: 16px;
+}
+.user-reviews {
+  max-width: 640px;
+  overflow-wrap: anywhere;
+}
+.seller-profile:has(details[open]) {
+  align-items: flex-start;
+}
+.seller-profile > div {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .order-reviews textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .rating-options strong {
+    display: none;
+  }
+}

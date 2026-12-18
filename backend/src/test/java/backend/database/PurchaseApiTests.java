@@ -316,6 +316,49 @@ class PurchaseApiTests extends ApiTestSupport {
     }
 
     @Test
+    void onlyParticipantsCanReviewOnceAfterCompletion() throws Exception {
+        String path = paymentPath();
+        String order = path.replace("/payments", "");
+        String endpoint = order + "/reviews";
+        var input = Map.of("rating", 5, "comment", "  Great seller  ");
+        assertEquals(401, request(endpoint, input, null).statusCode());
+        assertEquals(409, request(endpoint, input, buyer).statusCode());
+        payOrder(path);
+        assertEquals(204, request(order + "/ready", Map.of(), seller).statusCode());
+        assertEquals(409, request(endpoint, input, seller).statusCode());
+        assertEquals(204, request(order + "/confirm", Map.of(), buyer).statusCode());
+        assertEquals(404, request(endpoint, input, other).statusCode());
+        for (Number invalid : List.of(0, 6, 2.5))
+            assertEquals(400, request(endpoint, Map.of("rating", invalid), buyer).statusCode());
+        assertEquals(400, request(endpoint, Map.of("rating", 3, "comment", "x".repeat(2001)), buyer).statusCode());
+
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<Integer> submit = () -> request(endpoint, input, buyer).statusCode();
+            var first = pool.submit(submit);
+            var second = pool.submit(submit);
+            assertEquals(Set.of(201,409), Set.of(first.get(), second.get()));
+        }
+        assertEquals(201, request(endpoint, Map.of("rating", 4), seller).statusCode());
+        assertEquals(4, sales().at("/0/myReview/rating").asInt());
+        assertEquals("Great seller", sales().at("/0/receivedReview/comment").asString());
+        assertEquals(4, payment("orders",null).at("/0/receivedReview/rating").asInt());
+
+        var profile = json.readTree(request("reviews/" + owner, null, null).body());
+        assertEquals(1, profile.get("count").asInt());
+        assertEquals(5, profile.get("average").asDouble());
+        assertFalse(profile.at("/recent/0/createdAt").isMissingNode());
+        assertFalse(profile.at("/recent/0").has("orderId"));
+        jdbc.update("UPDATE reviews SET moderation_status='HIDDEN' WHERE reviewee_id=?", owner);
+        var hidden = json.readTree(request("reviews/" + owner, null, null).body());
+        assertEquals(0, hidden.get("count").asInt());
+        assertTrue(hidden.get("average").isNull());
+        assertEquals(0, hidden.get("recent").size());
+        assertTrue(sales().at("/0/receivedReview").isNull());
+        assertTrue(payment("orders",null).at("/0/reviewed").asBoolean());
+        assertEquals(409, request(endpoint, input, buyer).statusCode());
+    }
+
+    @Test
     void pickupRequiresPaymentSellerReadinessAndBuyerConfirmation() throws Exception {
         String path = paymentPath();
         String order = path.replace("/payments", "");

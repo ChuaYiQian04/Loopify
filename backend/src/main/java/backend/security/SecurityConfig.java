@@ -56,7 +56,7 @@ public class SecurityConfig {
                 .logout(l -> l.disable())
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/listings", "/api/ws",
-                                "/api/categories", "/api/avatars/*", "/api/media/*", "/api/listings/*/photos").permitAll()
+                                "/api/categories", "/api/avatars/*", "/api/media/*", "/api/listings/*/photos", "/api/reviews/*").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/register",
                                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
                                 "/api/auth/web/login", "/api/auth/web/refresh", "/api/auth/web/logout").permitAll()

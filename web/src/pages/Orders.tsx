@@ -1,3 +1,4 @@
+import { OrderReviews } from '../components/Reviews'
 import { OrderDelivery } from '../components/OrderDelivery'
 import { PaymentDialog } from '../components/PaymentDialog'
 import { useState, useEffect } from 'react'
@@ -123,6 +124,9 @@ export function Orders({ browse, refresh, sales }: PurchaseProps & { sales: bool
                   <strong>{money(order.total)}</strong>
                 </div>
                 <OrderDelivery order={order} sales={sales} reload={reload} />
+                {order.status === 'COMPLETED' && (
+                  <OrderReviews order={order} sales={sales} reload={reload} />
+                )}
                 {!sales && (
                   <div className="order-line order-actions">
                     {pending && (

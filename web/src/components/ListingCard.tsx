@@ -1,3 +1,4 @@
+import { UserReviews } from './Reviews'
 import { useState } from 'react'
 import { useRecords } from '../records'
 import { Avatar } from './Avatar'
@@ -119,6 +120,7 @@ export function Details({
       </div>
       <div>
         <Info item={item} />
+        <UserReviews key={item.sellerId} userId={item.sellerId} />
         <p className="place">
           <MapPin />
           {[item.city, item.stateRegion].filter(Boolean).join(', ')}
