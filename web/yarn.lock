@@ -480,6 +480,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/fraunces@npm:^5.3.2":
+  version: 5.3.2
+  resolution: "@fontsource-variable/fraunces@npm:5.3.2"
+  checksum: 10c0/a3c5e1ebb09856e24240d5ff2a52a6298716b8879540290505b2245a0ee7c9a7272c69124061dea9d04908a53f85bb39acaaaaa23c3571a302bdbde9bd91beac
+  languageName: node
+  linkType: hard
+
 "@fontsource-variable/inter@npm:^5.3.2":
   version: 5.3.2
   resolution: "@fontsource-variable/inter@npm:5.3.2"
@@ -3093,6 +3100,7 @@ __metadata:
   resolution: "web@workspace:."
   dependencies:
     "@eslint/js": "npm:^10.0.1"
+    "@fontsource-variable/fraunces": "npm:^5.3.2"
     "@fontsource-variable/inter": "npm:^5.3.2"
     "@playwright/test": "npm:^1.66.0"
     "@stomp/stompjs": "npm:^7.5.0"

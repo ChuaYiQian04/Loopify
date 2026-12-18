@@ -4,34 +4,44 @@ import type { Category } from '../catalogue'
 import { ListingImage } from './ListingImage'
 import { Button } from './Button'
 
-export function CollectionCarousel({
+export function CollectionGrid({
   collections,
   onSelect,
 }: {
   collections: Category[]
   onSelect: (name: string) => void
 }) {
-  const [start, setStart] = useState(0)
-  const total = collections.length
-  const move = (step: number) => setStart((current) => (current + step + total) % total)
+  const [page, setPage] = useState(0)
+  const total = Math.ceil(collections.length / 2)
+  const start = Math.min(page, total - 1) * 2
+  const move = (step: number) => setPage(start / 2 + step)
   return (
-    <section aria-labelledby="collections-heading" aria-roledescription="carousel">
+    <section aria-labelledby="collections-heading">
       <div className="section-heading">
         <h2 id="collections-heading">Collections</h2>
-        {total > 2 && (
+        {total > 1 && (
           <div className="collection-controls">
-            <Button variant="icon" aria-label="Previous collections" onClick={() => move(-1)}>
+            <Button
+              variant="icon"
+              disabled={start === 0}
+              aria-label="Previous collections"
+              onClick={() => move(-1)}
+            >
               <ChevronLeft />
             </Button>
-            <Button variant="icon" aria-label="Next collections" onClick={() => move(1)}>
+            <Button
+              variant="icon"
+              disabled={start + 2 >= collections.length}
+              aria-label="Next collections"
+              onClick={() => move(1)}
+            >
               <ChevronRight />
             </Button>
           </div>
         )}
       </div>
       <div className="collections" aria-live="polite">
-        {[start % total, (start + 1) % total].map((index) => {
-          const collection = collections[index]
+        {collections.slice(start, start + 2).map((collection) => {
           return (
             <Button
               key={collection.slug}

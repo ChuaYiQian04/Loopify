@@ -3,12 +3,12 @@
   display: flex;
 }
 .purchase {
-  max-width: 1100px;
+  max-width: 1180px;
   margin: auto;
   overflow-wrap: anywhere;
 }
 .purchase.orders {
-  max-width: 780px;
+  max-width: 860px;
 }
 .purchase-heading,
 .order-line,
@@ -28,13 +28,13 @@
   justify-content: space-between;
 }
 .purchase-heading {
-  margin-bottom: 16px;
+  margin-bottom: 26px;
   flex-wrap: wrap;
 }
 .purchase-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 31%);
-  gap: 20px;
+  gap: clamp(20px, 3.2vw, 54px);
   align-items: start;
 }
 .purchase-groups,
@@ -49,11 +49,11 @@
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: var(--radius-media);
-  padding: 16px;
+  padding: clamp(18px, 2vw, 30px);
 }
 .purchase-card h2 {
+  font: 470 22px/1.2 var(--display);
   letter-spacing: -0.03em;
-  font-size: var(--heading);
   gap: 8px;
 }
 .purchase-card h2 svg,
@@ -77,7 +77,7 @@
   flex-shrink: 0;
 }
 .cart-photo {
-  width: 76px;
+  width: 88px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;

@@ -80,6 +80,7 @@ export function Account({ user, onChange, close }: Props) {
         creating ? '#displayName' : state?.registered || state?.email ? '#password' : '#email'
       }
     >
+      <p className="account-intro">{creating ? 'Join Loopify' : 'Welcome back'}</p>
       <AccountSwitch creating={creating} busy={busy} email={emailDraft} />
       {state?.registered && !creating && (
         <p role="status">
@@ -118,7 +119,7 @@ export function Account({ user, onChange, close }: Props) {
         <Field
           label="Password"
           icon={LockKeyhole}
-          placeholder={creating ? 'Create a password' : 'Enter your password'}
+          placeholder={creating ? 'New password' : 'Password'}
           name="password"
           error={errors.password}
           autoComplete={creating ? 'new-password' : 'current-password'}
