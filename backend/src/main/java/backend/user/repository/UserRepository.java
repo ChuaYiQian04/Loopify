@@ -12,6 +12,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByAvatarUrlAndAccountStatusAndDeletedAtIsNull(String avatarUrl, backend.user.enums.AccountStatus status);
 
+    @Query(value="SELECT id FROM users WHERE id=?1 AND account_status='ACTIVE' AND deleted_at IS NULL FOR UPDATE", nativeQuery=true)
+    Optional<Long> lockActiveId(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = ?1")
     Optional<User> lockById(Long id);

@@ -159,6 +159,10 @@ public class MarketplaceRepository {
                 new MapSqlParameterSource("key", key)) > 0;
     }
 
+    public long visibleCount() {
+        return db.queryForObject(TREE + "SELECT COUNT(*)" + VISIBLE, Map.of(), Long.class);
+    }
+
     public boolean lockVisibleListing(long id) {
         return !db.queryForList(TREE + "SELECT l.id " + VISIBLE + " AND l.id = :id FOR SHARE",
                 Map.of("id", id), Long.class).isEmpty();

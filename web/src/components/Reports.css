@@ -106,9 +106,7 @@
 .case .report-form button {
   justify-self: start;
 }
-.manage .reports-toggle {
-  margin-bottom: 16px;
-}
+
 .personal .safety-toggle {
   width: 100%;
   margin-bottom: 14px;

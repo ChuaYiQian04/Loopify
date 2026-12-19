@@ -51,7 +51,7 @@ async function signIn(page: Page, admin = false) {
 test('seller validates photos, delivery and multipart draft data on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await signIn(page)
-  await expect(page.getByTitle('Manage categories')).toHaveCount(0)
+  await expect(page.getByTitle('Administration')).toHaveCount(0)
   await page.getByRole('button', { name: 'Sell', exact: true }).click()
   await page.getByLabel('Title').fill('Book')
   await page.locator('[name=categoryId]').selectOption('1')
@@ -85,7 +85,8 @@ test('seller validates photos, delivery and multipart draft data on mobile', asy
 
 test('admin changes visibility using the category version', async ({ page }) => {
   await signIn(page, true)
-  await page.getByTitle('Manage categories').click()
+  await page.getByTitle('Administration').click()
+  await page.getByRole('button', { name: 'Categories', exact: true }).click()
   await page.getByLabel('Edit Books').click()
   await page.getByRole('checkbox', { name: 'Active' }).uncheck()
   await page.route('**/api/admin/categories/1', (route) => {
