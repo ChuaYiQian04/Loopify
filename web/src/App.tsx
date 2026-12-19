@@ -29,7 +29,7 @@ import './App.css'
 import './pages/Management.css'
 import { MyListings } from './pages/MyListings'
 import { ListingEditor } from './pages/ListingEditor'
-import { Categories } from './pages/Categories'
+import { Administration } from './pages/Administration'
 import { useRecords } from './records'
 import { type CategoryEntry } from './selling'
 
@@ -66,9 +66,15 @@ function Marketplace() {
   const home = params.size === 0
   const section = home ? 'Home' : get('section') || 'Explore'
   const category = get('category')
-  const management = ['Sell', 'My listings', 'Manage categories', 'Messages', 'Cart', 'Orders'].includes(
-    section,
-  )
+  const management = [
+    'Sell',
+    'My listings',
+    'Administration',
+    'Manage categories',
+    'Messages',
+    'Cart',
+    'Orders',
+  ].includes(section)
   const { data: tree, reload: reloadTree } = useRecords<CategoryEntry>('/categories', false)
   const roots = tree?.filter((c) => !c.parentId) ?? categories
   const selected = tree?.find((c) => c.slug === category)
@@ -203,9 +209,11 @@ function Marketplace() {
           select={(id) => browse({ section: 'Messages', chat: id ? String(id) : '' })}
         />
       )
-    if (section === 'Manage categories')
+    if (section === 'Administration' || section === 'Manage categories')
       return user.roles.includes('ADMIN') ? (
-        <Categories
+        <Administration
+          key={user.id + '-' + section}
+          initial={section === 'Manage categories' ? 'categories' : 'overview'}
           refresh={() => {
             refresh()
             reloadTree()

@@ -47,9 +47,10 @@ public class CategoryRepository {
                 """, Boolean.class, name, parent, id);
     }
 
-    public void create(String name, String slug, Long parent, boolean active) {
+    public long create(String name, String slug, Long parent, boolean active) {
         db.update("INSERT INTO categories(name,slug,parent_id,is_active) VALUES (?,?,?,?)",
                 name, slug, parent, active);
+        return db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 
     public int update(long id, String name, boolean active, long version) {

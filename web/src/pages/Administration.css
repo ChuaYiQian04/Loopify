@@ -1,0 +1,276 @@
+.administration {
+  max-width: 1260px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.admin-sections,
+.admin-tools,
+.overview-tools,
+.admin-pages,
+.admin-tools form,
+.volume-axis,
+.latest-orders > div,
+.admin-metrics button > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-sections {
+  margin: 20px 0 28px;
+  gap: clamp(14px, 2vw, 34px);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.admin-sections button {
+  padding: 12px 0;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  min-height: 44px;
+}
+.admin-sections button[aria-pressed='true'],
+.admin-sections button:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.administration .manage {
+  max-width: none;
+}
+.admin-tools,
+.overview-tools {
+  margin: 0 0 20px;
+  flex-wrap: wrap;
+}
+.overview-tools h2 {
+  margin-right: auto;
+}
+.admin-tools form {
+  position: relative;
+  width: min(380px, 100%);
+  margin-right: auto;
+}
+.admin-tools form input {
+  padding-right: 48px;
+}
+.admin-tools form button {
+  position: absolute;
+  right: 2px;
+}
+.admin-tools select,
+.overview-tools select {
+  background: var(--card);
+  border: 1px solid var(--line);
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+}
+.admin-metrics,
+.admin-overview {
+  display: grid;
+  gap: var(--gap);
+}
+.admin-metrics {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: var(--gap);
+}
+.admin-overview {
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+}
+.admin-metrics button,
+.admin-overview section,
+.admin-grid {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-media);
+  padding: clamp(16px, 2vw, 28px);
+  min-width: 0;
+}
+.admin-metrics button {
+  text-align: left;
+  display: grid;
+  align-content: start;
+}
+.admin-metrics button:hover {
+  border-color: var(--brand);
+}
+.admin-metrics button > span,
+.volume-axis,
+.latest-orders > div {
+  justify-content: space-between;
+}
+.admin-metrics strong {
+  font: 450 clamp(32px, 3vw, 46px)/1.3 var(--display);
+  color: var(--brand);
+  margin: 12px 0 2px;
+}
+.admin-metrics small {
+  font-weight: 400;
+}
+.admin-volume p,
+.latest-orders p {
+  color: var(--muted);
+  margin: 6px 0;
+}
+.volume-bars {
+  display: flex;
+  height: 140px;
+  align-items: stretch;
+  margin-top: 22px;
+}
+.volume-bars button {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  padding-inline: 1%;
+  justify-content: center;
+}
+.volume-bars span {
+  display: block;
+  width: 100%;
+  max-width: 48px;
+  border-radius: 5px 5px 0 0;
+  background: #9eb6a5;
+}
+.volume-bars button[aria-pressed='true'] span,
+.volume-bars button:hover span {
+  background: var(--brand);
+}
+.volume-axis {
+  padding: 6px 0 16px;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.admin-volume output,
+.admin-volume small {
+  display: block;
+}
+.admin-volume output {
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+.latest-orders h2 {
+  margin-bottom: 12px;
+}
+.latest-orders > div {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 0;
+}
+.latest-orders strong {
+  white-space: nowrap;
+}
+.latest-orders button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand);
+  margin-top: 14px;
+  min-height: 36px;
+}
+.admin-grid {
+  overflow: auto;
+  padding: 0;
+}
+.admin-grid table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.admin-grid th,
+.admin-grid td {
+  padding: 14px;
+  max-width: 270px;
+}
+.admin-grid th {
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--side);
+}
+.admin-grid td {
+  border-top: 1px solid var(--line);
+}
+.admin-grid tbody tr:hover {
+  background: var(--paper);
+}
+.admin-status {
+  color: var(--brand);
+  font-weight: 550;
+}
+.admin-status:is([data-status='SUSPENDED'], [data-status='HIDDEN'], [data-status='FAILED']) {
+  color: var(--accent);
+}
+.admin-pages {
+  justify-content: center;
+  margin: 20px 0;
+}
+.admin-decision img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  margin: 12px 0;
+}
+@media (max-width: 900px) {
+  .admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-grid table,
+  .admin-grid tbody,
+  .admin-grid tr {
+    display: block;
+  }
+  .admin-grid thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .admin-grid tr {
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .admin-grid td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: right;
+    gap: 14px;
+    max-width: none;
+    border: none;
+    padding: 6px 0;
+  }
+  .admin-grid td:before {
+    content: attr(data-label);
+    color: var(--muted);
+    flex: none;
+  }
+}
+@media (max-width: 560px) {
+  .overview-tools h2 {
+    width: 100%;
+  }
+  .admin-metrics button {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .admin-metrics small {
+    font-size: 12px;
+  }
+  .admin-sections {
+    font-size: 13px;
+    margin: 10px 0 20px;
+  }
+  .volume-bars {
+    overflow-x: auto;
+  }
+  .volume-bars button {
+    min-width: 10px;
+  }
+  .admin-tools form {
+    width: 100%;
+  }
+}

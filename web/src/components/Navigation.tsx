@@ -6,7 +6,7 @@ import {
   ChevronRight,
   Package,
   ReceiptText,
-  FolderTree,
+  LayoutDashboard,
   Plus,
   CircleUserRound,
   Clock3,
@@ -117,12 +117,12 @@ export function MarketplaceNav({
         {user?.roles.includes('ADMIN') && (
           <Button
             variant="plain"
-            title="Manage categories"
-            aria-current={section === 'Manage categories' ? 'page' : undefined}
-            onClick={() => browse({ section: 'Manage categories' })}
+            title="Administration"
+            aria-current={['Administration', 'Manage categories'].includes(section) ? 'page' : undefined}
+            onClick={() => browse({ section: 'Administration' })}
           >
-            <FolderTree />
-            <span>Categories &amp; reports</span>
+            <LayoutDashboard />
+            <span>Administration</span>
           </Button>
         )}
         {drawer && !!categories.length && <strong className="nav-label">Categories</strong>}

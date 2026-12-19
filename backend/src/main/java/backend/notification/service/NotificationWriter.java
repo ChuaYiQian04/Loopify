@@ -87,6 +87,12 @@ public class NotificationWriter {
                 "Check report #" + report + " in My account.", "REPORTS", report);
     }
 
+    public void listingVisibility(long seller, long listing, long version, boolean hidden) {
+        save(seller, "ADMIN", "visibility:" + listing + ":" + version,
+                hidden ? "Listing hidden" : "Listing restored",
+                "An administrator changed the visibility of listing #" + listing + ".", "LISTINGS", listing);
+    }
+
     public void listingHidden(long seller, long listing, long report) {
         save(seller, "ADMIN", "listing-hidden:" + report, "Listing hidden",
                 "An administrator hid listing #" + listing + " from the marketplace.", "LISTINGS", listing);

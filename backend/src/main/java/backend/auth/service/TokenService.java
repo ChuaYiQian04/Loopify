@@ -1,5 +1,6 @@
 package backend.auth.service;
 
+import backend.common.exception.UnauthorizedException;
 import backend.auth.dto.response.TokenResponse;
 import backend.auth.entity.RefreshToken;
 import backend.auth.repository.RefreshTokenRepository;
@@ -27,6 +28,8 @@ public class TokenService {
 
     @Transactional
     public TokenResponse startSession(Long userId) {
+        // Serialize login with suspension after password verification.
+        userRepository.lockActiveId(userId).orElseThrow(UnauthorizedException::new);
         return issue(userId, UUID.randomUUID(), now().plus(properties.refreshTokenExpiration()));
     }
 

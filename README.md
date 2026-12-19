@@ -8,7 +8,7 @@ This personal portfolio project explores full-stack development through a React 
 
 ## Project status
 
-**In development.** The backend includes Flyway migrations and a [registration and authentication API](backend/src/main/java/backend/auth/controller/AuthController.java). The React website includes live authentication, marketplace search, selling, category administration, favourites, viewing history, private chat and price negotiation backed by MySQL. The mobile application is scaffolded.
+**In development.** The backend includes Flyway migrations and a [registration and authentication API](backend/src/main/java/backend/auth/controller/AuthController.java). The React website includes live authentication, marketplace search, selling, an administrator dashboard, favourites, viewing history, private chat and price negotiation backed by MySQL. The mobile application is scaffolded.
 
 | Phase | Status |
 |---|---|
@@ -27,7 +27,7 @@ This personal portfolio project explores full-stack development through a React 
 | Reviews and ratings | Buyers and sellers can rate completed orders and view public feedback |
 | In-app notifications | Private live alerts, unread counts, read controls and links to the related activity |
 | Reports and blocking | Listing and user reports, status updates, blocked accounts and administrator decisions |
-| Remaining administration | Planned |
+| Web administration | Live statistics, account and listing moderation, transactions, category and report management, audit history |
 
 ## Marketplace roadmap
 
@@ -139,7 +139,7 @@ Sign in and select **Sell**. Enter the item details, price and location, then se
 
 Upload up to six JPEG or PNG photos per listing, up to 5 MB and 25 megapixels each. The first photo is the cover. The server writes re-encoded JPEGs to ./uploads relative to its working directory. Set LOOPIFY_MEDIA_DIR to an absolute persistent directory outside the public web root for deployments. Back up the files together with MySQL. The default /api/media endpoint checks visibility and ownership. Removed listings retain their files. Home shows collections when at least two categories have photos.
 
-**Manage categories** appears in the sidebar for accounts with the ADMIN role. Administrators can create top-level categories and subcategories, rename them and toggle their visibility. Disabling a parent also hides its descendants and their listings. No administrator account is created automatically.
+**Administration → Categories** is available to accounts with the ADMIN role. Administrators can create top-level categories and subcategories, rename them and toggle their visibility. Disabling a parent also hides its descendants and their listings. No administrator account is created automatically.
 
 Signed-in favourites and recent views are stored per account in MySQL. Guests can browse and keep their last 50 views in the current tab. Signing in keeps guest history separate.
 
@@ -206,9 +206,21 @@ The server saves each alert with the underlying change. After commit it sends a 
 
 Signed-in users can select **Report listing** in listing details or **Report user** on a seller profile or in a conversation. Choose a reason and describe what happened. **My account → Reports and blocks** shows your submissions, their status and the people you blocked. Select **Unblock** there or in the conversation. Blocking stops new messages, offers and checkout between the two accounts. Existing orders and reporting stay available.
 
-Administrators can open **Categories & reports → Review reports**. Select **Start review** to claim a report. Only the assigned moderator can close it. A moderator can dismiss it, resolve it, hide a reported listing or warn a reported user. The reporter gets status notifications. The decision note stays private to moderators. Each transition writes an audit record without the report text or the decision note.
+Administrators can open **Administration → Reports**. Select **Start review** to claim a report. Only the assigned moderator can close it. A moderator can dismiss it, resolve it, hide a reported listing or warn a reported user. The reporter gets status notifications. The decision note stays private to moderators. Each transition writes an audit record without the report text or the decision note.
 
 The [report API](backend/src/main/java/backend/moderation/controller/ReportController.java) accepts POST `/api/reports` with one of `userId` or `listingId`, plus `reason` and `details`. GET `/api/reports` lists the current user's submissions. GET `/api/admin/reports` lists cases the moderator can view. POST `/api/admin/reports/{id}/decision` takes the current version, action and a note for final decisions. Each reporter can have one pending report per target. Administrators cannot review reports they submitted or reports about themselves or their own listings.
+
+### Administrator dashboard
+
+Sign in to the website with an account that has the `ADMIN` role and open **Administration**. The backend checks the role on every administration request. Registration creates ordinary members only.
+
+- **Overview** shows current account, listing, report and refund counts. Switch between 7 and 30 days to see orders grouped by their creation date in Malaysia. The paid amount sums orders currently paid, fulfilling or completed. It excludes cancelled, expired, unpaid and refunded orders, including pending refunds.
+- **Users** lets administrators suspend or reactivate ordinary members. Suspension revokes their sessions. Reactivation requires a fresh login. Administrator accounts are protected from suspension in this tool.
+- **Listings** lets moderators inspect, hide and restore other sellers’ listings. Restoring moderation visibility still respects the seller, category and listing status.
+- **Orders** and **Payments** provide read-only monitoring of sales, payment attempts and refunds. The tables omit addresses, phone numbers and authentication data.
+- **Audit log** lists administrator actions on accounts, listings, categories and reports. The server records each change in the same database transaction. Account and listing actions require a reason and a matching record version.
+
+The [admin API](backend/src/main/java/backend/admin/controller/AdminController.java) exposes GET `/api/admin/overview?days=7` and GET `/api/admin/records/{section}`. The record endpoints support `q`, `status` and zero-based `page` with 20 records per page. POST `/api/admin/users/{id}` or `/api/admin/listings/{id}` with `action`, `reason` and `version` for moderation.
 
 ### Verification
 

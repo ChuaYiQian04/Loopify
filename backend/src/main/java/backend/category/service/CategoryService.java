@@ -1,5 +1,7 @@
 package backend.category.service;
 
+import backend.admin.repository.AuditRepository;
+import lombok.RequiredArgsConstructor;
 import backend.notification.service.NotificationWriter;
 import backend.category.dto.request.CategoryRequest;
 import backend.category.dto.response.CategoryResponse;
@@ -16,21 +18,19 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class CategoryService {
     private final NotificationWriter notifications;
     private final CategoryRepository repository;
 
-    public CategoryService(CategoryRepository repository, NotificationWriter notifications) {
-        this.notifications = notifications;
-        this.repository = repository;
-    }
+    private final AuditRepository audit;
 
     public List<CategoryResponse> list(boolean admin) {
         return repository.list(admin);
     }
 
     @Transactional
-    public void save(Long id, CategoryRequest input) {
+    public void save(long actor, Long id, CategoryRequest input) {
         repository.lockTree();
         var all = list(true);
         String name = input.name().strip();
@@ -46,7 +46,8 @@ public class CategoryService {
             if (base.isEmpty() || all.stream().anyMatch(c -> c.slug().equals(base))) {
                 slug = (slug.isEmpty() ? "category" : slug) + "-" + UUID.randomUUID().toString().substring(0, 8);
             }
-            repository.create(name, slug, input.parentId(), input.active());
+            long created = repository.create(name, slug, input.parentId(), input.active());
+            audit.record(actor,"CREATE","CATEGORY",created,null);
         } else {
             var current = all.stream().filter(c -> c.id() == id).findFirst()
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -56,6 +57,7 @@ public class CategoryService {
             if (repository.update(id, name, input.active(), input.version()) == 0) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             }
+            audit.record(actor,current.active()==input.active() ? "UPDATE" : input.active() ? "ENABLE" : "DISABLE","CATEGORY",id,null);
             boolean parentActive = current.parentId() == null || all.stream()
                     .anyMatch(c -> c.id() == current.parentId() && c.available());
             if (parentActive && current.active() != input.active()) {
