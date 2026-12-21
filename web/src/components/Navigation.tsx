@@ -3,6 +3,7 @@ import { Logo } from './Logo'
 import { Button } from './Button'
 import { Link } from 'react-router-dom'
 import {
+  CircleHelp,
   ChevronRight,
   Package,
   ReceiptText,
@@ -125,6 +126,15 @@ export function MarketplaceNav({
             <span>Administration</span>
           </Button>
         )}
+        <Button
+          variant="plain"
+          title="Help Centre"
+          aria-current={section === 'Help' ? 'page' : undefined}
+          onClick={() => browse({ section: 'Help' })}
+        >
+          <CircleHelp />
+          <span>Help</span>
+        </Button>
         {drawer && !!categories.length && <strong className="nav-label">Categories</strong>}
         {drawer &&
           categories.map(({ name, slug }) => (

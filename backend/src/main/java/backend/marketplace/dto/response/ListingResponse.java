@@ -20,5 +20,7 @@ public record ListingResponse(
         boolean pickup,
         boolean courier,
         BigDecimal courierFee,
-        boolean saved
+        boolean saved,
+        String categorySlug,
+        long views
 ) {}

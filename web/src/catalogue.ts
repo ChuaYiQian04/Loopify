@@ -18,10 +18,22 @@ export type Listing = {
   avatar: string | null
   createdAt: string
   image: string | null
+  categorySlug: string
+  views: number
   saved: boolean
 }
 export type Category = { slug: string; name: string; count: number; cover: string | null }
+export type SellerSummary = {
+  id: number
+  name: string
+  bio: string | null
+  avatar: string | null
+  joined: string
+  active: number
+  sold: number
+}
 type Catalogue = {
+  sellerProfile?: SellerSummary
   items: Listing[]
   total: number
   pages: number
@@ -51,7 +63,12 @@ function guestViews(): number[] {
 }
 
 export function useCatalogue(search: string, userId: number | undefined, restoring: boolean) {
-  const [result, setResult] = useState<{ key: string; userId?: number; data?: Catalogue }>()
+  const [result, setResult] = useState<{
+    key: string
+    userId?: number
+    search: string
+    data?: Catalogue
+  }>()
   const [revision, reload] = useState(0)
   const [warning, warn] = useState('')
   const key = JSON.stringify([search, userId, revision])
@@ -73,9 +90,9 @@ export function useCatalogue(search: string, userId: number | undefined, restori
           const data = await request<Catalogue>('/listings?' + params, 'GET', !!userId, {
             signal: controller.signal,
           })
-          if (!controller.signal.aborted) setResult({ key, userId, data })
+          if (!controller.signal.aborted) setResult({ key, userId, search, data })
         } catch {
-          if (!controller.signal.aborted) setResult({ key, userId })
+          if (!controller.signal.aborted) setResult({ key, userId, search })
         }
       },
       params.has('q') ? 200 : 0,
@@ -115,7 +132,10 @@ export function useCatalogue(search: string, userId: number | undefined, restori
     }
   }
   return {
-    data: current?.data,
+    data:
+      current?.search === search || !new URLSearchParams(search).has('listing')
+        ? current?.data
+        : undefined,
     loading: restoring || current?.key !== key,
     refresh,
     remember,

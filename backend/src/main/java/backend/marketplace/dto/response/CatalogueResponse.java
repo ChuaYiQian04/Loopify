@@ -10,5 +10,6 @@ public record CatalogueResponse(
         long savedCount,
         List<CategoryResponse> categories,
         List<String> cities,
-        List<String> conditions
+        List<String> conditions,
+        SellerSummary sellerProfile
 ) {}

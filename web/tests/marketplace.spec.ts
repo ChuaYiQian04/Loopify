@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 const item = {
   id: 1,
   title: 'Test item',
+  categorySlug: 'books',
+  views: 12,
   city: 'Ipoh',
   condition: 'Good',
   price: 42.5,
@@ -23,6 +25,15 @@ const categories = ['Books', 'Fashion', 'Furniture'].map((name) => ({
 }))
 const catalogue = {
   items: [item],
+  sellerProfile: {
+    id: 41,
+    name: 'Seller',
+    bio: 'Local books',
+    avatar: null,
+    joined: '2024-02-01',
+    active: 1,
+    sold: 2,
+  },
   total: 1,
   page: 1,
   pages: 1,
@@ -332,7 +343,7 @@ test('mobile account editor and address book preserve private contact fields', a
 test('Home keeps category links and live listings accessible across viewport sizes', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/index.html')
   const intro = page.locator('.market-intro')
   await expect(intro).toBeVisible()
   await intro.locator('img').evaluate((image: HTMLImageElement) => image.decode())
@@ -349,4 +360,64 @@ test('Home keeps category links and live listings accessible across viewport siz
   await page.goBack()
   await intro.getByRole('button', { name: 'Explore listings' }).click()
   await expect(page.getByRole('heading', { name: 'Explore' })).toBeVisible()
+})
+
+test('search can be completed by keyboard and recent searches can be cleared', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByLabel('Search listings')
+  await input.fill('Test')
+  await expect(page.getByRole('option', { name: 'Test item' })).toBeVisible()
+  await input.press('ArrowDown')
+  await input.press('Enter')
+  await expect(input).toHaveValue('Test item')
+  await page.getByLabel('Clear search').click()
+  await expect(page.getByText('Recent searches', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Clear history' }).click()
+  await expect(input).toHaveAttribute('aria-expanded', 'false')
+})
+test('shared listing opens directly and leads to its category or seller', async ({ page }) => {
+  await page.route('**/api/reviews/*', (route) => route.fulfill({ json: { count: 0 } }))
+  await page.goto('/?listing=1')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('12 views')
+  await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  await dialog.getByText('Copy link').click()
+  await expect(dialog).toContainText('Link copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url())
+  await dialog.getByText('Browse similar items').click()
+  await expect(page).toHaveURL(/category=books/)
+  await page.goBack()
+  await dialog.getByText('View seller profile').click()
+  await expect(page.getByText(/Member since/)).toContainText('2 sold')
+  await page.goto('/?listing=abc')
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+})
+test('help topics, search and footer work on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Help Centre' }).click()
+  await page.getByLabel('Search help').fill('highest courier fee')
+  await expect(page.getByText(/For multiple items/)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.getByRole('contentinfo').getByText('Buying guide').click()
+  await page.getByText('Does an accepted offer reserve the item?').click()
+  await expect(page.getByText(/No. You have 24 hours/)).toBeVisible()
+  await page.getByLabel('Search listings').fill('Book')
+  await expect(page.getByRole('heading', { name: 'Search results' })).toBeVisible()
+})
+
+test('related items exclude the current listing and a stale link cannot show it', async ({ page }) => {
+  await page.route('**/api/listings?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    const items = params.has('category')
+      ? [item, { ...item, id: 2, title: 'Other book' }]
+      : params.get('listing') === '2'
+        ? []
+        : [item]
+    return route.fulfill({ json: { ...catalogue, items, total: items.length } })
+  })
+  await page.goto('/?listing=1')
+  await page.getByRole('link', { name: /Other book/ }).click()
+  await expect(page.getByRole('heading', { name: 'Listing unavailable' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

@@ -14,16 +14,23 @@ function MarketIntro({ browse }: { browse: Browse }) {
   return (
     <section className="market-intro hero hero--photo" data-enter="" aria-labelledby="market-heading">
       <img className="hero__bg" src="/secondhand.webp" alt="" fetchPriority="high" />
-      <div className="wrap">
-        <h1 id="market-heading">
-          Good things
-          <br />
-          go around.
-        </h1>
-        <p>Shop and sell preloved items across Malaysia.</p>
-        <Button variant="primary" onClick={() => browse({ section: 'Explore' })}>
-          Explore listings <ArrowRight />
-        </Button>
+      <div className="intro-inner">
+        <div className="intro-copy">
+          <h1 id="market-heading">
+            Preloved finds
+            <br />
+            <em>in Malaysia.</em>
+          </h1>
+          <p>Buy from people nearby or list something you’re ready to pass on.</p>
+          <div className="intro-links">
+            <Button variant="primary" onClick={() => browse({ section: 'Explore' })}>
+              Explore listings <ArrowRight />
+            </Button>
+            <Button variant="plain" onClick={() => browse({ section: 'Help', topic: 'buy' })}>
+              How it works
+            </Button>
+          </div>
+        </div>
       </div>
     </section>
   )
@@ -33,7 +40,16 @@ type Root = Pick<Category, 'name' | 'slug'>
 function Categories({ roots, browse }: { roots: Root[]; browse: Browse }) {
   return (
     <section aria-label="Shop by category" className="category-shelf wrap">
-      <h2>Shop by category</h2>
+      <div className="section-heading">
+        <h2>Shop by category</h2>
+        <Button
+          className="view-all"
+          variant="plain"
+          onClick={() => browse({ section: 'Explore', sort: 'popular' })}
+        >
+          Most viewed <ArrowUpRight />
+        </Button>
+      </div>
       <div className="categories">
         {roots.map(({ slug, name }) => (
           <Button key={slug} variant="plain" onClick={() => browse({ category: slug })}>
@@ -48,11 +64,10 @@ function Categories({ roots, browse }: { roots: Root[]; browse: Browse }) {
   )
 }
 
-function SellPrompt({ browse, status }: { browse: Browse; status: React.ReactNode }) {
+function SellPrompt({ browse }: { browse: Browse }) {
   return (
-    <section className="sell-prompt">
+    <section className="sell-prompt" data-moment="word-highlight">
       <div className="wrap">
-        {status}
         <div className="sell-content">
           <div>
             <WordHighlight text="That camera you hardly use could take someone else’s first roll of film." />
@@ -88,7 +103,9 @@ export function Home({
     <>
       <MarketIntro browse={browse} />
       {!!roots.length && <Categories roots={roots} browse={browse} />}
-      {!status && (
+      {status ? (
+        <div className="wrap home-status">{status}</div>
+      ) : (
         <section className="shelves" aria-label="Marketplace listings">
           <div className="wrap">
             {items.length ? (
@@ -117,7 +134,7 @@ export function Home({
           </div>
         </section>
       )}
-      <SellPrompt browse={browse} status={status} />
+      <SellPrompt browse={browse} />
     </>
   )
 }

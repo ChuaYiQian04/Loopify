@@ -27,6 +27,7 @@ This personal portfolio project explores full-stack development through a React 
 | Reviews and ratings | Buyers and sellers can rate completed orders and view public feedback |
 | In-app notifications | Private live alerts, unread counts, read controls and links to the related activity |
 | Reports and blocking | Listing and user reports, status updates, blocked accounts and administrator decisions |
+| Discovery and help | Shareable listings and seller profiles, category suggestions on item pages, most-viewed sorting, recent searches and a searchable Help Centre |
 | Web administration | Live statistics, account and listing moderation, transactions, category and report management, audit history |
 
 ## Marketplace roadmap
@@ -38,7 +39,12 @@ This personal portfolio project explores full-stack development through a React 
 - **Fulfilment:** courier delivery, self-pickup, order tracking and transaction history.
 - **Community and moderation:** buyer–seller messaging, notifications, transaction-based reviews, reports, blocking and a web-only administrator dashboard.
 
-These describe the intended product scope, rather than features currently available in the starter applications.
+### Website notes
+
+- Open **Help** for buying, selling, pickup, courier delivery and simulated refund guides.
+- Listing and seller links use `/?listing=<id>` and `/?seller=<id>`. Only public listings are available. Profiles show counts for active and sold items without publishing private order details.
+- Most viewed counts recorded views from signed-in shoppers, excluding the seller. Repeat views within a minute do not increment the count.
+- Search suggestions use current results and up to five submitted searches per account or guest in the current browser tab. Focus an empty search field and choose **Clear history** to remove them.
 
 ## Technology stack
 

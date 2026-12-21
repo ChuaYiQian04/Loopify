@@ -24,7 +24,8 @@ public class MarketplaceService {
         long saved = viewer == null ? 0 : repository.countFavourites(viewer);
         var page = repository.findListings(viewer, search, PAGE_SIZE);
         return new CatalogueResponse(page.items(), page.total(), page.page(), page.pages(),
-                saved, categories, filters.cities(), filters.conditions());
+                saved, categories, filters.cities(), filters.conditions(),
+                search.seller() == null ? null : repository.seller(search.seller()));
     }
 
     @Transactional

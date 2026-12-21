@@ -60,6 +60,12 @@ class MarketplaceApiTests extends ApiTestSupport {
         assertEquals(204, client.send(save.build(), handler).statusCode());
         assertEquals(204, client.send(save.build(), handler).statusCode());
         assertEquals(204, request(path + "/views", Map.of(), token).statusCode());
+        var profile = json.readTree(request("listings?seller="+seller+"&q=missing",null,null).body());
+        assertEquals(1, profile.get("sellerProfile").get("active").asInt());
+        assertFalse(profile.toString().contains("0123456789"));
+        var shared = json.readTree(request("listings?sort=popular&listing="+id,null,null).body());
+        assertEquals(1, shared.get("items").get(0).get("views").asInt());
+        assertEquals(0, json.readTree(request("listings?listing=0",null,null).body()).get("total").asInt());
         for (String section : List.of("Favourites", "Recently%20viewed")) {
             String url = "listings?section=" + section;
             assertEquals(1, json.readTree(request(url, null, token).body()).get("total").asInt());
@@ -71,6 +77,7 @@ class MarketplaceApiTests extends ApiTestSupport {
         assertEquals(404, client.send(save.build(), handler).statusCode());
         var hidden = json.readTree(request("listings", null, null).body());
         assertEquals(0, hidden.get("total").asInt());
+        assertEquals(0, json.readTree(request("listings?listing="+id,null,null).body()).get("total").asInt());
         assertTrue(hidden.get("cities").isEmpty());
         assertTrue(hidden.get("categories").isEmpty());
     }

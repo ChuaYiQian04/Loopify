@@ -17,7 +17,7 @@ class ChatBrowserTests extends ApiTestSupport {
     static void cleanup() { DATABASE.close(); }
 
     @Test
-    void buyerAndSeller() throws Exception {
+    void buyerAndSeller(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
         register("seller@example.org");
         register("buyer@example.org");
         register("moderator@example.org");
@@ -44,11 +44,15 @@ class ChatBrowserTests extends ApiTestSupport {
                 INSERT INTO addresses(user_id,label,recipient_name,phone,line1,city,state_region,postal_code)
                 SELECT id,'Home','Alex','0123456789','12 Lane','Ipoh','Perak','30000' FROM users WHERE email='buyer@example.org'
                 """);
+        // Drain output while the browser runs so a large failure trace cannot fill the pipe.
+        var log = temp.resolve("browser.log");
         var process = new ProcessBuilder("node","tests/chat-live.mjs",Integer.toString(port))
-                .directory(new File("../web")).redirectErrorStream(true).start();
+                .directory(new File("../web")).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
-            assertTrue(process.waitFor(90,TimeUnit.SECONDS));
-            assertEquals(0,process.exitValue(),new String(process.getInputStream().readAllBytes()));
+            boolean finished = process.waitFor(90, TimeUnit.SECONDS);
+            String output = java.nio.file.Files.readString(log);
+            assertTrue(finished, output);
+            assertEquals(0, process.exitValue(), output);
         } finally {
             if (process.isAlive()) process.destroyForcibly();
         }

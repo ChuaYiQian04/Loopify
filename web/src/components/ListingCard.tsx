@@ -1,3 +1,5 @@
+import { RelatedListings } from './RelatedListings'
+import { ShareLink } from './ShareLink'
 import { ReportButton } from './ReportButton'
 import { UserReviews } from './Reviews'
 import { useState } from 'react'
@@ -76,11 +78,13 @@ export function Details({
   toggle,
   open,
   visit,
+  similar,
   owner,
   signedIn,
   chat,
   cart,
 }: Props & {
+  similar: () => void
   visit: () => void
   owner: boolean
   signedIn: boolean
@@ -125,8 +129,9 @@ export function Details({
             ))}
           </div>
         )}
+        <ShareLink title={item.title} path={'/?listing=' + item.id} />
       </div>
-      <div>
+      <div className="detail-copy">
         <Info item={item} />
         <UserReviews key={item.sellerId} userId={item.sellerId} />
         <p className="place">
@@ -146,6 +151,15 @@ export function Details({
           </p>
         )}
         <p>{item.details}</p>
+        <p className="availability">
+          Available{' '}
+          {item.views > 0 && (
+            <span>
+              {' '}
+              · {item.views} {item.views === 1 ? 'view' : 'views'} by signed-in shoppers
+            </span>
+          )}
+        </p>
         <Button variant="plain" className="visit-seller" onClick={visit}>
           View seller profile
         </Button>
@@ -173,6 +187,7 @@ export function Details({
           {item.saved ? 'Remove favourite' : 'Add to favourites'}
         </Button>
       </div>
+      {item.categorySlug && <RelatedListings item={item} similar={similar} />}
     </Modal>
   )
 }

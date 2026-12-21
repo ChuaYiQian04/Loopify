@@ -2,7 +2,7 @@ import { OptionPicker } from './OptionPicker'
 import { ArrowDownUp, LayoutGrid, List, SlidersHorizontal } from 'lucide-react'
 import { Button } from './Button'
 
-const orders = ['Recently listed', 'Price: low to high', 'Price: high to low']
+const orders = ['Recently listed', 'Price: low to high', 'Price: high to low', 'Most viewed']
 type Props = {
   title: string
   filters: number
@@ -36,7 +36,7 @@ export function ListingToolbar({
         icon={ArrowDownUp}
         value={sort}
         onChange={onSort}
-        values={['', '1', '2']}
+        values={['', '1', '2', 'popular']}
         choices={recent ? ['Last viewed', ...orders.slice(1)] : orders}
       />
       <div className="switch">

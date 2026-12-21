@@ -2,9 +2,9 @@ import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 import { OptionPicker } from './OptionPicker'
 import { Button } from './Button'
-import { useRef, useEffect } from 'react'
+import { SearchBox } from './SearchBox'
 import { Link } from 'react-router-dom'
-import { ShoppingCart, Plus, Search, Menu, MapPin, X } from 'lucide-react'
+import { ShoppingCart, Plus, Menu, MapPin } from 'lucide-react'
 import type { Profile } from '../session'
 type Props = {
   notifications: React.ReactNode
@@ -12,6 +12,7 @@ type Props = {
   menuOpen: boolean
   cart: () => void
   sell: () => void
+  suggestions: string[]
   cities: string[]
   query: string
   city: string
@@ -28,6 +29,7 @@ export function Header({
   menuOpen,
   sell,
   cart,
+  suggestions,
   cities,
   query,
   city,
@@ -38,21 +40,6 @@ export function Header({
   onSearch,
   onCity,
 }: Props) {
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    const shortcut = (e: KeyboardEvent) => {
-      if (
-        e.key === '/' &&
-        !document.querySelector('dialog[open]') &&
-        !document.activeElement?.matches('input,textarea,select,[contenteditable]')
-      ) {
-        e.preventDefault()
-        input.current?.focus()
-      }
-    }
-    window.addEventListener('keydown', shortcut)
-    return () => window.removeEventListener('keydown', shortcut)
-  }, [])
   return (
     <header className="nav">
       <div className="header-inner wrap">
@@ -68,26 +55,13 @@ export function Header({
         <Link className="brand" to="/" aria-label="Loopify home">
           <Logo />
         </Link>
-        <div className="search">
-          <label htmlFor="listing-search">
-            <Search /> Search
-          </label>
-          <input
-            id="listing-search"
-            ref={input}
-            aria-label="Search listings"
-            placeholder="What are you looking for?"
-            value={query}
-            onChange={(e) => onSearch(e.target.value)}
-          />
-          {query ? (
-            <Button variant="icon" aria-label="Clear search" onClick={() => onSearch('')}>
-              <X />
-            </Button>
-          ) : (
-            <kbd>/</kbd>
-          )}
-        </div>
+        <SearchBox
+          key={user?.id ?? 'guest'}
+          account={user?.id}
+          suggestions={suggestions}
+          query={query}
+          onSearch={onSearch}
+        />
         <OptionPicker
           label="Location"
           variant="location"

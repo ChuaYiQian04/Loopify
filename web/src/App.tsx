@@ -1,3 +1,5 @@
+import { Help, Footer } from './pages/Help'
+import { ShareLink } from './components/ShareLink'
 import { ReportButton } from './components/ReportButton'
 import { UserReviews } from './components/Reviews'
 import { addToCart } from './services/purchase'
@@ -7,8 +9,8 @@ import { Messages } from './pages/Messages'
 import { useInbox } from './services/chat'
 import { Avatar } from './components/Avatar'
 import { Button } from './components/Button'
-import { useEffect, useState } from 'react'
-import { BrowserRouter, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
+import { BrowserRouter, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { EmptyListings } from './components/EmptyListings'
 import { Pagination } from './components/Pagination'
@@ -26,6 +28,7 @@ import { Home } from './pages/Home'
 import { Modal } from './components/Modal'
 import * as session from './session'
 import './App.css'
+import './Storefront.css'
 import './pages/Management.css'
 import { MyListings } from './pages/MyListings'
 import { ListingEditor } from './pages/ListingEditor'
@@ -45,7 +48,11 @@ function Marketplace() {
   const [offline, setOffline] = useState(false)
   const [menu, setMenu] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
-  const [detail, show] = useState<Listing>()
+  const [selection, setSelection] = useState<{ item: Listing; route: string }>()
+  const selectedItem = selection?.route === routeKey ? selection.item : undefined
+  function show(item?: Listing) {
+    setSelection(item ? { item, route: routeKey } : undefined)
+  }
   const [list, setList] = useState(false)
   const { data, loading, refresh, favourite, remember, warning } = useCatalogue(
     search,
@@ -63,8 +70,13 @@ function Marketplace() {
     pages = 0,
   } = data ?? {}
   const get = (key: string) => params.get(key) || ''
-  const home = params.size === 0
+  const showAccount = ['/login', '/register', '/account'].includes(pathname)
+  const missing =
+    (!['/', '/index.html'].includes(pathname) && !showAccount) ||
+    (params.has('listing') && !/^[1-9]\d*$/.test(get('listing')))
+  const home = !missing && params.size === 0
   const section = home ? 'Home' : get('section') || 'Explore'
+  const help = section === 'Help'
   const category = get('category')
   const management = [
     'Sell',
@@ -82,8 +94,29 @@ function Marketplace() {
   const children = selected ? tree?.filter((c) => c.parentId === (selected.parentId ?? selected.id)) : []
   const categoryName = selected?.name || categories.find((c) => c.slug === category)?.name || category
   const seller = get('seller')
+  const profile = seller && !loading ? data?.sellerProfile : undefined
+  const linked = get('listing')
+  const detail =
+    showAccount || missing
+      ? undefined
+      : linked
+        ? items.find((item) => String(item.id) === linked)
+        : selectedItem
+  const directId = linked ? detail?.id : undefined
+  const recordVisit = useEffectEvent((id: number) => {
+    void remember(id)
+  })
+  useEffect(() => {
+    if (directId) recordVisit(directId)
+  }, [directId])
   const query = get('q')
-  const title = query.trim() ? 'Search results' : categoryName || (seller ? 'Seller listings' : section)
+  const title = missing
+    ? 'Page not found'
+    : help
+      ? 'Help Centre'
+      : query.trim()
+        ? 'Search results'
+        : categoryName || (seller ? 'Seller listings' : section)
   const city = get('city')
   const condition = get('condition')
   const min = get('min'),
@@ -92,8 +125,20 @@ function Marketplace() {
   const closeAccount = () => navigate('/' + search, { replace: true })
 
   useEffect(() => {
-    document.title = title + ' | Loopify'
-  }, [title])
+    document.title = (detail?.title || profile?.name || title) + ' | Loopify'
+    const description = detail
+      ? detail.title + ' in ' + detail.city + ' · RM ' + detail.price
+      : help
+        ? 'Help with buying, selling, shipping and refunds on Loopify.'
+        : home
+          ? 'Buy and sell preloved items across Malaysia on Loopify.'
+          : (profile?.name || title) + ' on Loopify, a secondhand marketplace in Malaysia.'
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+  }, [title, detail, profile?.name, help, home])
+  // Reset before individual views focus a linked order or conversation.
+  useLayoutEffect(() => {
+    if (pathname === '/') window.scrollTo(0, 0)
+  }, [search, pathname])
   useEffect(() => {
     window.addEventListener('storage', session.listenForSessionChanges)
     return () => {
@@ -141,13 +186,14 @@ function Marketplace() {
   function change(values: Params, reset = false, replace = false) {
     const next = new URLSearchParams(reset ? '' : params)
     next.delete('page')
+    next.delete('listing')
     for (const [key, value] of Object.entries(values)) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    setParams(next, { replace })
+    if (missing || pathname === '/index.html') navigate('/?' + next, { replace })
+    else setParams(next, { replace })
     setMenu(false)
-    window.scrollTo(0, 0)
   }
   async function toggle(item: Listing) {
     if (!user) {
@@ -156,7 +202,11 @@ function Marketplace() {
       return
     }
     if (await favourite(item))
-      show((current) => (current?.id === item.id ? { ...current, saved: !item.saved } : current))
+      setSelection((current) =>
+        current?.item.id === item.id
+          ? { ...current, item: { ...current.item, saved: !item.saved } }
+          : current,
+      )
   }
   function open(item: Listing) {
     show(item)
@@ -245,10 +295,13 @@ function Marketplace() {
       close={() => setMenu(false)}
     />
   )
-  const showAccount = ['/login', '/register', '/account'].includes(pathname)
   const clear = () => browse({ section, seller })
   const status = loading ? (
-    <p role="status">Loading listings...</p>
+    <div role="status" aria-label="Loading listings" className="listing-skeleton">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span key={n} />
+      ))}
+    </div>
   ) : !data ? (
     <div className="empty" role="alert">
       <p>Could not load listings</p>
@@ -257,6 +310,15 @@ function Marketplace() {
   ) : null
   function emptyListings() {
     const explore = () => browse({ section: 'Explore' })
+    if (linked || (seller && !profile))
+      return (
+        <div className="empty">
+          <h2>{linked ? 'Listing unavailable' : 'Seller unavailable'}</h2>
+          <Button onClick={explore}>Explore listings</Button>
+        </div>
+      )
+    if (seller && !query && !filters && !city && !category)
+      return <div className="empty">No active listings right now.</div>
     if (section === 'Favourites') {
       if (!user) return <EmptyListings state="login" browse={() => navigate('/login' + search)} />
       if (!savedCount) return <EmptyListings state="favourites" browse={explore} />
@@ -285,6 +347,7 @@ function Marketplace() {
         menuOpen={menu}
         cart={() => browse({ section: 'Cart' })}
         sell={sell}
+        suggestions={loading ? [] : items.map((item) => item.title)}
         cities={cities}
         query={query}
         city={city}
@@ -292,8 +355,8 @@ function Marketplace() {
         restoring={restoring}
         search={search}
         openMenu={() => setMenu(true)}
-        onSearch={(q) => change({ q }, management, true)}
-        onCity={(city) => change({ city }, management)}
+        onSearch={(q) => change({ q }, management || help || missing, true)}
+        onCity={(city) => change({ city }, management || help || missing)}
       />
       {offline && (
         <p role="alert" className="offline">
@@ -309,7 +372,16 @@ function Marketplace() {
         </p>
       )}
       <main className={home ? 'home' : 'content wrap'} id="content" tabIndex={-1}>
-        {management ? (
+        {missing ? (
+          <div className="empty">
+            <h1>Page not found</h1>
+            <Link to="/" className="button primary">
+              Back to Loopify
+            </Link>
+          </div>
+        ) : help ? (
+          <Help key={routeKey} topic={get('topic')} />
+        ) : management ? (
           managementPage()
         ) : home ? (
           <Home
@@ -323,17 +395,33 @@ function Marketplace() {
           />
         ) : (
           <>
-            {seller && !loading && items[0] && (
+            {(category || seller || query) && (
+              <div className="crumbs">
+                <Link to="/">Home</Link> / <Link to="/?section=Explore">Explore</Link> /{' '}
+                {profile?.name || title}
+              </div>
+            )}
+            {profile && (
               <section className="seller-profile">
-                <Avatar source={items[0].avatar} name={items[0].seller} size={58} />
+                <Avatar source={profile.avatar} name={profile.name} size={72} />
                 <div>
-                  <h2>{items[0].seller}</h2>
-                  {items[0].sellerBio && <p>{items[0].sellerBio}</p>}
-                  <UserReviews key={items[0].sellerId} userId={items[0].sellerId} />
-                  {user && user.id !== items[0].sellerId && (
-                    <ReportButton target="user" id={items[0].sellerId} name={items[0].seller} />
+                  <h2>{profile.name}</h2>
+                  {profile.bio && <p>{profile.bio}</p>}
+                  <p>
+                    Member since{' '}
+                    {new Date(profile.joined).toLocaleDateString('en-MY', {
+                      month: 'short',
+                      year: 'numeric',
+                      timeZone: 'Asia/Kuala_Lumpur',
+                    })}{' '}
+                    · {profile.active} active · {profile.sold} sold
+                  </p>
+                  <UserReviews key={profile.id} userId={profile.id} />
+                  {user && user.id !== profile.id && (
+                    <ReportButton target="user" id={profile.id} name={profile.name} />
                   )}
                 </div>
+                <ShareLink key={profile.id} title={profile.name} path={'/?seller=' + profile.id} />
               </section>
             )}
             <ListingToolbar
@@ -423,9 +511,15 @@ function Marketplace() {
           </>
         )}
       </main>
+      <Footer />
       <MobileTabs {...navigation} />
       {detail && (
         <Details
+          key={detail.id}
+          similar={() => {
+            show(undefined)
+            browse({ category: detail.categorySlug })
+          }}
           cart={async () => {
             if (!user) {
               show(undefined)
@@ -455,7 +549,7 @@ function Marketplace() {
           }}
           item={detail}
           toggle={() => toggle(detail)}
-          open={() => show(undefined)}
+          open={() => (linked ? browse({ section: 'Explore' }) : show(undefined))}
         />
       )}
       {showAccount && !restoring && (

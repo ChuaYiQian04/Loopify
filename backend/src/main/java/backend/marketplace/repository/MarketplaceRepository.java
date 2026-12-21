@@ -2,6 +2,7 @@ package backend.marketplace.repository;
 
 import backend.marketplace.dto.request.ListingSearchRequest;
 import backend.marketplace.dto.response.CategoryResponse;
+import backend.marketplace.dto.response.SellerSummary;
 import backend.marketplace.dto.response.ListingResponse;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -67,6 +68,21 @@ public class MarketplaceRepository {
         return count(VISIBLE + " AND " + SAVED, new MapSqlParameterSource("viewer", viewer));
     }
 
+    // Only sellers with public inventory or visible sales have public profiles.
+    public SellerSummary seller(long id) {
+        return db.query(TREE + """
+                SELECT u.id, u.display_name, u.bio, u.avatar_url, u.created_at,
+                       SUM(l.listing_status='ACTIVE'), SUM(l.listing_status='SOLD')
+                FROM users u JOIN listings l ON l.seller_id=u.id JOIN active c ON c.id=l.category_id
+                WHERE u.id=:id AND u.account_status='ACTIVE' AND u.deleted_at IS NULL
+                  AND l.listing_status IN ('ACTIVE','SOLD') AND l.moderation_status='VISIBLE'
+                  AND l.deleted_at IS NULL
+                GROUP BY u.id
+                """, Map.of("id", id), (rs, row) -> new SellerSummary(id, rs.getString(2),
+                rs.getString(3), rs.getString(4), rs.getObject(5, LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                rs.getLong(6), rs.getLong(7))).stream().findFirst().orElse(null);
+    }
+
     public ListingPage findListings(Long viewer, ListingSearchRequest search, int pageSize) {
         var args = new MapSqlParameterSource("viewer", viewer);
 
@@ -87,6 +103,10 @@ public class MarketplaceRepository {
             } else {
                 from += " AND FALSE";
             }
+        }
+        if (search.listing() != null) {
+            from += " AND l.id = :listing";
+            args.addValue("listing", search.listing());
         }
         if (search.seller() != null) {
             from += " AND l.seller_id = :seller";
@@ -121,6 +141,7 @@ public class MarketplaceRepository {
         }
         if ("1".equals(search.sort())) order = "l.price ASC";
         if ("2".equals(search.sort())) order = "l.price DESC";
+        if ("popular".equals(search.sort())) order = "views_total DESC, l.created_at DESC";
         long total = count(from, args);
         long pages = (total + pageSize - 1) / pageSize;
         long page = Math.max(1, Math.min(pages, search.page() == null ? 1 : search.page()));
@@ -128,7 +149,9 @@ public class MarketplaceRepository {
         var items = db.query(TREE + """
                 SELECT l.id, l.title, l.description, l.price, l.city, l.item_condition,
                        u.id AS seller_id, u.display_name, u.bio, u.avatar_url, l.created_at, l.state_region,
-                       l.allows_pickup, l.allows_courier, l.courier_fee,
+                       l.allows_pickup, l.allows_courier, l.courier_fee, c.slug,
+                       (SELECT COALESCE(SUM(lv.view_count), 0) FROM listing_views lv
+                        WHERE lv.listing_id=l.id AND lv.user_id<>l.seller_id) AS views_total,
                 """ + COVER + " AS image, " + SAVED + " AS saved " + from
                 + " ORDER BY " + order + ", l.id DESC LIMIT :size OFFSET :offset", args,
                 (rs, row) -> new ListingResponse(rs.getLong("id"), rs.getString("title"),
@@ -137,7 +160,8 @@ public class MarketplaceRepository {
                         rs.getString("display_name"), rs.getString("bio"), rs.getString("avatar_url"),
                         rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         rs.getString("image"), rs.getString("state_region"), rs.getBoolean("allows_pickup"),
-                        rs.getBoolean("allows_courier"), rs.getBigDecimal("courier_fee"), rs.getBoolean("saved")));
+                        rs.getBoolean("allows_courier"), rs.getBigDecimal("courier_fee"), rs.getBoolean("saved"),
+                        rs.getString("slug"), rs.getLong("views_total")));
         return new ListingPage(items, total, page, pages);
     }
 
