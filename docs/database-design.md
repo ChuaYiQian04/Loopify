@@ -8,7 +8,7 @@ Loopify is a C2C preloved marketplace using one shared Spring Boot API for React
 
 The editable [ERD](diagrams/erd.drawio) contains a complete master and eight module pages. The data dictionary and relationships below are generated from the same design model as the ERD. See the [database implementation guide](../database/README.md) for migrations, commands, configuration and verified behavior.
 
-The local schema now contains 26 application tables plus Flyway history, with 45 foreign keys and 80 enforced CHECK constraints. V1 creates the schema and V2 seeds USER/ADMIN roles, without user accounts. Credentials are external, Flyway owns schema changes, and Hibernate uses validation. Seven real-MySQL integration tests cover the executable schema contract and important database guards. The authentication service maps users, roles, user roles and refresh tokens with JPA.
+The local schema now contains 27 application tables plus Flyway history, with 46 foreign keys and 80 enforced CHECK constraints. V1 creates the schema and V2 seeds USER/ADMIN roles, without user accounts. Credentials are external, Flyway owns schema changes, and Hibernate uses validation. Seven real-MySQL integration tests cover the executable schema contract and important database guards. The authentication service maps users, roles, user roles and refresh tokens with JPA.
 
 The supplied handover ended at section 18, item 9 (Relationships). This document covers all available requirements, including constraints, workflows, concurrency and implementation guidance. It does not assume requirements from missing text.
 
@@ -150,7 +150,7 @@ roles/user_roles, listings/images, carts/items, orders/items and conversations/m
 
 ### Reading and maintaining the ERD
 
-Open the [editable ERD](diagrams/erd.drawio) in Draw.io or the VS Code Draw.io Integration extension. The master page shows all 26 tables, 246 columns and 45 foreign keys. Use the eight module pages to follow individual workflows. Crow's Foot connectors show how many records can participate in each relationship.
+Open the [editable ERD](diagrams/erd.drawio) in Draw.io or the VS Code Draw.io Integration extension. The pre-V4 master page shows 26 tables, 246 columns and 45 foreign keys. Use the eight module pages to follow individual workflows. Crow's Foot connectors show how many records can participate in each relationship.
 
 When changing the schema, follow the [migration guide](../database/README.md#changing-the-schema). Update the master diagram and affected module pages alongside the data dictionary. Check column types, nullability, keys and relationship cardinality against the SQL, then review connector routing in the editor.
 
@@ -226,12 +226,24 @@ One account can buy and sell; accounts are deactivated rather than removed.
 | created_at | DATETIME(6) | No | — | CURRENT_TIMESTAMP(6) | Creation instant in UTC. |
 | updated_at | DATETIME(6) | No | — | CURRENT_TIMESTAMP(6) | Last mutation instant in UTC; explicitly maintained by the application. |
 | version | BIGINT | No | — | 0 | Optimistic lock counter, mapped with JPA @Version. |
+| google_subject | VARCHAR(255) | Yes | UK | NULL | Case-sensitive Google identifier. Google-only accounts have a random unusable password and cannot reset it locally. |
 
 Unique constraints: `(email)`.
 
 Secondary indexes: `(account_status, created_at)`. Every FK needs a leftmost supporting index; add a nonredundant single-column index during migration if no listed index starts with it.
 
 - Account status gates every privileged operation, including WebSocket authorization.
+
+### password_resets
+
+V4 limits each account to a single outstanding reset. A successful change consumes the token and revokes refresh sessions in one transaction.
+
+| Column | MySQL type | Nullable | Keys | Default | Meaning |
+|---|---|---|---|---|---|
+| user_id | BIGINT | No | PK, FK | none | References users.id with cascading deletion. |
+| token_hash | BINARY(32) | No | UK | none | SHA-256 digest of the emailed random token. |
+| requested_at | DATETIME(6) | No | — | none | UTC request time for the one-minute cooldown. |
+| expires_at | DATETIME(6) | No | — | none | UTC deadline 15 minutes after issuance. |
 
 ### user_roles
 
