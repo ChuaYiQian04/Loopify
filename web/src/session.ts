@@ -84,9 +84,25 @@ export async function request<T>(
 export async function register(email: string, password: string, displayName: string) {
   await api.post('/auth/register', { email, password, displayName })
 }
-export async function login(email: string, password: string) {
+export function login(email: string, password: string) {
+  return signIn('/auth/web/login', { email, password })
+}
+export function googleLogin(credential: string) {
+  return signIn('/auth/web/google', { credential })
+}
+export async function googleClientId(signal: AbortSignal) {
+  const { data } = await api.get<{ googleClientId: string }>('/auth/web/providers', { signal })
+  return data.googleClientId
+}
+export async function forgotPassword(email: string) {
+  await api.post('/auth/forgot-password', { email })
+}
+export async function resetPassword(token: string, password: string) {
+  await api.post('/auth/reset-password', { token, password })
+}
+async function signIn(path: string, body: Record<string, string>) {
   await exclusive(async () => {
-    const { data } = await api.post<Access>('/auth/web/login', { email, password })
+    const { data } = await api.post<Access>(path, body)
     accept(data)
     localStorage.setItem(sessionKey, crypto.randomUUID())
   })

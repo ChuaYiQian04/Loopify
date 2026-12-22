@@ -61,6 +61,24 @@ public class AuthService {
         if (!passwordEncoder.matches(input.password(), hash) || user == null || !user.active()) {
             throw new UnauthorizedException();
         }
+        // A reset may have completed while BCrypt was comparing the old password.
+        if (user.getGoogleSubject() != null || !userRepository.lockPassword(user.getId()).filter(hash::equals).isPresent()) {
+            throw new UnauthorizedException();
+        }
+        return tokenService.startSession(user.getId());
+    }
+
+    @Transactional
+    public TokenResponse google(GoogleIdentity.Identity identity) {
+        User user = userRepository.findByGoogleSubject(identity.subject()).orElseGet(() -> {
+            String email = normalize(identity.email());
+            if (userRepository.findByEmail(email).isPresent()) throw new DuplicateEmailException();
+            // Google-only accounts have no usable local credential.
+            User created = userRepository.saveAndFlush(User.google(email, passwordEncoder.encode(tokenService.newSecret()),
+                    identity.name(), identity.subject()));
+            userRoleRepository.save(new UserRole(created, roleRepository.findByCode("USER").orElseThrow()));
+            return created;
+        });
         return tokenService.startSession(user.getId());
     }
 
@@ -73,13 +91,13 @@ public class AuthService {
         tokenService.logout(value);
     }
 
-    private static String normalize(String email) {
+    static String normalize(String email) {
         String normalized = email.toLowerCase(Locale.ROOT);
         if (normalized.length() > 254) throw new InvalidFieldException("email", "Email is too long.");
         return normalized;
     }
 
-    private static void checkPasswordLength(String password) {
+    static void checkPasswordLength(String password) {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new InvalidFieldException("password", "Use at most 72 UTF-8 bytes.");
         }

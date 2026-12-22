@@ -1,3 +1,5 @@
+import { PasswordRecovery } from '../components/PasswordRecovery'
+import { GoogleButton } from '../components/GoogleButton'
 import { MyAccount } from './MyAccount'
 import { Button } from '../components/Button'
 import { useState, type FormEvent } from 'react'
@@ -68,6 +70,17 @@ export function Account({ user, onChange, close }: Props) {
     }
   }
 
+  if (pathname === '/reset-password' || pathname === '/forgot-password')
+    return (
+      <PasswordRecovery
+        close={close}
+        reset={pathname === '/reset-password'}
+        onReset={() => {
+          session.forget()
+          onChange(null)
+        }}
+      />
+    )
   if (user) return <MyAccount key={user.id} user={user} onChange={onChange} close={close} />
   const title = creating ? 'Create account' : 'Log in'
   return (
@@ -82,6 +95,36 @@ export function Account({ user, onChange, close }: Props) {
     >
       <p className="account-intro">{creating ? 'Join Loopify' : 'Welcome back'}</p>
       <AccountSwitch creating={creating} busy={busy} email={emailDraft} />
+      {state?.reset && (
+        <p role="status">
+          <CircleCheck />
+          Password updated. Log in with your new password.
+        </p>
+      )}
+      <GoogleButton
+        creating={creating}
+        busy={busy}
+        onCredential={async (credential) => {
+          setBusy(true)
+          setErrors({})
+          try {
+            onChange(await session.googleLogin(credential))
+            close()
+          } catch (e) {
+            const status = axios.isAxiosError(e) ? e.response?.status : undefined
+            setErrors({
+              form:
+                status === 409
+                  ? 'This email already has an account. Log in with your password.'
+                  : status === 401
+                    ? 'Google sign-in requires an active account and a verified Gmail or Google Workspace address.'
+                    : 'Google sign-in is unavailable. Please try again.',
+            })
+          } finally {
+            setBusy(false)
+          }
+        }}
+      />
       {state?.registered && !creating && (
         <p role="status">
           <CircleCheck />
@@ -134,6 +177,18 @@ export function Account({ user, onChange, close }: Props) {
             error={errors.confirm}
             autoComplete="new-password"
           />
+        )}
+        {!creating && (
+          <Button
+            className="forgot-link"
+            variant="plain"
+            disabled={busy}
+            onClick={() =>
+              navigate('/forgot-password' + search, { state: { email: emailDraft }, replace: true })
+            }
+          >
+            Forgot password?
+          </Button>
         )}
         {errors.form && <p role="alert">{errors.form}</p>}
         <Button type="submit" variant="primary" disabled={busy}>

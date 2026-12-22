@@ -70,7 +70,13 @@ function Marketplace() {
     pages = 0,
   } = data ?? {}
   const get = (key: string) => params.get(key) || ''
-  const showAccount = ['/login', '/register', '/account'].includes(pathname)
+  const showAccount = [
+    '/login',
+    '/register',
+    '/account',
+    '/forgot-password',
+    '/reset-password',
+  ].includes(pathname)
   const missing =
     (!['/', '/index.html'].includes(pathname) && !showAccount) ||
     (params.has('listing') && !/^[1-9]\d*$/.test(get('listing')))

@@ -10,6 +10,11 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByGoogleSubject(String subject);
+
+    @Query(value="SELECT password_hash FROM users WHERE id=?1 AND account_status='ACTIVE' AND deleted_at IS NULL FOR UPDATE", nativeQuery=true)
+    Optional<String> lockPassword(Long id);
+
     boolean existsByAvatarUrlAndAccountStatusAndDeletedAtIsNull(String avatarUrl, backend.user.enums.AccountStatus status);
 
     @Query(value="SELECT id FROM users WHERE id=?1 AND account_status='ACTIVE' AND deleted_at IS NULL FOR UPDATE", nativeQuery=true)

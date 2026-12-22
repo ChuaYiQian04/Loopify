@@ -1,6 +1,21 @@
-# Copy to application-local.properties in this directory; that file is ignored.
-# Start Gradle from backend/. Environment variables override these local values.
+# Copy this file to application-local.properties in the same directory.
+# Only the two database fields are required. Restart the backend after edits.
+
+# MySQL
 DB_USERNAME=your_local_mysql_user
 DB_PASSWORD=your_local_mysql_password
-# Optional override; this is a local-development connection, not production TLS configuration.
+
+# Google sign-up and login (optional web client ID)
+GOOGLE_CLIENT_ID=
+
+# Password reset emails (optional Gmail address and App Password)
+SMTP_USERNAME=
+SMTP_PASSWORD=
+
+# Optional machine settings. Uncomment only the values you need to override.
 # DB_URL=jdbc:mysql://localhost:3306/loopify?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+# SMTP_HOST=smtp.gmail.com
+# SMTP_PORT=587
+# LOOPIFY_MAIL_FROM=verified-alias@example.org
+# LOOPIFY_WEB_ORIGIN=http://localhost:5173
+# LOOPIFY_MEDIA_DIR=./uploads

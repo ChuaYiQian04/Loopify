@@ -1,6 +1,8 @@
 package backend.auth.controller;
 
 import backend.auth.dto.request.LoginRequest;
+import backend.auth.dto.request.GoogleRequest;
+import backend.auth.service.GoogleIdentity;
 import backend.auth.dto.response.TokenResponse;
 import backend.auth.service.AuthService;
 import backend.common.exception.UnauthorizedException;
@@ -23,6 +25,17 @@ public class WebSessionController {
     private static final String COOKIE = "loopify_refresh";
     private final AuthService authService;
     private final AuthProperties properties;
+    private final GoogleIdentity google;
+
+    @GetMapping("/providers")
+    java.util.Map<String, String> providers() {
+        return java.util.Map.of("googleClientId", google.clientId());
+    }
+
+    @PostMapping("/google")
+    ResponseEntity<Access> google(@Valid @RequestBody GoogleRequest input, HttpServletRequest request) {
+        return issue(authService.google(google.verify(input.credential())), request);
+    }
 
     public record Access(String accessToken, long expiresIn) {}
 

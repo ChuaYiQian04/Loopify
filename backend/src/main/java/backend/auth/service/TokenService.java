@@ -64,9 +64,7 @@ public class TokenService {
     }
 
     private TokenResponse issue(Long userId, UUID family, LocalDateTime deadline) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String refresh = newSecret();
         refreshTokenRepository.save(new RefreshToken(userId, digest(refresh), family, deadline));
         Instant now = Instant.now();
         Instant expires = now.plus(properties.accessTokenExpiration());
@@ -84,7 +82,13 @@ public class TokenService {
         return LocalDateTime.now(ZoneOffset.UTC);
     }
 
-    private static byte[] digest(String value) {
+    String newSecret() {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    static byte[] digest(String value) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.US_ASCII));
         } catch (NoSuchAlgorithmException e) {

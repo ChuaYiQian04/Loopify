@@ -6,6 +6,9 @@ import backend.auth.dto.request.RegisterRequest;
 import backend.user.dto.response.ProfileResponse;
 import backend.auth.dto.response.TokenResponse;
 import backend.auth.service.AuthService;
+import backend.auth.service.PasswordRecovery;
+import backend.auth.dto.request.ForgotPasswordRequest;
+import backend.auth.dto.request.ResetPasswordRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +19,19 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
+    private final PasswordRecovery recovery;
+
+    @PostMapping("/auth/forgot-password")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void forgot(@Valid @RequestBody ForgotPasswordRequest input) {
+        recovery.request(input.email());
+    }
+
+    @PostMapping("/auth/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reset(@Valid @RequestBody ResetPasswordRequest input) {
+        recovery.reset(input.token(), input.password());
+    }
 
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)

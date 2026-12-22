@@ -15,6 +15,8 @@ public class User {
     private String email;
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String googleSubject;
     private String displayName;
     private String phone;
     private String avatarUrl;
@@ -34,6 +36,17 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
+    }
+
+    public static User google(String email, String hash, String name, String subject) {
+        var user = new User(email, hash, name);
+        user.googleSubject = subject;
+        return user;
+    }
+
+    public void replacePassword(String hash) {
+        passwordHash = hash;
+        updatedAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
     }
 
     public void updateProfile(String displayName, String phone, String bio, String avatarUrl) {

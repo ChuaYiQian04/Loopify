@@ -51,7 +51,7 @@ class DatabaseMigrationTests {
 
     @Test
     void applicationStartsWithFlywayAndMigrationsAreRepeatableWithoutChanges() {
-        assertEquals("3", flyway.info().current().getVersion().toString());
+        assertEquals("5", flyway.info().current().getVersion().toString());
         assertDoesNotThrow(() -> flyway.validate());
         assertEquals(0, flyway.migrate().migrationsExecuted);
         assertEquals(Set.of("ADMIN", "USER"), new TreeSet<>(jdbc.queryForList("SELECT code FROM roles", String.class)));
@@ -60,6 +60,20 @@ class DatabaseMigrationTests {
         assertEquals(java.sql.Connection.TRANSACTION_READ_COMMITTED,
                 jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Integer>)
                         connection -> connection.getTransactionIsolation()));
+    }
+
+    @Test
+    void upgradesFromOriginalRecoveryMigrationWithoutRepair() {
+        try (var database = IsolatedDatabase.create(DatabaseSettings.load())) {
+            var settings = database.settings();
+            var original = Flyway.configure().dataSource(settings.url(), settings.username(), settings.password())
+                    .target("4").load();
+            original.migrate();
+            assertEquals(1471506188, original.info().current().getChecksum());
+            var upgrade = DatabaseTool.flyway(settings);
+            assertEquals(1, upgrade.migrate().migrationsExecuted);
+            upgrade.validate();
+        }
     }
 
     @Test
@@ -107,9 +121,9 @@ class DatabaseMigrationTests {
             String indexList = contract.getProperty(table + ".indexes");
             assertEquals(indexList.isEmpty() ? Set.of() : new TreeSet<>(List.of(indexList.split(";"))), indexes);
         }
-        assertEquals(246, columnCount);
-        assertEquals(45, fkCount);
-        assertEquals(45, jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE()", Integer.class));
+        assertEquals(251, columnCount);
+        assertEquals(46, fkCount);
+        assertEquals(46, jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE()", Integer.class));
     }
 
     @Test
