@@ -6,8 +6,6 @@ Loopify is a secondhand marketplace for Malaysia. Members can list an item, nego
 
 ![Loopify homepage with marketplace search, the Sell action and six shopping categories](docs/images/marketplace.jpg)
 
-**Project status** · The web app and Spring Boot API are in active development. Prices are in Malaysian ringgit (MYR). Payments and refunds are simulated. The native mobile app is an Expo scaffold.
-
 ## What you can try
 
 | Area              | Features                                                                                                                                            |
@@ -36,8 +34,10 @@ yarn dev
 
 ```sh
 cd mobile
-yarn start --port 8083
+yarn start
 ```
+
+For Android, open another terminal in `mobile/` and run `yarn android`. See the [USB setup guide](mobile/README.md) to connect a phone to the API.
 
 **Backend**
 

@@ -1,16 +1,90 @@
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
-import { displayName } from './app.json';
+import { StatusBar, View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { House, Search, Heart, ShoppingBag, UserRound } from 'lucide-react-native';
+import { navigation, type Routes, type TabRoutes } from './src/navigation';
+import { SessionProvider } from './src/session';
+import { Button, State, s, color, font } from './src/components/ui';
+import Home from './src/screens/Home';
+import Explore from './src/screens/Explore';
+import Favourites from './src/screens/Favourites';
+import Cart from './src/screens/Cart';
+import Account from './src/screens/Account';
+import Listing from './src/screens/Listing';
+import Login from './src/screens/Login';
 
-export default function App() {
+const Stack = createNativeStackNavigator<Routes>();
+const Tab = createBottomTabNavigator<TabRoutes>();
+const icons = {
+  Home: House,
+  Explore: Search,
+  Favourites: Heart,
+  Cart: ShoppingBag,
+  Account: UserRound,
+};
+
+function tabIcon(Icon: typeof House) {
+  return function IconRenderer({ color: tint, focused }: { color: string; focused: boolean }) {
+    return <Icon color={tint} size={22} strokeWidth={focused ? 2.5 : 1.8} />;
+  };
+}
+function renderFailure(message: string, retry: () => void, clear: () => void) {
   return (
-    <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" />
-      <Text style={styles.title}>{displayName}</Text>
+    <View style={[s.screen, s.center]}>
+      <State error={message} refresh={retry} />
+      <Button kind="plain" label="Sign out on this device" onPress={clear} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAFBFA' },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: 26, color: '#285943' },
-});
+function MainTabs() {
+  const paddingBottom = Math.max(8, useSafeAreaInsets().bottom);
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => {
+        const Icon = icons[route.name];
+        return {
+          headerShown: false,
+          tabBarActiveTintColor: color.green,
+          tabBarInactiveTintColor: color.muted,
+          tabBarHideOnKeyboard: true,
+          tabBarStyle: { borderTopColor: color.line, height: 54 + paddingBottom, paddingBottom },
+          tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+          tabBarIcon: tabIcon(Icon),
+        };
+      }}
+    >
+      <Tab.Screen name="Home" component={Home} />
+      <Tab.Screen name="Explore" component={Explore} />
+      <Tab.Screen name="Favourites" component={Favourites} />
+      <Tab.Screen name="Cart" component={Cart} />
+      <Tab.Screen name="Account" component={Account} />
+    </Tab.Navigator>
+  );
+}
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar barStyle="dark-content" />
+      <SessionProvider
+        loading={
+          <View style={[s.screen, s.center]}>
+            <State refresh={() => {}} />
+          </View>
+        }
+        failure={renderFailure}
+      >
+        <NavigationContainer ref={navigation}>
+          <Stack.Navigator
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper } }}
+          >
+            <Stack.Screen name="Tabs" component={MainTabs} />
+            <Stack.Screen name="Listing" component={Listing} />
+            <Stack.Screen name="Login" component={Login} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SessionProvider>
+    </SafeAreaProvider>
+  );
+}

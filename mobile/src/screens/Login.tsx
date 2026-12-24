@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { navigation } from '../navigation';
+import { isAxiosError } from 'axios';
+import { useSession } from '../session';
+import { problem, recover, register } from '../api';
+import { Page, s, Field, Button } from '../components/ui';
+
+type Mode = 'Log in' | 'Create account' | 'Reset password';
+export default function Login() {
+  const { signIn } = useSession();
+  const [mode, change] = useState<Mode>('Log in');
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [visible, show] = useState(false);
+  const [error, report] = useState('');
+  const [message, notify] = useState('');
+  const [busy, setBusy] = useState(false);
+  function switchTo(next: Mode) {
+    report('');
+    notify('');
+    change(next);
+    setPassword('');
+    show(false);
+  }
+  async function submit() {
+    if (busy) return;
+    const address = email.trim();
+    report('');
+    notify('');
+    if (mode === 'Create account' && !name.trim()) return report('Enter your display name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return report('Enter a valid email address.');
+    if (mode === 'Create account' && (password.length < 12 || password.length > 72))
+      return report('Use 12 to 72 characters for your password.');
+    if (mode !== 'Reset password' && !password) return report('Enter your password.');
+    setBusy(true);
+    try {
+      if (mode === 'Reset password') {
+        await recover(address);
+        switchTo('Log in');
+        notify('If this email has a password account, check your inbox for a reset link.');
+      } else if (mode === 'Create account') {
+        await register(name.trim(), address, password);
+        switchTo('Log in');
+        notify('Account created. Log in with your new password.');
+      } else {
+        await signIn(address, password);
+        navigation.goBack();
+      }
+    } catch (e) {
+      const status = isAxiosError(e) ? e.response?.status : 0;
+      report(
+        status === 409
+          ? 'This email is already registered.'
+          : status === 401
+          ? 'Check your email and password.'
+          : problem(e),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Page back>
+      <Text style={s.title}>{mode}</Text>
+      {!!message && (
+        <Text accessibilityLiveRegion="polite" style={s.body}>
+          {message}
+        </Text>
+      )}
+      {mode === 'Create account' && (
+        <Field
+          label="Display name"
+          autoComplete="name"
+          value={name}
+          onChangeText={setName}
+          maxLength={80}
+        />
+      )}
+      <Field
+        label="Email"
+        autoComplete="email"
+        keyboardType="email-address"
+        autoCorrect={false}
+        autoCapitalize="none"
+        value={email}
+        onChangeText={setEmail}
+      />
+      {mode !== 'Reset password' && (
+        <View>
+          <Field
+            label="Password"
+            secureTextEntry={!visible}
+            autoComplete={mode === 'Log in' ? 'current-password' : 'new-password'}
+            value={password}
+            onChangeText={setPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitEditing={submit}
+          />
+          {mode === 'Create account' && (
+            <Text style={s.muted}>12 to 72 characters, up to 72 bytes.</Text>
+          )}
+          <View style={s.between}>
+            <Button
+              kind="plain"
+              label={visible ? 'Hide password' : 'Show password'}
+              onPress={() => show(!visible)}
+            />
+            {mode === 'Log in' && (
+              <Button
+                kind="plain"
+                label="Forgot password?"
+                disabled={busy}
+                onPress={() => switchTo('Reset password')}
+              />
+            )}
+          </View>
+        </View>
+      )}
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
+        </Text>
+      )}
+      <Button
+        disabled={busy}
+        label={busy ? 'Please wait…' : mode === 'Reset password' ? 'Email reset link' : mode}
+        onPress={submit}
+      />
+      <Button
+        disabled={busy}
+        label={mode === 'Log in' ? 'Create account' : 'Back to login'}
+        kind="secondary"
+        onPress={() => switchTo(mode === 'Log in' ? 'Create account' : 'Log in')}
+      />
+    </Page>
+  );
+}

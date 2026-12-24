@@ -1,0 +1,14 @@
+import { createNavigationContainerRef, type NavigatorScreenParams } from '@react-navigation/native';
+export type TabRoutes = {
+  Home: undefined;
+  Explore: { category?: string; start: number } | undefined;
+  Favourites: undefined;
+  Cart: undefined;
+  Account: undefined;
+};
+export type Routes = {
+  Tabs: NavigatorScreenParams<TabRoutes> | undefined;
+  Login: undefined;
+  Listing: { id: number };
+};
+export const navigation = createNavigationContainerRef<Routes>();

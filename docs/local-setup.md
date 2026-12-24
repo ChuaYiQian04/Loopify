@@ -166,6 +166,6 @@ In PowerShell, set `$env:LOOPIFY_CHAT_BROWSER='true'` and run `.\gradlew.bat tes
 | Reset email missing | Confirm you used a registered password account. Check spam, wait at least one minute and look for `Reset delivery failed` in the backend log. |
 | Protected API returns 401 | Log in again and use the current access token. See [authentication examples](api-documentation.md#authentication). |
 
-## Optional mobile scaffold
+## Mobile application
 
-The Expo project has its own dependencies. From `mobile/`, run `yarn install --immutable` and `yarn start --port 8083`. For a physical device, use a reachable development machine address in the [mobile configuration](../mobile/.env.example). Run `yarn lint` and `yarn tsc --noEmit` in that folder to check the scaffold.
+Start the API, then run `yarn install --immutable` and `yarn start` from `mobile/`. Follow the [React Native CLI guide](../mobile/README.md) for USB debugging, native installation, the browser preview and integration tests.

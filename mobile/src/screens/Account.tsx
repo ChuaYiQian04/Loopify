@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { Image } from 'react-native';
+import { navigation } from '../navigation';
+import { Heart, ShoppingBag, LogOut } from 'lucide-react-native';
+import { media } from '../api';
+import { useSession } from '../session';
+import { Page, s, Button, Gate } from '../components/ui';
+export default function Account() {
+  const { user, signOut } = useSession();
+  const [busy, set] = useState(false);
+  const [error, report] = useState('');
+  async function leave() {
+    set(true);
+    report('');
+    try {
+      await signOut();
+    } catch {
+      report('Could not confirm sign-out with the server.');
+    } finally {
+      set(false);
+    }
+  }
+  return (
+    <Page>
+      <Text style={s.title}>Account</Text>
+      {user ? (
+        <>
+          <View style={s.row}>
+            {user.avatar && (
+              <Image source={{ uri: media(user.avatar, 'avatars') }} style={s.avatar} />
+            )}
+            <View style={s.grow}>
+              <Text style={s.heading}>{user.displayName}</Text>
+              <Text style={s.muted}>{user.email}</Text>
+            </View>
+          </View>
+          {!!user.bio && <Text style={s.body}>{user.bio}</Text>}
+          <View style={s.line} />
+          <Button
+            kind="secondary"
+            icon={Heart}
+            label="Favourites"
+            onPress={() => navigation.navigate('Tabs', { screen: 'Favourites' })}
+          />
+          <Button
+            kind="secondary"
+            icon={ShoppingBag}
+            label="Shopping cart"
+            onPress={() => navigation.navigate('Tabs', { screen: 'Cart' })}
+          />
+          <Button kind="plain" disabled={busy} icon={LogOut} label="Log out" onPress={leave} />
+        </>
+      ) : (
+        <Gate title="Log in or create an account to save listings and use your cart." />
+      )}
+      {!!error && !user && <Text style={s.error}>{error}</Text>}
+    </Page>
+  );
+}
