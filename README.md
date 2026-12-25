@@ -37,7 +37,7 @@ cd mobile
 yarn start
 ```
 
-For Android, open another terminal in `mobile/` and run `yarn android`. See the [USB setup guide](mobile/README.md) to connect a phone to the API.
+On a new PC, follow the [Android Studio and USB setup guide](mobile/README.md#android-phone-over-usb) first. Once your phone is connected and the ports are forwarded, run `yarn android` in another terminal from `mobile/`.
 
 **Backend**
 

@@ -7,6 +7,9 @@ DB_PASSWORD=your_local_mysql_password
 
 # Google sign-up and login (optional web client ID)
 GOOGLE_CLIENT_ID=
+# Native OAuth clients in the same Google Cloud project
+GOOGLE_ANDROID_CLIENT_ID=
+GOOGLE_IOS_CLIENT_ID=
 
 # Password reset emails (optional Gmail address and App Password)
 SMTP_USERNAME=

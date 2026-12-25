@@ -17,10 +17,12 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "LOOPIFY_MOBILE_BROWSER", matches = "true")
 class MobileBrowserTests extends ApiTestSupport {
     private static final IsolatedDatabase DATABASE = IsolatedDatabase.create(DatabaseSettings.load());
+    @TempDir static Path media;
 
     @DynamicPropertySource
     static void configureDatabase(DynamicPropertyRegistry properties) {
         configure(properties, DATABASE);
+        properties.add("app.media.directory", () -> media.toString());
     }
 
     @AfterAll

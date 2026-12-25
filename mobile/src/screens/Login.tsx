@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { useSession } from '../session';
 import { problem, recover, register } from '../api';
 import { Page, s, Field, Button } from '../components/ui';
+import GoogleLogin from '../components/GoogleLogin';
 
 type Mode = 'Log in' | 'Create account' | 'Reset password';
 export default function Login() {
@@ -45,7 +46,7 @@ export default function Login() {
         switchTo('Log in');
         notify('Account created. Log in with your new password.');
       } else {
-        await signIn(address, password);
+        await signIn({ email: address, password });
         navigation.goBack();
       }
     } catch (e) {
@@ -129,6 +130,7 @@ export default function Login() {
         label={busy ? 'Please wait…' : mode === 'Reset password' ? 'Email reset link' : mode}
         onPress={submit}
       />
+      {mode !== 'Reset password' && <GoogleLogin busy={busy} setBusy={setBusy} report={report} />}
       <Button
         disabled={busy}
         label={mode === 'Log in' ? 'Create account' : 'Back to login'}

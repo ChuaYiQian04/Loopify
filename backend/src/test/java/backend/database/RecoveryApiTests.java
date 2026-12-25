@@ -115,6 +115,24 @@ class RecoveryApiTests extends ApiTestSupport {
     }
 
     @Test
+    void mobileGoogleReturnsRotatingTokensForTheSameAccount() throws Exception {
+        when(google.mobileClients()).thenReturn(new GoogleIdentity.MobileClients("web-client",true,""));
+        var providers = request("auth/providers", null, null);
+        assertEquals(200, providers.statusCode());
+        assertTrue(json.readTree(providers.body()).get("androidEnabled").asBoolean());
+        var identity = new GoogleIdentity.Identity("native-sub","phone@gmail.com","Alex");
+        when(google.verifyMobile("native")).thenReturn(identity);
+        when(google.verify("test")).thenReturn(identity);
+        assertEquals(200, signIn().statusCode());
+        var tokens = post("google", Map.of("credential", "native"), 200);
+        assertEquals(200, request("users/me",null,tokens.get("accessToken").asString()).statusCode());
+        post("refresh", Map.of("refreshToken", tokens.get("refreshToken").asString()), 200);
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE google_subject='native-sub'",Integer.class));
+        when(google.verifyMobile("bad")).thenThrow(new UnauthorizedException());
+        post("google", Map.of("credential","bad"), 401);
+    }
+
+    @Test
     void googleSignUpAndReturnWithoutImplicitLinking() throws Exception {
         when(google.verify("test")).thenReturn(new GoogleIdentity.Identity("sub1","member@gmail.com","Mei"));
         var response = signIn();

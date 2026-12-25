@@ -1857,6 +1857,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@react-native-google-signin/google-signin@npm:^17.0.0":
+  version: 17.0.0
+  resolution: "@react-native-google-signin/google-signin@npm:17.0.0"
+  peerDependencies:
+    expo: ">=52.0.40"
+    react: "*"
+    react-native: "*"
+  peerDependenciesMeta:
+    expo:
+      optional: true
+  checksum: 10c0/fa8ce095708dbeefb9f3dfe5ca5ef9ef41cf924935f3746c7cdb6d72cac640bd29f4cf4785523ee72b6d70d51218c46172552aa14dd43346010e0cade99d5bcb
+  languageName: node
+  linkType: hard
+
 "@react-native/asset-utils@npm:0.88.2":
   version: 0.88.2
   resolution: "@react-native/asset-utils@npm:0.88.2"
@@ -5746,6 +5760,7 @@ __metadata:
     "@react-native-community/cli": "npm:20.2.0"
     "@react-native-community/cli-platform-android": "npm:20.2.0"
     "@react-native-community/cli-platform-ios": "npm:20.2.0"
+    "@react-native-google-signin/google-signin": "npm:^17.0.0"
     "@react-native/babel-preset": "npm:0.88.2"
     "@react-native/eslint-config": "npm:0.88.2"
     "@react-native/metro-config": "npm:0.88.2"
@@ -5765,6 +5780,7 @@ __metadata:
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
     react-native: "npm:0.88.2"
+    react-native-image-picker: "npm:8.3.0"
     react-native-keychain: "npm:^11.0.0"
     react-native-safe-area-context: "npm:~5.11.1"
     react-native-screens: "npm:~4.31.0"
@@ -6848,6 +6864,16 @@ __metadata:
   version: 19.3.1
   resolution: "react-is@npm:19.3.1"
   checksum: 10c0/428e02d986d56f1859c57756084489f6d2900fd686905003c405b32f1168738b78772bfa4bb6c706f5ac821199171522c28bf6434281f524f901459390a19606
+  languageName: node
+  linkType: hard
+
+"react-native-image-picker@npm:8.3.0":
+  version: 8.3.0
+  resolution: "react-native-image-picker@npm:8.3.0"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/2d2cda3c98da4ce3a5b73515ad73954987b4a06851010f664a44d5571149b634f315839f8b5bd3f9016bfbf196e555584b0e8d660afa0d114827624f265091ed
   languageName: node
   linkType: hard
 

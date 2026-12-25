@@ -1,6 +1,8 @@
 package backend.auth.controller;
 
 import backend.auth.dto.request.LoginRequest;
+import backend.auth.dto.request.GoogleRequest;
+import backend.auth.service.GoogleIdentity;
 import backend.auth.dto.request.RefreshTokenRequest;
 import backend.auth.dto.request.RegisterRequest;
 import backend.user.dto.response.ProfileResponse;
@@ -20,6 +22,17 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final AuthService authService;
     private final PasswordRecovery recovery;
+    private final GoogleIdentity google;
+
+    @GetMapping("/auth/providers")
+    public GoogleIdentity.MobileClients providers() {
+        return google.mobileClients();
+    }
+
+    @PostMapping("/auth/google")
+    public TokenResponse google(@Valid @RequestBody GoogleRequest input) {
+        return authService.google(google.verifyMobile(input.credential()));
+    }
 
     @PostMapping("/auth/forgot-password")
     @ResponseStatus(HttpStatus.ACCEPTED)

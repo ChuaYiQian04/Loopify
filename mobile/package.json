@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@react-navigation/bottom-tabs": "^7.0.0",
     "@react-navigation/native": "^7.1.0",
     "@react-navigation/native-stack": "^7.0.0",
@@ -19,6 +20,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-image-picker": "8.3.0",
     "react-native-keychain": "^11.0.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",

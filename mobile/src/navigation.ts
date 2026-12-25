@@ -9,6 +9,8 @@ export type TabRoutes = {
 export type Routes = {
   Tabs: NavigatorScreenParams<TabRoutes> | undefined;
   Login: undefined;
+  EditProfile: undefined;
+  Addresses: undefined;
   Listing: { id: number };
 };
 export const navigation = createNavigationContainerRef<Routes>();

@@ -53,6 +53,8 @@ An empty `items` array is normal before anyone publishes a matching listing. On 
 | --- | --- | --- |
 | POST | `/auth/register` | Create a member account. Display names allow up to 80 characters. Passwords require 12–72 characters and at most 72 UTF-8 bytes. |
 | POST | `/auth/login` | Return `accessToken`, `refreshToken` and `expiresIn` in seconds. |
+| GET | `/auth/providers` | Discover native Google sign-in settings. Returns `webClientId`, `androidEnabled` and `iosClientId`. |
+| POST | `/auth/google` | Send a Google ID token in `credential`. Returns the same token pair as email login. Existing password accounts are never linked by email alone. |
 | POST | `/auth/refresh` | Rotate the refresh token and issue a new access token. |
 | POST | `/auth/logout` | Revoke the session and return 204. |
 | POST | `/auth/forgot-password` | Send `email`. With mail configured, the API returns 202 regardless of whether the email has a password account. |

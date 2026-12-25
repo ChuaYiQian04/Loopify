@@ -13,6 +13,8 @@ export const media = (key?: string | null, kind = 'media') =>
   key ? base + '/' + kind + '/' + key.split('/').map(encodeURIComponent).join('/') : undefined;
 export const money = (n: number) => 'RM ' + n.toFixed(2);
 export type Profile = {
+  phone: string | null;
+  version: number;
   id: number;
   displayName: string;
   email: string;
@@ -98,9 +100,13 @@ export function logout() {
     if (refreshToken) await http.post('/auth/logout', { refreshToken });
   });
 }
-export function login(email: string, password: string) {
+export type Login = { email: string; password: string } | { credential: string };
+export function login(input: Login) {
   return exclusive(async () => {
-    const result = await http.post<Tokens>('/auth/login', { email, password });
+    const result = await http.post<Tokens>(
+      'credential' in input ? '/auth/google' : '/auth/login',
+      input,
+    );
     epoch++;
     await save(result.data);
   });
@@ -116,7 +122,10 @@ export async function request<T>(url: string, method = 'GET', data?: unknown): P
         url,
         method,
         data,
-        headers: access ? { Authorization: 'Bearer ' + access } : undefined,
+        headers: {
+          ...(access ? { Authorization: 'Bearer ' + access } : {}),
+          ...(data instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : {}),
+        },
       })
     ).data;
   const current = tokens;

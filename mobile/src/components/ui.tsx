@@ -89,7 +89,7 @@ export const s = StyleSheet.create({
   logo: { width: 38, height: 38 },
   brand: { color: color.green, fontSize: 26, letterSpacing: -1.3 },
   banner: { borderRadius: 20, overflow: 'hidden', backgroundColor: color.wash },
-  hero: { width: '100%', aspectRatio: 2.1 },
+  hero: { width: '100%', height: undefined, aspectRatio: 2.1 },
   bannerRow: { paddingHorizontal: 14, paddingVertical: 6 },
   bannerText: { fontFamily: font.bold, fontSize: 15, color: color.green, flex: 1 },
   categoryList: { gap: 16 },
@@ -118,6 +118,7 @@ export const s = StyleSheet.create({
   thumbnail: { width: 62, borderRadius: 12 },
   white: { color: 'white' },
   primary: { backgroundColor: color.green },
+  danger: { backgroundColor: color.error },
   secondary: { backgroundColor: color.wash },
   plain: { paddingHorizontal: 2 },
   photo: {
@@ -132,10 +133,12 @@ export const s = StyleSheet.create({
 export function Page({
   children,
   back = false,
+  onBack,
   refreshControl,
 }: {
   children: ReactNode;
   back?: boolean;
+  onBack?: () => void;
   refreshControl?: React.ReactElement;
 }) {
   const focused = useIsFocused();
@@ -155,7 +158,7 @@ export function Page({
         {back && (
           <Pressable
             accessibilityRole="button"
-            onPress={() => navigation.goBack()}
+            onPress={onBack ?? (() => navigation.goBack())}
             style={[s.row, s.back]}
           >
             <ArrowLeft color={color.green} size={20} />
@@ -174,8 +177,8 @@ export function Button({
   disabled,
   kind = 'primary',
   icon: Icon,
-}: { kind?: 'primary' | 'secondary' | 'plain'; icon?: LucideIcon } & Action) {
-  const tint = kind === 'primary' ? 'white' : color.green;
+}: { kind?: 'primary' | 'secondary' | 'plain' | 'danger'; icon?: LucideIcon } & Action) {
+  const tint = kind === 'primary' || kind === 'danger' ? 'white' : color.green;
   return (
     <Pressable
       accessibilityRole="button"

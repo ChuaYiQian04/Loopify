@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => ({
   },
   optimizeDeps: { rolldownOptions: { resolve: { extensions } } },
   define: {
+    global: 'globalThis',
     __DEV__: mode === 'development',
     'process.env.LOOPIFY_API_URL': JSON.stringify(
       loadEnv(mode, process.cwd(), 'LOOPIFY_').LOOPIFY_API_URL || '',

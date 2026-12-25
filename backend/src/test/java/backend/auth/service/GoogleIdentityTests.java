@@ -10,7 +10,19 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GoogleIdentityTests {
-    private final GoogleIdentity google = new GoogleIdentity("loopify-client");
+    private final GoogleIdentity google = new GoogleIdentity("loopify-client", "android-client", "ios-client");
+
+    @Test
+    void nativePresentersAreAllowedOnlyForMobileAndMustTargetTheServer() {
+        for (String client : List.of("android-client", "ios-client")) {
+            var jwt = claims().claim("azp", client).build();
+            assertEquals("12345", google.validate(jwt, true).subject());
+            assertThrows(UnauthorizedException.class, () -> google.validate(jwt));
+        }
+        assertThrows(UnauthorizedException.class, () -> google.validate(claims().claim("azp","other").build(), true));
+        assertThrows(UnauthorizedException.class, () -> google.validate(claims().claim("azp","android-client")
+                .audience(List.of("other")).build(), true));
+    }
 
     private Jwt.Builder claims() {
         return Jwt.withTokenValue("test").header("alg","RS256").issuer("https://accounts.google.com")

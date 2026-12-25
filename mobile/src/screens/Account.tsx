@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'react-native';
 import { navigation } from '../navigation';
-import { Heart, ShoppingBag, LogOut } from 'lucide-react-native';
+import { Heart, ShoppingBag, LogOut, MapPin, UserRoundPen } from 'lucide-react-native';
 import { media } from '../api';
 import { useSession } from '../session';
 import { Page, s, Button, Gate } from '../components/ui';
@@ -36,7 +36,19 @@ export default function Account() {
             </View>
           </View>
           {!!user.bio && <Text style={s.body}>{user.bio}</Text>}
+          <Button
+            kind="primary"
+            icon={UserRoundPen}
+            label="Edit profile"
+            onPress={() => navigation.navigate('EditProfile')}
+          />
           <View style={s.line} />
+          <Button
+            kind="secondary"
+            icon={MapPin}
+            label="Delivery addresses"
+            onPress={() => navigation.navigate('Addresses')}
+          />
           <Button
             kind="secondary"
             icon={Heart}

@@ -4,7 +4,8 @@ import * as api from './api';
 
 type SessionState = {
   user?: api.Profile;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (input: api.Login) => Promise<void>;
+  updateUser: (profile: api.Profile) => void;
   signOut: () => Promise<void>;
 };
 const Session = createContext<SessionState | null>(null);
@@ -43,8 +44,13 @@ export function SessionProvider({
       here = false;
     };
   }, [attempt]);
-  async function signIn(email: string, password: string) {
-    await api.login(email, password);
+  function updateUser(profile: api.Profile) {
+    setUser((current) =>
+      current?.id === profile.id && current.version <= profile.version ? profile : current,
+    );
+  }
+  async function signIn(input: api.Login) {
+    await api.login(input);
     try {
       setUser(await api.request<api.Profile>('/users/me'));
     } catch (e) {
@@ -75,7 +81,9 @@ export function SessionProvider({
           },
         )
       : loading;
-  return <Session.Provider value={{ user, signIn, signOut }}>{children}</Session.Provider>;
+  return (
+    <Session.Provider value={{ user, signIn, signOut, updateUser }}>{children}</Session.Provider>
+  );
 }
 
 // Refresh when returning from details or switching accounts. Never render another member's data.

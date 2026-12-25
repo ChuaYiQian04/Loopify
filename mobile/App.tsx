@@ -14,6 +14,8 @@ import Cart from './src/screens/Cart';
 import Account from './src/screens/Account';
 import Listing from './src/screens/Listing';
 import Login from './src/screens/Login';
+import EditProfile from './src/screens/EditProfile';
+import Addresses from './src/screens/Addresses';
 
 const Stack = createNativeStackNavigator<Routes>();
 const Tab = createBottomTabNavigator<TabRoutes>();
@@ -82,6 +84,8 @@ export default function App() {
             <Stack.Screen name="Tabs" component={MainTabs} />
             <Stack.Screen name="Listing" component={Listing} />
             <Stack.Screen name="Login" component={Login} />
+            <Stack.Screen name="EditProfile" component={EditProfile} />
+            <Stack.Screen name="Addresses" component={Addresses} />
           </Stack.Navigator>
         </NavigationContainer>
       </SessionProvider>
