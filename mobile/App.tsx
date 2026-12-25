@@ -16,6 +16,8 @@ import Listing from './src/screens/Listing';
 import Login from './src/screens/Login';
 import EditProfile from './src/screens/EditProfile';
 import MyListings from './src/screens/MyListings';
+import Inbox from './src/screens/Inbox';
+import Conversation from './src/screens/Conversation';
 import Addresses from './src/screens/Addresses';
 
 const Stack = createNativeStackNavigator<Routes>();
@@ -87,6 +89,8 @@ export default function App() {
             <Stack.Screen name="Login" component={Login} />
             <Stack.Screen name="EditProfile" component={EditProfile} />
             <Stack.Screen name="MyListings" component={MyListings} />
+            <Stack.Screen name="Inbox" component={Inbox} />
+            <Stack.Screen name="Conversation" component={Conversation} />
             <Stack.Screen name="Addresses" component={Addresses} />
           </Stack.Navigator>
         </NavigationContainer>

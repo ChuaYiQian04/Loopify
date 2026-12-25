@@ -8,6 +8,8 @@ export type TabRoutes = {
 };
 export type Routes = {
   Tabs: NavigatorScreenParams<TabRoutes> | undefined;
+  Inbox: undefined;
+  Conversation: { id: number };
   Login: undefined;
   EditProfile: undefined;
   MyListings: { create?: boolean } | undefined;

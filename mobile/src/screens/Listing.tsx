@@ -6,7 +6,7 @@ import type { Routes } from '../navigation';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MapPin, Truck, ShoppingBag } from 'lucide-react-native';
+import { MessageCircle, MapPin, Truck, ShoppingBag } from 'lucide-react-native';
 import { money, problem, request, type Catalogue, type Listing } from '../api';
 import { useSession, useResource } from '../session';
 import { Page, State, s, Photo, color, Button } from '../components/ui';
@@ -40,6 +40,19 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
   useEffect(() => {
     if (user && !own) request('/listings/' + listingId + '/views', 'POST').catch(() => {});
   }, [listingId, user, own]);
+  async function chat() {
+    if (!user) return navigation.navigate('Login');
+    set(true);
+    report('');
+    try {
+      const id = await request<number>('/listings/' + item.id + '/conversation', 'POST');
+      if (navigation.isFocused()) navigation.navigate('Conversation', { id });
+    } catch (e) {
+      report(problem(e));
+    } finally {
+      set(false);
+    }
+  }
   async function add() {
     if (!user) return navigation.navigate('Login');
     set(true);
@@ -91,7 +104,7 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
       </Text>
       {!own && (
         <Button
-          label={busy ? 'Adding…' : 'Add to cart'}
+          label="Add to cart"
           icon={ShoppingBag}
           disabled={busy}
           onPress={add}
@@ -101,6 +114,15 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
         <Text accessibilityRole="alert" style={s.error}>
           {error}
         </Text>
+      )}
+      {!own && (
+        <Button
+          label="Message seller"
+          icon={MessageCircle}
+          kind="secondary"
+          disabled={busy}
+          onPress={chat}
+        />
       )}
       <Text style={s.body}>{item.details}</Text>
       <View style={s.line} />

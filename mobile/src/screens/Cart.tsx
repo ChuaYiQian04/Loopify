@@ -6,6 +6,7 @@ import { useSession, useResource } from '../session';
 import { Page, Photo, s, IconButton, State, Gate } from '../components/ui';
 import { openListing } from '../components/Products';
 type Line = Pick<Listing, 'title' | 'seller' | 'image' | 'price'> & {
+  offerId: number | null;
   listingId: number;
   available: boolean;
 };
@@ -49,6 +50,7 @@ export default function Cart() {
                 <View style={s.grow}>
                   <Text style={s.strong}>{line.title}</Text>
                   <Text style={s.muted}>{line.seller}</Text>
+                  {line.available && !!line.offerId && <Text style={s.link}>Agreed price</Text>}
                   <Text style={s.body}>{line.available ? money(line.price) : 'Unavailable'}</Text>
                 </View>
               </Pressable>
