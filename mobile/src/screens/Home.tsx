@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { Image } from 'react-native';
 import { navigation } from '../navigation';
 import {
+  Plus,
   Search,
   Shirt,
   Bike,
@@ -35,7 +36,12 @@ export default function Home() {
     <Page refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}>
       <View style={s.row}>
         <Image source={logo} style={s.logo} />
-        <Text style={[s.title, s.brand]}>Loopify</Text>
+        <Text style={[s.title, s.brand, s.grow]}>Loopify</Text>
+        <Button
+          icon={Plus}
+          label="Sell"
+          onPress={() => navigation.navigate('MyListings', { create: true })}
+        />
       </View>
       <Pressable
         accessibilityRole="button"

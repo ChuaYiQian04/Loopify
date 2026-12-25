@@ -1,6 +1,6 @@
 # Loopify mobile
 
-Loopify uses React Native Community CLI, TypeScript, React Navigation and Yarn 4. Android and iOS share the [Spring Boot API](../docs/api-documentation.md) with the website. Browse listings, register, log in and manage favourites and your cart. Under **Account**, edit your profile, choose a photo and manage saved delivery addresses. Use the website for password reset links, selling, chat and checkout.
+Loopify uses React Native Community CLI, TypeScript, React Navigation and Yarn 4. Android and iOS share the [Spring Boot API](../docs/api-documentation.md) with the website. Browse listings, register, log in and manage favourites and your cart. Under **Account**, edit your profile, choose a photo and manage saved delivery addresses. Tap **Sell** on Home to create a listing with up to six photos. Open **Account > My listings** to manage drafts, publish, edit, pause or delete listings. Reserved and sold items are read-only. Use the website for password reset links, chat and checkout.
 
 ## Android phone over USB
 

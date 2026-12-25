@@ -114,13 +114,19 @@ export function login(input: Login) {
 export const register = (displayName: string, email: string, password: string) =>
   http.post('/auth/register', { displayName, email, password });
 export const recover = (email: string) => http.post('/auth/forgot-password', { email });
-export async function request<T>(url: string, method = 'GET', data?: unknown): Promise<T> {
+export async function request<T>(
+  url: string,
+  method = 'GET',
+  data?: unknown,
+  responseType?: 'blob',
+): Promise<T> {
   const session = epoch;
   const send = async (access?: string) =>
     (
       await http.request<T>({
         url,
         method,
+        responseType,
         data,
         headers: {
           ...(access ? { Authorization: 'Bearer ' + access } : {}),

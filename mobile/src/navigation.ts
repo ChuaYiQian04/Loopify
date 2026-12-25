@@ -10,6 +10,7 @@ export type Routes = {
   Tabs: NavigatorScreenParams<TabRoutes> | undefined;
   Login: undefined;
   EditProfile: undefined;
+  MyListings: { create?: boolean } | undefined;
   Addresses: undefined;
   Listing: { id: number };
 };

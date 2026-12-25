@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'react-native';
 import { navigation } from '../navigation';
-import { Heart, ShoppingBag, LogOut, MapPin, UserRoundPen } from 'lucide-react-native';
+import { Tag, Heart, ShoppingBag, LogOut, MapPin, UserRoundPen } from 'lucide-react-native';
 import { media } from '../api';
 import { useSession } from '../session';
 import { Page, s, Button, Gate } from '../components/ui';
@@ -43,6 +43,12 @@ export default function Account() {
             onPress={() => navigation.navigate('EditProfile')}
           />
           <View style={s.line} />
+          <Button
+            kind="secondary"
+            icon={Tag}
+            label="My listings"
+            onPress={() => navigation.navigate('MyListings')}
+          />
           <Button
             kind="secondary"
             icon={MapPin}

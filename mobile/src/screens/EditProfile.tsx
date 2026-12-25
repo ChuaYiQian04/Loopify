@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Image, Platform, Text, View } from 'react-native';
-import { launchImageLibrary, type Asset } from 'react-native-image-picker';
+import { Image, Text, View } from 'react-native';
+import { pickPhotos, photoForm, type Upload } from '../photos';
 import { UserRound } from 'lucide-react-native';
 import { media, request, type Profile } from '../api';
 import { useSession } from '../session';
@@ -26,7 +26,7 @@ function Editor({ profile }: { profile: Profile }) {
   const [name, setName] = useState(profile.displayName);
   const [phone, setPhone] = useState(profile.phone || '');
   const [bio, setBio] = useState(profile.bio || '');
-  const [photo, choose] = useState<Asset>();
+  const [photo, choose] = useState<Upload>();
   const [remove, setRemove] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, report] = useState('');
@@ -35,26 +35,12 @@ function Editor({ profile }: { profile: Profile }) {
   async function pick() {
     report('');
     try {
-      const result = await launchImageLibrary({
-        mediaType: 'photo',
-        selectionLimit: 1,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        quality: 0.9,
-        restrictMimeTypes: ['image/png', 'image/jpeg'],
-      });
-      if (result.didCancel) return;
-      const asset = result.assets?.[0];
-      if (!asset?.uri) return report('Could not open this photo. Check your photo permissions.');
-      const type = asset.type || asset.uri.match(/^data:([^;]+)/)?.[1];
-      if (type !== 'image/jpeg' && type !== 'image/png')
-        return report('Select a JPEG or PNG photo.');
-      if ((asset.fileSize || 0) > 5 * 1024 * 1024)
-        return report('Choose a photo smaller than 5 MB.');
-      choose({ ...asset, type });
+      const [asset] = await pickPhotos(1, 1200);
+      if (!asset) return;
+      choose(asset);
       setRemove(false);
-    } catch {
-      report('Could not open your photo library.');
+    } catch (e) {
+      report(e instanceof Error ? e.message : 'Could not open your photo library.');
     }
   }
   async function submit(reload: boolean) {
@@ -78,35 +64,17 @@ function Editor({ profile }: { profile: Profile }) {
         setConflict(false);
         return;
       }
-      const form = new FormData();
-      const json = JSON.stringify({
-        displayName: name.trim(),
-        phone: phone.trim(),
-        bio: bio.trim(),
-        version: profile.version,
-        removeAvatar: remove,
-      });
-      // Spring requires the profile part to carry an application/json content type.
-      if (Platform.OS === 'web') {
-        form.append('profile', new File([json], 'profile.json', { type: 'application/json' }));
-        if (photo?.uri)
-          form.append(
-            'avatar',
-            new File(
-              [await (await fetch(photo.uri)).blob()],
-              'profile.' + (photo.type === 'image/png' ? 'png' : 'jpg'),
-              { type: photo.type },
-            ),
-          );
-      } else {
-        form.append('profile', { string: json, type: 'application/json' });
-        if (photo?.uri)
-          form.append('avatar', {
-            uri: photo.uri,
-            type: photo.type,
-            name: photo.type === 'image/png' ? 'profile.png' : 'profile.jpg',
-          });
-      }
+      const form = await photoForm(
+        'profile',
+        {
+          displayName: name.trim(),
+          phone: phone.trim(),
+          bio: bio.trim(),
+          version: profile.version,
+          removeAvatar: remove,
+        },
+        photo ? [photo] : [],
+      );
       const saved = await request<Profile>('/users/me', 'PUT', form);
       updateUser(saved);
       if (navigation.getCurrentRoute()?.name === 'EditProfile') navigation.goBack();
