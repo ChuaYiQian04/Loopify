@@ -130,6 +130,9 @@ export default function Login() {
         label={busy ? 'Please wait…' : mode === 'Reset password' ? 'Email reset link' : mode}
         onPress={submit}
       />
+      {(mode === 'Reset password' || mode === 'Log in') && (
+        <Button label="Use reset link" kind="plain" onPress={() => navigation.navigate('Reset')} />
+      )}
       {mode !== 'Reset password' && <GoogleLogin busy={busy} setBusy={setBusy} report={report} />}
       <Button
         disabled={busy}

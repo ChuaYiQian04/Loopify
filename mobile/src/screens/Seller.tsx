@@ -3,9 +3,10 @@ import { Image, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
 import { media, type Catalogue } from '../api';
-import { useResource } from '../session';
+import { navigation } from '../navigation';
+import { useResource, useSession } from '../session';
 import type { Review } from '../purchase';
-import { Page, s, State } from '../components/ui';
+import { Button, Page, s, State } from '../components/ui';
 import { Products, Pagination } from '../components/Products';
 import { ReviewRow } from '../components/Reviews';
 
@@ -20,6 +21,7 @@ type Profile = {
 type Ratings = { count: number; average: number | null; recent: (Review & { reviewer: string })[] };
 
 export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller'>) {
+  const { user } = useSession();
   const { id } = route.params;
   const [page, change] = useState(1);
   const { data, error, refresh } = useResource<Catalogue & { sellerProfile: Profile | null }>(
@@ -55,6 +57,13 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
             {profile.active} active · {profile.sold} sold
             {ratings.data?.average ? ' · ★ ' + ratings.data.average.toFixed(1) : ''}
           </Text>
+          {user?.id !== id && (
+            <Button
+              label="Report member"
+              kind="plain"
+              onPress={() => navigation.navigate('Report', { userId: id, title: profile.name })}
+            />
+          )}
           <Text style={s.heading}>Active listings</Text>
           {data.items.length ? (
             <Products items={data.items} refresh={refresh} />

@@ -27,6 +27,25 @@ class UserApiTests extends ApiTestSupport {
     @AfterAll
     static void cleanup() { DATABASE.close(); }
 
+    @Test
+    void passwordChangeAndDeletionRequireIdentityAndInvalidateSessions() throws Exception {
+        String email = "close@example.org";
+        var token = login(email).get("accessToken").asString();
+        var second = post("login", credentials(email), 200).get("accessToken").asString();
+        String password = "replacement passphrase";
+        assertEquals(400, request("users/me/password", Map.of("currentPassword","incorrect","password",password), token).statusCode());
+        assertEquals(204, request("users/me/password", Map.of("currentPassword","example passphrase","password",password), token).statusCode());
+        assertEquals(401, request("users/me", null, second).statusCode());
+        post("login", credentials(email), 401);
+        token = post("login", Map.of("email",email,"password",password), 200).get("accessToken").asString();
+        assertEquals(400, request("users/me/delete", Map.of("confirmation","DELETE","password","incorrect"), token).statusCode());
+        assertEquals(400, request("users/me/delete", Map.of("confirmation","no","password",password), token).statusCode());
+        assertEquals(204, request("users/me/delete", Map.of("confirmation","DELETE","password",password), token).statusCode());
+        assertEquals(401, request("users/me", null, token).statusCode());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email=?", Integer.class,email));
+        post("login", Map.of("email",email,"password",password),401);
+    }
+
     private HttpResponse<String> profile(String token, Map<String,Object> input, boolean photo) throws Exception {
         var bytes = new ByteArrayOutputStream();
         bytes.write("--form\r\nContent-Disposition: form-data; name=\"profile\"\r\nContent-Type: application/json\r\n\r\n".getBytes());

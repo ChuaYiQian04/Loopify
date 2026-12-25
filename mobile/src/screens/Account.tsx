@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { Image } from 'react-native';
 import { navigation } from '../navigation';
 import {
+  Settings,
   Bell,
   ReceiptText,
   MessagesSquare,
@@ -97,11 +98,22 @@ export default function Account() {
             label="Shopping cart"
             onPress={() => navigation.navigate('Tabs', { screen: 'Cart' })}
           />
+          <Button
+            kind="secondary"
+            label="Account settings"
+            icon={Settings}
+            onPress={() => navigation.navigate('Settings')}
+          />
           <Button kind="plain" disabled={busy} icon={LogOut} label="Log out" onPress={leave} />
         </>
       ) : (
         <Gate title="Log in or create an account to save listings and use your cart." />
       )}
+      <Button
+        label="Terms and privacy"
+        kind="plain"
+        onPress={() => navigation.navigate('Policies')}
+      />
       {!!error && !user && <Text style={s.error}>{error}</Text>}
     </Page>
   );

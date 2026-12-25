@@ -67,6 +67,7 @@ function Centre() {
       if (!item) return;
       const { destination, target } = item;
       if (destination === 'CHAT' && target) navigation.navigate('Conversation', { id: target });
+      if (destination === 'REPORTS') navigation.navigate('Settings');
       if (destination === 'LISTINGS') navigation.navigate('MyListings');
       if (destination === 'SALES' || destination === 'PURCHASES')
         navigation.navigate('Orders', {

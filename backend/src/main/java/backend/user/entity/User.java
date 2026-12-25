@@ -57,6 +57,16 @@ public class User {
         this.updatedAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
     }
 
+    // Keep the surrogate key for order history, reviews and moderation records.
+    public void closeAccount(String unusableHash) {
+        updateProfile("Deleted member", null, null, null);
+        email = java.util.UUID.randomUUID() + "@deleted.invalid";
+        passwordHash = unusableHash;
+        googleSubject = null;
+        accountStatus = AccountStatus.DEACTIVATED;
+        deletedAt = updatedAt;
+    }
+
     public boolean active() {
         return accountStatus == AccountStatus.ACTIVE && deletedAt == null;
     }

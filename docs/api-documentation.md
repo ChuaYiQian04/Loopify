@@ -106,6 +106,9 @@ The following endpoints require a signed-in member. When updating a record, send
 | Method | Path | Behaviour |
 | --- | --- | --- |
 | GET | `/users/me` | Read the signed-in user's profile and roles. |
+| GET | `/users/me/google-linked` | Check whether this account uses Google sign-in. |
+| POST | `/users/me/password` | Send `currentPassword` and a new `password`. Success revokes all sessions and password reset links. |
+| POST | `/users/me/delete` | Send `confirmation` set to `DELETE` and the current `password` or matching Google ID token in `credential`. Administrators and accounts with open orders or refunds cannot be deleted. The service removes profile details, saved addresses, cart and favourites, withdraws unsold listings, and retains transaction, messaging, review and moderation records. |
 | PUT | `/users/me` | Multipart form with a JSON `profile` part and optional JPEG or PNG `avatar`. Include `version`. |
 | GET | `/users/me/addresses` | List private delivery addresses. |
 | POST | `/users/me/addresses` | Create a saved [address](../backend/src/main/java/backend/user/dto/request/AddressRequest.java). Keep postcodes as strings. |

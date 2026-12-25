@@ -10,10 +10,15 @@ import { navigation } from '../navigation';
 import { problem } from '../api';
 
 type Providers = { webClientId: string; androidEnabled: boolean; iosClientId: string };
-type Props = { busy: boolean; setBusy: (value: boolean) => void; report: (value: string) => void };
+type Props = {
+  verify?: (token: string) => Promise<void>;
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+  report: (value: string) => void;
+};
 const styles = StyleSheet.create({ center: { alignItems: 'center' } });
 
-export default function GoogleLogin({ busy, setBusy, report }: Props) {
+export default function GoogleLogin({ verify, busy, setBusy, report }: Props) {
   const { data } = useResource<Providers>('/auth/providers');
   const { signIn } = useSession();
   if (!data?.webClientId || !(Platform.OS === 'android' ? data.androidEnabled : data.iosClientId))
@@ -31,6 +36,10 @@ export default function GoogleLogin({ busy, setBusy, report }: Props) {
       if (isCancelledResponse(result)) return;
       const credential = result.data.idToken;
       if (!credential) return report('Google did not return a sign-in token. Please try again.');
+      if (verify) {
+        await verify(credential);
+        return;
+      }
       await signIn({ credential });
       navigation.goBack();
     } catch (e) {

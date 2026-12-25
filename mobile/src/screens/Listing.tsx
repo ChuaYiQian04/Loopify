@@ -118,6 +118,13 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
         />
       )}
       <Text style={s.body}>{item.details}</Text>
+      {!own && (
+        <Button
+          kind="plain"
+          label="Report listing"
+          onPress={() => navigation.navigate('Report', { listingId: item.id, title: item.title })}
+        />
+      )}
       <View style={s.line} />
       {item.courier && (
         <View style={s.row}>
