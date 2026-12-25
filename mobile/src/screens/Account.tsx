@@ -1,8 +1,10 @@
+import { useLive } from '../live';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'react-native';
 import { navigation } from '../navigation';
 import {
+  Bell,
   ReceiptText,
   MessagesSquare,
   Tag,
@@ -16,6 +18,7 @@ import { media } from '../api';
 import { useSession } from '../session';
 import { Page, s, Button, Gate } from '../components/ui';
 export default function Account() {
+  const { unread } = useLive();
   const { user, signOut } = useSession();
   const [busy, set] = useState(false);
   const [error, report] = useState('');
@@ -52,6 +55,12 @@ export default function Account() {
             onPress={() => navigation.navigate('EditProfile')}
           />
           <View style={s.line} />
+          <Button
+            kind="secondary"
+            icon={Bell}
+            label={unread ? 'Notifications (' + unread + ')' : 'Notifications'}
+            onPress={() => navigation.navigate('Notifications')}
+          />
           <Button
             kind="secondary"
             icon={ReceiptText}

@@ -16,6 +16,7 @@ import Listing from './src/screens/Listing';
 import Login from './src/screens/Login';
 import EditProfile from './src/screens/EditProfile';
 import MyListings from './src/screens/MyListings';
+import Notifications from './src/screens/Notifications';
 import Seller from './src/screens/Seller';
 import Checkout from './src/screens/Checkout';
 import Orders from './src/screens/Orders';
@@ -92,6 +93,7 @@ export default function App() {
             <Stack.Screen name="Login" component={Login} />
             <Stack.Screen name="EditProfile" component={EditProfile} />
             <Stack.Screen name="MyListings" component={MyListings} />
+            <Stack.Screen name="Notifications" component={Notifications} />
             <Stack.Screen name="Seller" component={Seller} />
             <Stack.Screen name="Checkout" component={Checkout} />
             <Stack.Screen name="Orders" component={Orders} />

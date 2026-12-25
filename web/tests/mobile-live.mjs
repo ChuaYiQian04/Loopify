@@ -8,6 +8,25 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   page.setDefaultTimeout(10000)
   const errors = []
+  let subscribed = false
+  async function isolateSocket(client) {
+    client.on('websocket', socket => {
+      socket.on('framesent', ({ payload }) => {
+        if (String(payload).includes('/user/queue/notifications')) subscribed = true
+      })
+    })
+    await client.addInitScript((apiPort) => {
+      const NativeSocket = window.WebSocket
+      window.WebSocket = class extends NativeSocket {
+        constructor(url, protocols) {
+          const endpoint = new URL(url)
+          if (endpoint.pathname === '/api/ws') endpoint.host = '127.0.0.1:' + apiPort
+          super(endpoint.href, protocols)
+        }
+      }
+    }, port)
+  }
+  await isolateSocket(page)
   let expired = false
   let renewals = 0
   const checkoutKeys = []
@@ -216,6 +235,7 @@ try {
   await visible('Your offer \u00b7 RM 200.00')
 
   const seller = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await isolateSocket(seller)
   seller.on('pageerror', (error) => errors.push(error.message))
   seller.setDefaultTimeout(12000)
   await seller.route('**/api/**', routeApi)
@@ -304,6 +324,11 @@ try {
   await click('Back')
   await click('Back')
   await tab('Account')
+  expect(subscribed).toBe(true)
+  await page.getByRole('button', { name: /^Notifications/ }).click()
+  await click('Mark all as read')
+  await visible('0 unread')
+  await click('Back')
   await click('Log out')
   await visible('Log in or create an account to save listings and use your cart.')
   expect(errors).toEqual([])

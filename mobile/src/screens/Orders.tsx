@@ -16,7 +16,11 @@ import { PaymentPanel } from '../components/PaymentPanel';
 export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders'>) {
   const { user } = useSession();
   return user ? (
-    <History key={user.id} placed={route.params?.placed ?? []} />
+    <History
+      initialSales={!!route.params?.sales}
+      key={user.id}
+      placed={route.params?.placed ?? []}
+    />
   ) : (
     <Page back>
       <Gate title="Log in to view your orders." />
@@ -24,8 +28,8 @@ export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders
   );
 }
 
-function History({ placed }: { placed: number[] }) {
-  const [sales, change] = useState(false);
+function History({ placed, initialSales }: { placed: number[]; initialSales: boolean }) {
+  const [sales, change] = useState(initialSales);
   const [opened, open] = useState<number | undefined>(placed.length === 1 ? placed[0] : undefined);
   const { data, error, refresh, loading } = useResource<Order[]>(
     sales ? '/orders/sales' : '/orders',

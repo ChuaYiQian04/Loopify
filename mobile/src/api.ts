@@ -48,7 +48,8 @@ export type Catalogue = {
   cities: string[];
   conditions: string[];
 };
-type Tokens = { accessToken: string; refreshToken: string };
+let expiresAt = 0;
+type Tokens = { expiresIn: number; accessToken: string; refreshToken: string };
 let tokens: Tokens | undefined;
 let epoch = 0;
 let onExpired = () => {};
@@ -69,6 +70,7 @@ async function save(value?: Tokens) {
   if (!value) tokens = undefined;
   await writeToken(key, value?.refreshToken);
   tokens = value;
+  expiresAt = value ? Date.now() + value.expiresIn * 1000 : 0;
 }
 async function renew(refreshToken: string) {
   try {
@@ -83,6 +85,13 @@ async function renew(refreshToken: string) {
     throw e;
   }
   return true;
+}
+export function socketSession() {
+  return exclusive(async () => {
+    if (!tokens) return;
+    if (expiresAt < Date.now() + 10000 && !(await renew(tokens.refreshToken))) return;
+    return { authorization: 'Bearer ' + tokens.accessToken, expiresAt };
+  });
 }
 export function restore(expired: () => void) {
   onExpired = expired;

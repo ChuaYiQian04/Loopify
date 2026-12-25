@@ -1,3 +1,4 @@
+import { useLive } from './live';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -72,13 +73,14 @@ export function useFeed<T>(
   merge?: (prev: T | undefined, next: T) => T,
   onVisible?: (data: T) => void,
 ) {
+  const { inbox } = useLive();
   const [data, set] = useState<T>();
   const [error, report] = useState('');
   const [revision, bump] = useState(0);
   const refresh = useCallback(() => bump((n) => n + 1), []);
   useFocusEffect(
     useCallback(() => {
-      let generation = revision;
+      let generation = revision + inbox;
       let timer: ReturnType<typeof setTimeout>;
       async function load(current: number) {
         try {
@@ -106,7 +108,7 @@ export function useFeed<T>(
         stop();
         listener.remove();
       };
-    }, [path, merge, onVisible, revision]),
+    }, [path, merge, onVisible, revision, inbox]),
   );
   return { data, error, refresh, set };
 }

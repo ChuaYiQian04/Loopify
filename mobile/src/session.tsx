@@ -1,3 +1,4 @@
+import { LiveProvider } from './live';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import * as api from './api';
@@ -82,7 +83,9 @@ export function SessionProvider({
         )
       : loading;
   return (
-    <Session.Provider value={{ user, signIn, signOut, updateUser }}>{children}</Session.Provider>
+    <Session.Provider value={{ user, signIn, signOut, updateUser }}>
+      <LiveProvider userId={user?.id}>{children}</LiveProvider>
+    </Session.Provider>
   );
 }
 

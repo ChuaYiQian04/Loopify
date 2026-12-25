@@ -8,9 +8,10 @@ export type TabRoutes = {
 };
 export type Routes = {
   Tabs: NavigatorScreenParams<TabRoutes> | undefined;
+  Notifications: undefined;
   Seller: { id: number };
   Checkout: undefined;
-  Orders: { placed: number[] } | undefined;
+  Orders: { placed: number[]; sales?: boolean } | undefined;
   Inbox: undefined;
   Conversation: { id: number };
   Login: undefined;
