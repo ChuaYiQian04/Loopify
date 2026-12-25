@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Image } from 'react-native';
 import { navigation } from '../navigation';
 import {
+  ReceiptText,
   MessagesSquare,
   Tag,
   Heart,
@@ -51,6 +52,12 @@ export default function Account() {
             onPress={() => navigation.navigate('EditProfile')}
           />
           <View style={s.line} />
+          <Button
+            kind="secondary"
+            icon={ReceiptText}
+            label="My orders"
+            onPress={() => navigation.navigate('Orders')}
+          />
           <Button
             kind="secondary"
             icon={MessagesSquare}

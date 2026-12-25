@@ -1,0 +1,162 @@
+import { useEffect, useState } from 'react';
+import { Text, View, RefreshControl } from 'react-native';
+import { RefreshCw } from 'lucide-react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { Routes } from '../navigation';
+import { money, request, problem } from '../api';
+import { useResource, useSession } from '../session';
+import { stamp } from '../format';
+import type { Order } from '../purchase';
+import { Button, IconButton, Page, Gate, s, State } from '../components/ui';
+import { Summary } from '../components/PurchaseSummary';
+import { PaymentPanel } from '../components/PaymentPanel';
+
+export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders'>) {
+  const { user } = useSession();
+  return user ? (
+    <History key={user.id} placed={route.params?.placed ?? []} />
+  ) : (
+    <Page back>
+      <Gate title="Log in to view your orders." />
+    </Page>
+  );
+}
+
+function History({ placed }: { placed: number[] }) {
+  const [sales, change] = useState(false);
+  const [opened, open] = useState<number | undefined>(placed.length === 1 ? placed[0] : undefined);
+  const { data, error, refresh, loading } = useResource<Order[]>(
+    sales ? '/orders/sales' : '/orders',
+  );
+  const pending = data?.filter((o) => o.status === 'PENDING_PAYMENT') ?? [];
+  const due = Math.min(...pending.map((o) => Date.parse(o.due)));
+  useEffect(() => {
+    if (!Number.isFinite(due)) return;
+    const timer = setTimeout(refresh, Math.max(2000, due - Date.now() + 500));
+    return () => clearTimeout(timer);
+  }, [due, refresh]);
+  function switchView(value: boolean) {
+    change(value);
+    open(undefined);
+  }
+  const orders = data
+    ?.slice()
+    .sort((a, b) => Number(placed.includes(b.id)) - Number(placed.includes(a.id)));
+  return (
+    <Page
+      back
+      refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}
+    >
+      <View style={s.between}>
+        <Text style={s.title}>My orders</Text>
+        <IconButton icon={RefreshCw} label="Refresh orders" onPress={refresh} />
+      </View>
+      <View style={s.row}>
+        <Button
+          label="Purchases"
+          kind={sales ? 'secondary' : 'primary'}
+          onPress={() => switchView(false)}
+        />
+        <Button
+          label="Sales"
+          kind={sales ? 'primary' : 'secondary'}
+          onPress={() => switchView(true)}
+        />
+      </View>
+      {!orders ? (
+        <State error={error} refresh={refresh} />
+      ) : !orders.length ? (
+        <Text style={s.muted}>{sales ? 'No paid sales yet.' : 'No purchases yet.'}</Text>
+      ) : (
+        <>
+          {!sales && pending.length > 1 && (
+            <Text style={s.muted}>Pay each seller separately before the reservation expires.</Text>
+          )}
+          {orders.map((o) => (
+            <View key={o.id} style={s.group}>
+              <View style={s.line} />
+              <View style={s.between}>
+                <Text style={[s.strong, s.grow]}>
+                  Order #{o.id} · {sales ? o.buyer : o.seller}
+                </Text>
+                <Text style={s.link}>
+                  {o.status === 'PENDING_PAYMENT'
+                    ? 'Awaiting payment'
+                    : o.status[0] + o.status.slice(1).toLowerCase().replace(/_/g, ' ')}
+                </Text>
+              </View>
+              <Text style={s.muted}>{stamp(o.placedAt)}</Text>
+              {o.items.map((item, index) => (
+                <View key={index} style={s.between}>
+                  <Text style={[s.grow, s.body]}>{item.title}</Text>
+                  <Text style={s.body}>{money(item.price)}</Text>
+                </View>
+              ))}
+              <Text style={s.muted}>
+                {[
+                  o.method === 'COURIER' ? 'Courier' : 'Self-pickup',
+                  o.recipient,
+                  o.phone,
+                  o.destination,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+              <Summary subtotal={o.subtotal} shipping={o.shipping} />
+              {!sales && (
+                <>
+                  {o.status === 'PENDING_PAYMENT' && (
+                    <Text style={s.link}>Pay by {stamp(o.due)}</Text>
+                  )}
+                  <Button
+                    kind={
+                      o.status === 'PENDING_PAYMENT' && opened !== o.id ? 'primary' : 'secondary'
+                    }
+                    label={
+                      opened === o.id
+                        ? 'Hide payment'
+                        : o.status === 'PENDING_PAYMENT'
+                        ? 'Pay now'
+                        : 'Payment details'
+                    }
+                    onPress={() => open(opened === o.id ? undefined : o.id)}
+                  />
+                  {opened === o.id && <OrderActions order={o} refresh={refresh} />}
+                </>
+              )}
+            </View>
+          ))}
+        </>
+      )}
+    </Page>
+  );
+}
+
+function OrderActions({ order, refresh }: { order: Order; refresh: () => void }) {
+  const [confirm, ask] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, report] = useState('');
+  async function cancel() {
+    setBusy(true);
+    report('');
+    try {
+      await request('/orders/' + order.id + '/cancel', 'POST');
+      ask(false);
+    } catch (e) {
+      report(problem(e));
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  }
+  if (order.status === 'PENDING_PAYMENT' && confirm)
+    return (
+      <View style={s.group}>
+        <Text style={s.body}>Cancel this order and release its reserved items?</Text>
+        {!!error && <Text style={s.error}>{error}</Text>}
+        <Button label="Confirm cancellation" kind="danger" disabled={busy} onPress={cancel} />
+        <Button label="Keep order" kind="plain" disabled={busy} onPress={() => ask(false)} />
+      </View>
+    );
+  return <PaymentPanel order={order} refresh={refresh} cancel={() => ask(true)} />;
+}

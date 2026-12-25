@@ -1,9 +1,10 @@
+import { stamp } from '../format';
 import { Pressable, Text, View, Image } from 'react-native';
 import { MessageCircle } from 'lucide-react-native';
 import { navigation } from '../navigation';
 import { useSession } from '../session';
 import { media } from '../api';
-import { useFeed, stamp, type Summary } from '../chat';
+import { useFeed, type Summary } from '../chat';
 import { Page, s, State, Gate, color } from '../components/ui';
 
 export default function Inbox() {

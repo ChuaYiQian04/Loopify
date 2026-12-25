@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { Pressable, Text, View, RefreshControl } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
-import { type Listing, money, request, problem } from '../api';
+import { money, request, problem } from '../api';
 import { useSession, useResource } from '../session';
-import { Page, Photo, s, IconButton, State, Gate } from '../components/ui';
+import { Button, Page, Photo, s, IconButton, State, Gate } from '../components/ui';
 import { openListing } from '../components/Products';
-type Line = Pick<Listing, 'title' | 'seller' | 'image' | 'price'> & {
-  offerId: number | null;
-  listingId: number;
-  available: boolean;
-};
+import { navigation } from '../navigation';
+import type { Line } from '../purchase';
 export default function Cart() {
   const { user } = useSession();
   const { data, error, loading, refresh } = useResource<Line[]>(user ? '/cart' : null);
@@ -70,10 +67,11 @@ export default function Cart() {
               {money(data.reduce((sum, l) => sum + (l.available ? l.price : 0), 0))}
             </Text>
           </View>
-          <Text style={s.muted}>
-            Continue checkout on the Loopify website using the same account. Delivery is calculated
-            there.
-          </Text>
+          <Button
+            label="Checkout"
+            disabled={busy || loading || !data.some((line) => line.available)}
+            onPress={() => navigation.navigate('Checkout')}
+          />
         </>
       )}
     </Page>

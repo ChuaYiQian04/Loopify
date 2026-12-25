@@ -50,27 +50,11 @@ export type Thread = {
   };
 };
 
-export function stamp(at: string) {
-  return new Date(at).toLocaleString('en-MY', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
 // Preserve sub-millisecond ordering for server read receipts.
 export function instant(at: string) {
   const [seconds, fraction = ''] = at.slice(0, -1).split('.');
   return seconds + '.' + fraction.padEnd(6, '0');
 }
-// A non-secret UUID for deduplicating retries on native runtimes without randomUUID.
-export function messageKey() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const n = Math.floor(Math.random() * 16);
-    return (ch === 'x' ? n : 8 + (n % 4)).toString(16);
-  });
-}
-
 export function mergeThread(previous: Thread | undefined, latest: Thread) {
   if (!previous || !latest.more) return latest;
   const overlap = previous.events.findIndex((e) => e.at === latest.events[0]?.at);

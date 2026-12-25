@@ -1,3 +1,4 @@
+import { stamp, requestKey } from '../format';
 import { useState, useRef } from 'react';
 import {
   FlatList,
@@ -21,9 +22,7 @@ import {
   useFeed,
   mergeThread,
   markRead,
-  messageKey,
   instant,
-  stamp,
   verbs,
   type Thread,
   type Activity,
@@ -113,7 +112,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
   async function send() {
     const body = draft.trim();
     if (busy || !body) return;
-    if (retry.current?.body !== body) retry.current = { body, key: messageKey() };
+    if (retry.current?.body !== body) retry.current = { body, key: requestKey() };
     setBusy(true);
     report('');
     try {

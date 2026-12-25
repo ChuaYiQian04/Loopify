@@ -1,9 +1,10 @@
+import { stamp } from '../format';
 import { useState } from 'react';
 import { Text, View, ScrollView, StyleSheet } from 'react-native';
 import { Tag } from 'lucide-react-native';
 import { request, money } from '../api';
 import { accountError } from '../account';
-import { stamp, type Thread } from '../chat';
+import { type Thread } from '../chat';
 import { validAmount } from '../selling';
 import { Button, Field, s } from './ui';
 

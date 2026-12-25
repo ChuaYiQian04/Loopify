@@ -38,7 +38,17 @@ class MobileBrowserTests extends ApiTestSupport {
                 SELECT u.id,c.id,'Oak writing desk','Solid wood',250,'GOOD','Ipoh','Perak',0,'ACTIVE'
                 FROM users u CROSS JOIN categories c WHERE u.email='seller@example.org' AND c.slug='furniture'
                 """);
-        jdbc.update("INSERT INTO listing_images(listing_id, storage_key, position) SELECT id,'desk.jpg',0 FROM listings");
+        register("second@example.org");
+        jdbc.update("""
+                INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,city,state_region,courier_fee,listing_status)
+                SELECT u.id,c.id,i.title,'Used furniture',i.price,'GOOD','Ipoh','Perak',i.fee,'ACTIVE'
+                FROM users u JOIN (
+                    SELECT 'seller@example.org' email,'Desk lamp' title,10 price,5 fee
+                    UNION ALL SELECT 'seller@example.org','Folding chair',20,8
+                    UNION ALL SELECT 'second@example.org','Side table',30,4
+                ) i ON u.email=i.email CROSS JOIN categories c WHERE c.slug='furniture'
+                """);
+        jdbc.update("INSERT INTO listing_images(listing_id, storage_key, position) SELECT id,CONCAT('item-',id,'.jpg'),0 FROM listings");
         Path log = temp.resolve("browser.log");
         var process = new ProcessBuilder("node", "tests/mobile-live.mjs", Integer.toString(port))
                 .directory(new File("../web")).redirectErrorStream(true).redirectOutput(log.toFile()).start();

@@ -16,6 +16,8 @@ import Listing from './src/screens/Listing';
 import Login from './src/screens/Login';
 import EditProfile from './src/screens/EditProfile';
 import MyListings from './src/screens/MyListings';
+import Checkout from './src/screens/Checkout';
+import Orders from './src/screens/Orders';
 import Inbox from './src/screens/Inbox';
 import Conversation from './src/screens/Conversation';
 import Addresses from './src/screens/Addresses';
@@ -89,6 +91,8 @@ export default function App() {
             <Stack.Screen name="Login" component={Login} />
             <Stack.Screen name="EditProfile" component={EditProfile} />
             <Stack.Screen name="MyListings" component={MyListings} />
+            <Stack.Screen name="Checkout" component={Checkout} />
+            <Stack.Screen name="Orders" component={Orders} />
             <Stack.Screen name="Inbox" component={Inbox} />
             <Stack.Screen name="Conversation" component={Conversation} />
             <Stack.Screen name="Addresses" component={Addresses} />

@@ -19,7 +19,11 @@ const fields = [
   ['countryCode', 'Country code', 2],
 ] as const;
 type Draft = Record<(typeof fields)[number][0], string>;
-type Address = Omit<Draft, 'line2'> & { id: number; updatedAt: string; line2: string | null };
+export type Address = Omit<Draft, 'line2'> & {
+  id: number;
+  updatedAt: string;
+  line2: string | null;
+};
 function empty(user: Profile): Draft {
   return {
     label: '',

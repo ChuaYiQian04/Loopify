@@ -10,6 +10,7 @@ try {
   const errors = []
   let expired = false
   let renewals = 0
+  const checkoutKeys = []
   page.on('pageerror', (error) => errors.push(error.message))
   // Keep preview API requests inside the temporary Spring Boot test instance.
   const routeApi = async (route) => {
@@ -22,6 +23,11 @@ try {
     if (url.pathname === '/api/auth/refresh' && route.request().method() === 'POST') renewals++
     url.host = '127.0.0.1:' + port
     const response = await route.fetch({ url: url.href })
+    // Lose the first response after the backend has already reserved the items.
+    if (url.pathname === '/api/checkout' && route.request().method() === 'POST') {
+      checkoutKeys.push(route.request().postDataJSON().key)
+      if (checkoutKeys.length === 1 && response.ok()) return route.abort('failed')
+    }
     await route.fulfill({ response })
   }
   await page.route('**/api/**', routeApi)
@@ -88,6 +94,38 @@ try {
   await fill('Address label', 'Office')
   await click('Save address')
   await visible('Office')
+  await click('Back')
+  for (const title of ['Desk lamp, RM 10.00', 'Folding chair, RM 20.00', 'Side table, RM 30.00']) {
+    await tab('Home')
+    await click(title)
+    await click('Add to cart')
+    await visible('Subtotal')
+  }
+  await click('Checkout')
+  await visible('RM 72.00')
+  await page.getByRole('checkbox', { name: 'Folding chair' }).click()
+  await visible('RM 49.00')
+  await page.getByRole('checkbox', { name: 'Folding chair' }).click()
+  await click('Review order')
+  await visible('Order total \u00b7 RM 38.00')
+  await visible('Order total \u00b7 RM 34.00')
+  await click('Place 2 orders')
+  await visible('Cannot reach Loopify. Check your connection and try again.')
+  await click('Place 2 orders')
+  const unpaid = page.getByRole('button', { name: 'Pay now', exact: true })
+  await expect(unpaid).toHaveCount(2)
+  expect(checkoutKeys).toHaveLength(2)
+  expect(checkoutKeys[1]).toBe(checkoutKeys[0])
+  for (const remaining of [1, 0]) {
+    await unpaid.first().click()
+    await click('Cancel order')
+    await click('Confirm cancellation')
+    await expect(unpaid).toHaveCount(remaining)
+    await expect(page.getByText('Cancelled', { exact: true })).toHaveCount(2 - remaining)
+  }
+  await click('Back')
+  await tab('Account')
+  await click('Delivery addresses')
   await click('Delete')
   await click('Cancel')
   await visible('Office')
@@ -178,13 +216,32 @@ try {
   await click('Add to cart')
   await visible('Agreed price')
   await visible('RM 220.00')
-  await click('Remove Oak writing desk')
+  await click('Checkout')
+  await visible('Add delivery address')
+  await page.getByRole('radio', { name: 'Self-pickup' }).click()
+  await fill('Agreed pickup location', 'Ipoh station')
+  await click('Review order')
+  await visible('Self-pickup \u00b7 Ipoh station')
+  await click('Place order')
+  await visible('Awaiting payment')
+  await click('Simulate decline')
+  await visible('Payment declined. Try again before the reservation expires.')
+  await page.getByRole('radio', { name: 'Wallet' }).click()
+  await click('Simulate payment \u00b7 RM 220.00')
+  await visible('Wallet \u00b7 RM 220.00')
+  await visible('Paid')
+  await click('Back')
   await visible('Your cart is empty.')
   await respond('Block')
   await respond('Confirm block')
   await respond('Unblock')
   await respond('Confirm unblock')
   await expect(seller.getByRole('button', { name: 'Block', exact: true })).toBeVisible()
+  await respond('Back')
+  await respond('Back')
+  await respond('My orders')
+  await respond('Sales')
+  await expect(seller.getByText('RM 220.00', { exact: true }).filter({ visible: true }).first()).toBeVisible()
   await seller.close()
   await tab('Account')
   await click('Log out')
