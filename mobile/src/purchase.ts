@@ -12,7 +12,17 @@ export type Line = Pick<
 };
 type Method = 'COURIER' | 'SELF_PICKUP';
 export type Choice = { method?: Method; addressId?: number; location?: string };
+export type Delivery = {
+  status: 'PREPARING' | 'SHIPPED' | 'READY_FOR_PICKUP' | 'DELIVERED' | 'COLLECTED' | 'CANCELLED';
+  courier: string | null;
+  tracking: string | null;
+  shippedAt: string | null;
+  readyAt: string | null;
+  confirmedAt: string | null;
+};
 export type Order = {
+  delivery: Delivery | null;
+  paidAt: string | null;
   id: number;
   seller: string;
   buyer: string;
@@ -42,6 +52,7 @@ export type Attempt = {
   refund: 'NONE' | 'PENDING' | 'SUCCEEDED' | 'FAILED';
   createdAt: string;
   processedAt: string | null;
+  refundedAt: string | null;
 };
 
 export function groupCart(

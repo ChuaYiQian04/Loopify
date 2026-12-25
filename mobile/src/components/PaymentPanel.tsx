@@ -25,6 +25,7 @@ export function PaymentPanel({
   const path = '/orders/' + order.id + '/payments';
   const history = useResource<Attempt[]>(path);
   const [method, select] = useState<PaymentMethod>('SIMULATED_CARD');
+  const [confirmRefund, askRefund] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, report] = useState('');
   const retry = useRef<{ key: string; method: PaymentMethod; previous?: string } | null>(null);
@@ -35,6 +36,33 @@ export function PaymentPanel({
     latest?.status !== 'SUCCEEDED' &&
     latest?.status !== 'CANCELLED' &&
     Date.parse(order.due) > Date.now();
+  const canRefund =
+    order.status === 'PAID' &&
+    order.delivery?.status === 'PREPARING' &&
+    latest?.status === 'SUCCEEDED' &&
+    latest.refund === 'NONE';
+  const resumeRefund =
+    order.status === 'REFUND_PENDING' &&
+    latest?.status === 'SUCCEEDED' &&
+    (latest.refund === 'PENDING' || latest.refund === 'FAILED');
+  async function refund(outcome: 'SUCCEEDED' | 'FAILED') {
+    if (busy || history.loading || !latest || !(resumeRefund || (confirmRefund && canRefund)))
+      return;
+    setBusy(true);
+    report('');
+    const url = path + '/' + encodeURIComponent(latest.reference) + '/refund';
+    try {
+      if (canRefund) await request(url, 'POST');
+      await request(url + '/result', 'POST', { outcome });
+      askRefund(false);
+    } catch {
+      report('Could not verify the refund. Check the order status and payment history.');
+    } finally {
+      history.refresh();
+      refresh();
+      setBusy(false);
+    }
+  }
   async function pay(outcome: 'SUCCEEDED' | 'FAILED') {
     if (busy || !paying || history.loading) return;
     setBusy(true);
@@ -114,6 +142,43 @@ export function PaymentPanel({
           />
         </>
       )}
+      {canRefund && !confirmRefund && (
+        <Button
+          label="Request full refund"
+          kind="secondary"
+          disabled={busy || history.loading}
+          onPress={() => askRefund(true)}
+        />
+      )}
+      {(resumeRefund || (canRefund && confirmRefund)) && (
+        <View style={s.group}>
+          <Text style={s.strong}>Full refund of {money(order.total)}</Text>
+          <Text style={s.body}>
+            {resumeRefund
+              ? 'Delivery is cancelled. Finish the simulated refund.'
+              : 'Starting a simulated refund cancels delivery immediately, even if the refund fails. You can retry a failed refund.'}
+          </Text>
+          <Button
+            label={resumeRefund ? 'Retry refund' : 'Confirm refund'}
+            disabled={busy || history.loading}
+            onPress={() => refund('SUCCEEDED')}
+          />
+          <Button
+            label="Simulate refund failure"
+            kind="secondary"
+            disabled={busy || history.loading}
+            onPress={() => refund('FAILED')}
+          />
+          {canRefund && (
+            <Button
+              label="Keep order"
+              kind="plain"
+              disabled={busy || history.loading}
+              onPress={() => askRefund(false)}
+            />
+          )}
+        </View>
+      )}
       {!!history.data.length && <Text style={s.strong}>Payment history</Text>}
       {history.data.map((a) => (
         <View key={a.reference} style={s.fieldGroup}>
@@ -127,6 +192,7 @@ export function PaymentPanel({
           <Text selectable style={s.muted}>
             {a.reference}
           </Text>
+          {!!a.refundedAt && <Text style={s.muted}>{stamp(a.refundedAt)}</Text>}
           {a.refund !== 'NONE' && (
             <Text style={s.link}>
               {a.refund === 'SUCCEEDED'

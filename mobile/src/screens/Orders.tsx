@@ -9,6 +9,7 @@ import { stamp } from '../format';
 import type { Order } from '../purchase';
 import { Button, IconButton, Page, Gate, s, State } from '../components/ui';
 import { Summary } from '../components/PurchaseSummary';
+import { DeliveryPanel } from '../components/DeliveryPanel';
 import { PaymentPanel } from '../components/PaymentPanel';
 
 export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders'>) {
@@ -103,6 +104,15 @@ function History({ placed }: { placed: number[] }) {
                   .join(' · ')}
               </Text>
               <Summary subtotal={o.subtotal} shipping={o.shipping} />
+              {o.delivery && (
+                <DeliveryPanel
+                  key={o.delivery.status}
+                  order={o}
+                  delivery={o.delivery}
+                  sales={sales}
+                  refresh={refresh}
+                />
+              )}
               {!sales && (
                 <>
                   {o.status === 'PENDING_PAYMENT' && (
@@ -110,13 +120,18 @@ function History({ placed }: { placed: number[] }) {
                   )}
                   <Button
                     kind={
-                      o.status === 'PENDING_PAYMENT' && opened !== o.id ? 'primary' : 'secondary'
+                      (o.status === 'PENDING_PAYMENT' || o.status === 'REFUND_PENDING') &&
+                      opened !== o.id
+                        ? 'primary'
+                        : 'secondary'
                     }
                     label={
                       opened === o.id
                         ? 'Hide payment'
                         : o.status === 'PENDING_PAYMENT'
                         ? 'Pay now'
+                        : o.status === 'REFUND_PENDING'
+                        ? 'Resume refund'
                         : 'Payment details'
                     }
                     onPress={() => open(opened === o.id ? undefined : o.id)}
