@@ -102,14 +102,7 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
       <Text style={s.muted}>
         {item.condition} · {item.city}, {item.stateRegion}
       </Text>
-      {!own && (
-        <Button
-          label="Add to cart"
-          icon={ShoppingBag}
-          disabled={busy}
-          onPress={add}
-        />
-      )}
+      {!own && <Button label="Add to cart" icon={ShoppingBag} disabled={busy} onPress={add} />}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
           {error}
@@ -140,6 +133,11 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
       )}
       <View style={s.line} />
       <Text style={s.strong}>Listed by {item.seller}</Text>
+      <Button
+        kind="secondary"
+        label="View seller profile"
+        onPress={() => navigation.navigate('Seller', { id: item.sellerId })}
+      />
     </>
   );
 }

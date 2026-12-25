@@ -20,7 +20,11 @@ export type Delivery = {
   readyAt: string | null;
   confirmedAt: string | null;
 };
+export type Review = { rating: number; comment: string | null; createdAt: string };
 export type Order = {
+  reviewed: boolean;
+  myReview: Review | null;
+  receivedReview: Review | null;
   delivery: Delivery | null;
   paidAt: string | null;
   id: number;

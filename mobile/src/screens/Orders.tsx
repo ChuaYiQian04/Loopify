@@ -9,6 +9,7 @@ import { stamp } from '../format';
 import type { Order } from '../purchase';
 import { Button, IconButton, Page, Gate, s, State } from '../components/ui';
 import { Summary } from '../components/PurchaseSummary';
+import { OrderReview } from '../components/Reviews';
 import { DeliveryPanel } from '../components/DeliveryPanel';
 import { PaymentPanel } from '../components/PaymentPanel';
 
@@ -113,6 +114,7 @@ function History({ placed }: { placed: number[] }) {
                   refresh={refresh}
                 />
               )}
+              {o.status === 'COMPLETED' && <OrderReview order={o} refresh={refresh} />}
               {!sales && (
                 <>
                   {o.status === 'PENDING_PAYMENT' && (
