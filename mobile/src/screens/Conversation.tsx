@@ -15,7 +15,7 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { ArrowLeft, Send } from 'lucide-react-native';
+import { ChevronLeft, Send } from 'lucide-react-native';
 import { useSession } from '../session';
 import { request, money, problem } from '../api';
 import {
@@ -42,22 +42,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bubble: {
-    paddingVertical: 9,
+    paddingVertical: 11,
     paddingHorizontal: 13,
     borderRadius: 17,
-    maxWidth: '87%',
+    maxWidth: '82%',
     gap: 3,
     marginVertical: 4,
   },
-  mine: { alignSelf: 'flex-end', backgroundColor: color.wash, borderBottomRightRadius: 4 },
+  mine: { alignSelf: 'flex-end', backgroundColor: color.green, borderBottomRightRadius: 4 },
   theirs: {
     alignSelf: 'flex-start',
-    backgroundColor: 'white',
+    backgroundColor: color.sand,
     borderBottomLeftRadius: 4,
-    borderColor: color.line,
+    borderColor: color.sand,
     borderWidth: 1,
   },
-  input: { maxHeight: 96, paddingVertical: 10 },
+  input: { borderRadius: 23, maxHeight: 96, paddingVertical: 10 },
   send: { backgroundColor: color.wash },
 });
 
@@ -65,7 +65,7 @@ export default function Conversation({ route }: NativeStackScreenProps<Routes, '
   const { user } = useSession();
   if (!user)
     return (
-      <Page back>
+      <Page back title="Messages">
         <Gate title="Log in to read your messages." />
       </Page>
     );
@@ -85,7 +85,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
   const list = useRef<FlatList<Activity>>(null);
   if (!data)
     return (
-      <Page back>
+      <Page back title="Messages">
         <State error={error} refresh={refresh} />
       </Page>
     );
@@ -146,17 +146,17 @@ function Chat({ id, userId }: { id: number; userId: number }) {
     return (
       <View style={[styles.bubble, own ? styles.mine : styles.theirs]}>
         {item.type !== 'MESSAGE' && (
-          <Text style={s.link}>
+          <Text style={[s.link, own && s.white]}>
             {item.actor === null ? 'Offer' : own ? 'You' : c.name} {verbs[item.type]}{' '}
             {item.amount !== null && money(item.amount)}
           </Text>
         )}
         {!!item.text && (
-          <Text selectable style={s.body}>
+          <Text selectable style={[s.body, own && s.white]}>
             {item.text}
           </Text>
         )}
-        <Text style={s.muted}>
+        <Text style={[s.muted, own && s.white]}>
           {stamp(item.at)}
           {seen ? ' · Seen' : ''}
         </Text>
@@ -174,9 +174,9 @@ function Chat({ id, userId }: { id: number; userId: number }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={s.row}>
-          <IconButton icon={ArrowLeft} label="Back" onPress={() => navigation.goBack()} />
+          <IconButton icon={ChevronLeft} label="Back" onPress={() => navigation.goBack()} />
           <View style={s.grow}>
-            <Text style={s.heading} numberOfLines={1}>
+            <Text style={s.strong} numberOfLines={1}>
               {c.name}
             </Text>
             <Text style={s.muted} numberOfLines={1}>

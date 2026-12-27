@@ -181,12 +181,12 @@ export function PaymentPanel({
       )}
       {!!history.data.length && <Text style={s.strong}>Payment history</Text>}
       {history.data.map((a) => (
-        <View key={a.reference} style={s.fieldGroup}>
+        <View key={a.reference} style={s.note}>
           <View style={s.between}>
             <Text style={s.body}>
               {methods[a.method]} · {money(a.amount)}
             </Text>
-            <Text style={s.link}>{labels[a.status]}</Text>
+            <Text style={s.status}>{labels[a.status]}</Text>
           </View>
           <Text style={s.muted}>{stamp(a.processedAt ?? a.createdAt)}</Text>
           <Text selectable style={s.muted}>

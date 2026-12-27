@@ -1,10 +1,11 @@
+import { Eye, EyeOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { navigation } from '../navigation';
 import { isAxiosError } from 'axios';
 import { useSession } from '../session';
 import { problem, recover, register } from '../api';
-import { Page, s, Field, Button } from '../components/ui';
+import { Page, s, Field, Button, Brand, IconButton } from '../components/ui';
 import GoogleLogin from '../components/GoogleLogin';
 
 type Mode = 'Log in' | 'Create account' | 'Reset password';
@@ -63,10 +64,21 @@ export default function Login() {
     }
   }
   return (
-    <Page back>
-      <Text style={s.title}>{mode}</Text>
+    <Page back action={<Brand />}>
+      <View style={[s.fieldGroup, s.ruleRow]}>
+        <Text accessibilityRole="header" style={s.title}>
+          {mode}
+        </Text>
+        <Text style={s.body}>
+          {mode === 'Reset password'
+            ? 'Enter your account email to receive a reset link.'
+            : mode === 'Create account'
+            ? 'Create a profile to buy and sell on Loopify.'
+            : 'Sign in to manage your listings, messages and orders.'}
+        </Text>
+      </View>
       {!!message && (
-        <Text accessibilityLiveRegion="polite" style={s.body}>
+        <Text accessibilityLiveRegion="polite" style={[s.body, s.note]}>
           {message}
         </Text>
       )}
@@ -93,6 +105,13 @@ export default function Login() {
           <Field
             label="Password"
             secureTextEntry={!visible}
+            trailing={
+              <IconButton
+                label={visible ? 'Hide password' : 'Show password'}
+                icon={visible ? EyeOff : Eye}
+                onPress={() => show(!visible)}
+              />
+            }
             autoComplete={mode === 'Log in' ? 'current-password' : 'new-password'}
             value={password}
             onChangeText={setPassword}
@@ -104,11 +123,6 @@ export default function Login() {
             <Text style={s.muted}>12 to 72 characters, up to 72 bytes.</Text>
           )}
           <View style={s.between}>
-            <Button
-              kind="plain"
-              label={visible ? 'Hide password' : 'Show password'}
-              onPress={() => show(!visible)}
-            />
             {mode === 'Log in' && (
               <Button
                 kind="plain"
@@ -130,16 +144,25 @@ export default function Login() {
         label={busy ? 'Please wait…' : mode === 'Reset password' ? 'Email reset link' : mode}
         onPress={submit}
       />
+
+      {mode !== 'Reset password' && <GoogleLogin busy={busy} setBusy={setBusy} report={report} />}
+      <View style={s.section}>
+        <View style={s.between}>
+          <Text style={[s.body, s.grow]}>
+            {mode === 'Log in' ? 'New to Loopify?' : 'Already registered?'}
+          </Text>
+          <Button
+            disabled={busy}
+            label={mode === 'Log in' ? 'Create account' : 'Back to login'}
+            compact
+            kind="secondary"
+            onPress={() => switchTo(mode === 'Log in' ? 'Create account' : 'Log in')}
+          />
+        </View>
+      </View>
       {(mode === 'Reset password' || mode === 'Log in') && (
         <Button label="Use reset link" kind="plain" onPress={() => navigation.navigate('Reset')} />
       )}
-      {mode !== 'Reset password' && <GoogleLogin busy={busy} setBusy={setBusy} report={report} />}
-      <Button
-        disabled={busy}
-        label={mode === 'Log in' ? 'Create account' : 'Back to login'}
-        kind="secondary"
-        onPress={() => switchTo(mode === 'Log in' ? 'Create account' : 'Log in')}
-      />
     </Page>
   );
 }

@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { navigation } from '../navigation';
-import { Heart } from 'lucide-react-native';
+import { Heart, MapPin } from 'lucide-react-native';
 import { request, problem, money, type Listing } from '../api';
 import { useSession } from '../session';
-import { Button, IconButton, Photo, s } from './ui';
+import { Button, IconButton, Photo, s, color } from './ui';
 
-export function Favourite({ item, refresh }: { item: Listing; refresh: () => void }) {
+export function Favourite({
+  item,
+  refresh,
+  floating = false,
+}: {
+  floating?: boolean;
+  item: Listing;
+  refresh: () => void;
+}) {
   const { user } = useSession();
   const [busy, set] = useState(false);
   const [error, report] = useState('');
@@ -28,6 +36,7 @@ export function Favourite({ item, refresh }: { item: Listing; refresh: () => voi
       {user?.id !== item.sellerId && (
         <IconButton
           icon={Heart}
+          floating={floating}
           label={(item.saved ? 'Unsave ' : 'Save ') + item.title}
           disabled={busy}
           filled={item.saved}
@@ -45,34 +54,70 @@ export function Favourite({ item, refresh }: { item: Listing; refresh: () => voi
 export function openListing(id: number) {
   navigation.navigate('Listing', { id });
 }
-export function Products({ items, refresh }: { items: Listing[]; refresh: () => void }) {
+const styles = StyleSheet.create({
+  lead: { width: '100%', gap: 10 },
+  leadPhoto: { aspectRatio: 1.32, borderRadius: 12 },
+  caption: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 7 },
+  location: { gap: 4, flexDirection: 'row', alignItems: 'center' },
+});
+export function Products({
+  items,
+  refresh,
+  list = false,
+  editorial = false,
+}: {
+  items: Listing[];
+  refresh: () => void;
+  list?: boolean;
+  editorial?: boolean;
+}) {
   return (
-    <View style={s.grid}>
-      {items.map((item) => (
-        <View key={item.id} style={s.card}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.title + ', ' + money(item.price)}
-            onPress={() => openListing(item.id)}
-            style={({ pressed }) => [s.cardBody, pressed && s.pressed]}
-          >
-            <Photo image={item.image} title={item.title} />
-            <Text style={[s.strong, s.price]}>{money(item.price)}</Text>
-            <Text style={s.body} numberOfLines={2}>
-              {item.title}
-            </Text>
-            <Text numberOfLines={1} style={s.muted}>
-              {item.condition} · {item.city}
-            </Text>
-            <Text style={s.muted} numberOfLines={1}>
-              {item.seller}
-            </Text>
-          </Pressable>
-          <View style={s.heart}>
-            <Favourite item={item} refresh={refresh} />
+    <View style={list ? s.group : s.grid}>
+      {items.map((item, index) => {
+        const lead = editorial && index === 0;
+        return (
+          <View key={item.id} style={lead ? styles.lead : list ? [s.listItem, s.ruleRow] : s.card}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.title + ', ' + money(item.price)}
+              onPress={() => openListing(item.id)}
+              style={({ pressed }) => [
+                list ? [s.listItem, s.grow] : s.cardBody,
+                pressed && s.pressed,
+              ]}
+            >
+              <Photo
+                image={item.image}
+                title={item.title}
+                style={lead ? styles.leadPhoto : list ? s.listPhoto : s.gridPhoto}
+              />
+              <View style={[s.cardBody, list && s.grow]}>
+                <View style={lead ? styles.caption : s.cardBody}>
+                  <Text
+                    style={lead ? [s.heading, s.grow] : [s.strong, s.productTitle]}
+                    numberOfLines={2}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text style={lead ? s.amount : [s.link, s.price]}>{money(item.price)}</Text>
+                </View>
+                <Text style={s.muted} numberOfLines={1}>
+                  {item.condition} · {item.seller}
+                </Text>
+                <View style={styles.location}>
+                  <MapPin size={13} color={color.muted} />
+                  <Text style={[s.muted, s.grow]} numberOfLines={1}>
+                    {item.city}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+            <View style={!list && s.heart}>
+              <Favourite floating={!list} item={item} refresh={refresh} />
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

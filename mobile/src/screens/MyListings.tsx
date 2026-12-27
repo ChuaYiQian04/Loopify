@@ -61,6 +61,10 @@ function Inventory({ create }: { create?: boolean }) {
   return (
     <Page
       back
+      title="My listings"
+      action={
+        <Button compact label="Sell" icon={Plus} disabled={busy} onPress={() => open('new')} />
+      }
       refreshControl={
         <RefreshControl
           refreshing={!!data && loading}
@@ -71,10 +75,6 @@ function Inventory({ create }: { create?: boolean }) {
         />
       }
     >
-      <View style={s.between}>
-        <Text style={[s.title, s.grow]}>My listings</Text>
-        <Button label="Sell" icon={Plus} disabled={busy} onPress={() => open('new')} />
-      </View>
       {!!message && (
         <Text accessibilityLiveRegion="polite" style={s.link}>
           {message}
@@ -93,19 +93,18 @@ function Inventory({ create }: { create?: boolean }) {
         data.map((item) => {
           const locked = item.status === 'SOLD' || item.status === 'RESERVED';
           return (
-            <View key={item.id} style={s.group}>
-              <View style={s.line} />
+            <View key={item.id} style={s.section}>
               <View style={s.row}>
                 <OwnerPhoto photo={item.images[0]} label={item.title} />
                 <View style={[s.grow, s.fieldGroup]}>
-                  <Text style={s.link}>
+                  <Text style={s.status}>
                     {statuses[item.status]}
                     {item.hidden ? ' · Hidden' : ''}
                   </Text>
-                  <Text style={s.strong} numberOfLines={2}>
+                  <Text style={s.heading} numberOfLines={2}>
                     {item.title}
                   </Text>
-                  <Text style={s.muted}>
+                  <Text style={s.link}>
                     {money(item.price)} · {item.city}
                   </Text>
                 </View>

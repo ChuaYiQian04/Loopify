@@ -90,6 +90,7 @@ function Basket() {
     <Page
       key={review ? 'review' : 'edit'}
       back
+      title={review ? 'Review order' : 'Checkout'}
       onBack={() => {
         if (!busy) {
           if (review) show(false);
@@ -97,7 +98,11 @@ function Basket() {
         }
       }}
     >
-      <Text style={s.title}>{review ? 'Review order' : 'Checkout'}</Text>
+      <View style={s.row}>
+        <Text style={review ? s.muted : s.status}>1 Items and delivery</Text>
+        <View style={[s.grow, s.line]} />
+        <Text style={review ? s.status : s.muted}>2 Review</Text>
+      </View>
       {review && (
         <Text style={s.body}>
           Each seller receives a separate order. Pay each order within 15 minutes to keep your
@@ -106,6 +111,7 @@ function Basket() {
       )}
       {(review ? selected : groups).map((g) => (
         <View key={g.sellerId} style={s.group}>
+          <Text style={s.sectionLabel}>Seller</Text>
           <Text style={s.heading}>{g.items[0].seller}</Text>
           {review ? (
             <>
@@ -226,7 +232,7 @@ function Delivery({
     );
   return (
     <>
-      <Text style={s.strong}>Delivery method</Text>
+      <Text style={s.sectionLabel}>Delivery method</Text>
       {g.courier && (
         <Option
           label="Courier"

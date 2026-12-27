@@ -97,8 +97,7 @@ function Book({ user }: { user: Profile }) {
       />
     );
   return (
-    <Page back>
-      <Text style={s.title}>Delivery addresses</Text>
+    <Page back title="Delivery addresses">
       {!!notice && (
         <Text accessibilityLiveRegion="polite" style={s.link}>
           {notice}
@@ -115,7 +114,7 @@ function Book({ user }: { user: Profile }) {
         <>
           {!data.length && <Text style={s.body}>Save a delivery address to use at checkout.</Text>}
           {data.map((a) => (
-            <View key={a.id} style={s.group}>
+            <View key={a.id} style={s.compact}>
               <View style={s.row}>
                 <MapPin color={color.green} size={18} />
                 <Text style={[s.heading, s.grow]}>{a.label}</Text>
@@ -227,25 +226,31 @@ function AddressEditor({
     }
   }
   return (
-    <Page back onBack={cancel}>
-      <Text style={s.title}>{address ? 'Edit address' : 'Add address'}</Text>
+    <Page back onBack={cancel} title={address ? 'Edit address' : 'Add address'}>
+      <Text style={s.heading}>Recipient</Text>
       {fields.map(([key, label, max]) => (
-        <Field
-          key={key}
-          label={label}
-          value={draft[key]}
-          maxLength={max}
-          editable={!busy}
-          keyboardType={
-            key === 'phone'
-              ? 'phone-pad'
-              : key === 'postalCode' && draft.countryCode.toUpperCase() === 'MY'
-              ? 'number-pad'
-              : 'default'
-          }
-          autoCapitalize={key === 'countryCode' ? 'characters' : 'words'}
-          onChangeText={(value) => set({ ...draft, [key]: value })}
-        />
+        <View key={key} style={s.group}>
+          {key === 'line1' && (
+            <View style={s.section}>
+              <Text style={s.heading}>Location</Text>
+            </View>
+          )}
+          <Field
+            label={label}
+            value={draft[key]}
+            maxLength={max}
+            editable={!busy}
+            keyboardType={
+              key === 'phone'
+                ? 'phone-pad'
+                : key === 'postalCode' && draft.countryCode.toUpperCase() === 'MY'
+                ? 'number-pad'
+                : 'default'
+            }
+            autoCapitalize={key === 'countryCode' ? 'characters' : 'words'}
+            onChangeText={(value) => set({ ...draft, [key]: value })}
+          />
+        </View>
       ))}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>

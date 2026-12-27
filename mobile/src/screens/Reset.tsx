@@ -29,16 +29,15 @@ export default function Reset() {
     }
   }
   return (
-    <Page back>
-      <Text style={s.title}>Reset password</Text>
+    <Page back title="Reset password">
       {done ? (
         <>
-          <Text style={s.body}>Password updated. Log in with your new password.</Text>
+          <Text style={[s.body, s.note]}>Password updated. Log in with your new password.</Text>
           <Button label="Back to login" onPress={() => navigation.goBack()} />
         </>
       ) : (
         <>
-          <Text style={s.muted}>
+          <Text style={s.body}>
             Copy the reset link from your email. It expires after 15 minutes.
           </Text>
           <Field

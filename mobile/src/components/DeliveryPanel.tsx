@@ -67,11 +67,11 @@ export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
     <View style={s.group}>
       <View style={s.row}>
         <Icon size={18} color={color.green} />
-        <Text style={[s.link, s.grow]}>{labels[delivery.status]}</Text>
+        <Text style={[s.status, s.grow]}>{labels[delivery.status]}</Text>
         {!!latest && <Text style={s.muted}>{stamp(latest)}</Text>}
       </View>
       {!!delivery.tracking && (
-        <View style={s.fieldGroup}>
+        <View style={s.note}>
           <Text style={s.muted}>{delivery.courier} tracking number</Text>
           <Text selectable style={s.strong}>
             {delivery.tracking}

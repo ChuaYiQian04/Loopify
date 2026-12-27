@@ -6,7 +6,7 @@ import { media, type Catalogue } from '../api';
 import { navigation } from '../navigation';
 import { useResource, useSession } from '../session';
 import type { Review } from '../purchase';
-import { Button, Page, s, State } from '../components/ui';
+import { Button, Page, Initial, s, State } from '../components/ui';
 import { Products, Pagination } from '../components/Products';
 import { ReviewRow } from '../components/Reviews';
 
@@ -30,7 +30,7 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
   const ratings = useResource<Ratings>('/reviews/' + id);
   const profile = data?.sellerProfile;
   return (
-    <Page back>
+    <Page back title="Seller profile">
       {!data ? (
         <State error={error} refresh={refresh} />
       ) : !profile ? (
@@ -38,11 +38,13 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
       ) : (
         <>
           <View style={s.row}>
-            {!!profile.avatar && (
+            {profile.avatar ? (
               <Image source={{ uri: media(profile.avatar, 'avatars') }} style={s.avatar} />
+            ) : (
+              <Initial name={profile.name} />
             )}
-            <View style={s.grow}>
-              <Text style={s.title}>{profile.name}</Text>
+            <View style={[s.grow, s.fieldGroup]}>
+              <Text style={s.heading}>{profile.name}</Text>
               <Text style={s.muted}>
                 Member since{' '}
                 {new Date(profile.joined).toLocaleDateString('en-MY', {
@@ -64,9 +66,11 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
               onPress={() => navigation.navigate('Report', { userId: id, title: profile.name })}
             />
           )}
-          <Text style={s.heading}>Active listings</Text>
+          <View style={s.section}>
+            <Text style={s.heading}>Active listings</Text>
+          </View>
           {data.items.length ? (
-            <Products items={data.items} refresh={refresh} />
+            <Products editorial={data.items.length === 1} items={data.items} refresh={refresh} />
           ) : (
             <Text style={s.muted}>No active listings.</Text>
           )}

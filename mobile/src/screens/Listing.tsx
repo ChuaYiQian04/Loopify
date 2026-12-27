@@ -4,37 +4,40 @@ import type {
 } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MessageCircle, MapPin, Truck, ShoppingBag } from 'lucide-react-native';
+import { ChevronRight, MessageCircle, MapPin, Truck, ShoppingBag } from 'lucide-react-native';
 import { money, problem, request, type Catalogue, type Listing } from '../api';
 import { useSession, useResource } from '../session';
-import { Page, State, s, Photo, color, Button } from '../components/ui';
+import { Initial, Page, State, s, color, Button } from '../components/ui';
+import { Gallery } from '../components/Gallery';
 import { Favourite } from '../components/Products';
 
 export default function Detail({ route }: NativeStackScreenProps<Routes, 'Listing'>) {
   const { id } = route.params;
   const { data, error, refresh } = useResource<Catalogue>('/listings?listing=' + id);
   const item = data?.items.find((i) => i.id === id);
-  return (
-    <Page back>
+  return !data || !item ? (
+    <Page back title="Listing">
       {!data ? (
         <State error={error} refresh={refresh} />
-      ) : !item ? (
-        <Text style={s.body}>This listing is no longer available.</Text>
       ) : (
-        <DetailBody key={id} item={item} refresh={refresh} />
+        <Text style={s.body}>This listing is no longer available.</Text>
       )}
     </Page>
+  ) : (
+    <DetailBody key={id} item={item} refresh={refresh} />
   );
 }
 function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
   const navigation = useNavigation<NativeStackNavigationProp<Routes, 'Listing'>>();
   const { user } = useSession();
   const photos = useResource<string[]>('/listings/' + item.id + '/photos');
-  const [selected, select] = useState<string>();
+
   const [busy, set] = useState(false);
   const [error, report] = useState('');
+  const { width, fontScale } = useWindowDimensions();
+  const showIcons = width / fontScale >= 390;
   const own = user?.id === item.sellerId;
   const listingId = item.id;
   useEffect(() => {
@@ -67,57 +70,87 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
     }
   }
   return (
-    <>
-      <Photo image={selected ?? item.image} title={item.title} />
-      {photos.error ? (
-        <State error={photos.error} refresh={photos.refresh} />
-      ) : (
-        photos.data &&
-        photos.data.length > 1 && (
-          <ScrollView horizontal contentContainerStyle={s.compact}>
-            {photos.data.map((image, index) => (
-              <Pressable
-                key={image}
-                accessibilityRole="button"
-                accessibilityLabel={'View photo ' + (index + 1)}
-                onPress={() => select(image)}
-              >
-                <Photo
-                  image={image}
-                  title={item.title}
-                  style={image === (selected ?? item.image) ? s.selectedPhoto : s.thumbnail}
+    <Page
+      back
+      title="Listing"
+      action={<Favourite item={item} refresh={refresh} />}
+      footer={
+        !own && (
+          <>
+            {!!error && (
+              <Text accessibilityRole="alert" style={s.error}>
+                {error}
+              </Text>
+            )}
+            <View style={s.row}>
+              <View style={s.grow}>
+                <Button
+                  label="Message seller"
+                  icon={showIcons ? MessageCircle : undefined}
+                  kind="secondary"
+                  disabled={busy}
+                  onPress={chat}
                 />
-              </Pressable>
-            ))}
-          </ScrollView>
+              </View>
+              <View style={s.grow}>
+                <Button
+                  label="Add to cart"
+                  icon={showIcons ? ShoppingBag : undefined}
+                  disabled={busy}
+                  onPress={add}
+                />
+              </View>
+            </View>
+          </>
         )
-      )}
-      <View style={s.between}>
-        <View style={s.grow}>
-          <Text style={s.title}>{money(item.price)}</Text>
-          <Text style={s.heading}>{item.title}</Text>
-        </View>
-        <Favourite item={item} refresh={refresh} />
+      }
+    >
+      <Gallery images={photos.data} cover={item.image} title={item.title} />
+      {!!photos.error && <State error={photos.error} refresh={photos.refresh} />}
+      <View style={s.fieldGroup}>
+        <Text style={s.title}>{item.title}</Text>
+        <Text style={s.amount}>{money(item.price)}</Text>
       </View>
-      <Text style={s.muted}>
-        {item.condition} · {item.city}, {item.stateRegion}
-      </Text>
-      {!own && <Button label="Add to cart" icon={ShoppingBag} disabled={busy} onPress={add} />}
-      {!!error && (
-        <Text accessibilityRole="alert" style={s.error}>
-          {error}
+      <View style={s.row}>
+        <Text style={s.status}>{item.condition}</Text>
+        <MapPin size={16} color={color.muted} />
+        <Text style={[s.muted, s.grow]}>
+          {item.city}, {item.stateRegion}
         </Text>
-      )}
-      {!own && (
-        <Button
-          label="Message seller"
-          icon={MessageCircle}
-          kind="secondary"
-          disabled={busy}
-          onPress={chat}
-        />
-      )}
-      <Text style={s.body}>{item.details}</Text>
+      </View>
+      <View style={s.section}>
+        <Text style={s.sectionLabel}>About this item</Text>
+        <Text style={s.body}>{item.details}</Text>
+      </View>
+      <View style={s.section}>
+        <Text style={s.sectionLabel}>Delivery options</Text>
+        {item.courier && (
+          <View style={s.row}>
+            <Truck size={19} color={color.green} />
+            <Text style={s.body}>Courier · {money(item.courierFee)}</Text>
+          </View>
+        )}
+        {item.pickup && (
+          <View style={s.row}>
+            <MapPin size={19} color={color.green} />
+            <Text style={s.body}>Free self-pickup</Text>
+          </View>
+        )}
+      </View>
+      <View style={s.line} />
+      <Pressable
+        style={({ pressed }) => [s.row, pressed && s.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel="View seller profile"
+        onPress={() => navigation.navigate('Seller', { id: item.sellerId })}
+      >
+        <Initial name={item.seller} />
+        <View style={[s.grow, s.fieldGroup]}>
+          <Text style={s.strong}>Listed by {item.seller}</Text>
+          <Text style={s.link}>View seller profile</Text>
+        </View>
+        <ChevronRight color={color.muted} size={18} />
+      </Pressable>
       {!own && (
         <Button
           kind="plain"
@@ -125,26 +158,6 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
           onPress={() => navigation.navigate('Report', { listingId: item.id, title: item.title })}
         />
       )}
-      <View style={s.line} />
-      {item.courier && (
-        <View style={s.row}>
-          <Truck size={19} color={color.green} />
-          <Text style={s.body}>Courier · {money(item.courierFee)}</Text>
-        </View>
-      )}
-      {item.pickup && (
-        <View style={s.row}>
-          <MapPin size={19} color={color.green} />
-          <Text style={s.body}>Free self-pickup</Text>
-        </View>
-      )}
-      <View style={s.line} />
-      <Text style={s.strong}>Listed by {item.seller}</Text>
-      <Button
-        kind="secondary"
-        label="View seller profile"
-        onPress={() => navigation.navigate('Seller', { id: item.sellerId })}
-      />
-    </>
+    </Page>
   );
 }

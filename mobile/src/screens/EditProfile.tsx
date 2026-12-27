@@ -11,8 +11,7 @@ import { accountError, stale, validPhone } from '../account';
 export default function EditProfile() {
   const { user } = useSession();
   return (
-    <Page back>
-      <Text style={s.title}>Edit profile</Text>
+    <Page back title="Edit profile">
       {user ? (
         <Editor key={user.id} profile={user} />
       ) : (
@@ -91,11 +90,12 @@ function Editor({ profile }: { profile: Profile }) {
   }
   return (
     <>
+      <Text style={s.heading}>Profile photo</Text>
       <View style={s.row}>
         {uri ? (
           <Image accessibilityLabel="Profile photo" source={{ uri }} style={s.avatar} />
         ) : (
-          <View style={[s.avatar, s.center]}>
+          <View style={[s.avatar, s.icon, s.secondary]}>
             <UserRound size={28} color={color.green} />
           </View>
         )}
@@ -118,6 +118,9 @@ function Editor({ profile }: { profile: Profile }) {
             />
           )}
         </View>
+      </View>
+      <View style={s.section}>
+        <Text style={s.heading}>Profile details</Text>
       </View>
       <Field label="Display name" value={name} maxLength={80} onChangeText={setName} />
       <Field

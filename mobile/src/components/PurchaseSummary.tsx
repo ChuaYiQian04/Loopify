@@ -1,11 +1,12 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { CheckCircle2, Circle } from 'lucide-react-native';
+import { CheckCircle2, Circle, Square, SquareCheck } from 'lucide-react-native';
 import { s, color } from './ui';
 import { money } from '../api';
 
 export function Summary({ subtotal, shipping }: { subtotal: number; shipping: number }) {
   return (
-    <View style={s.group}>
+    <View style={s.note}>
+      <Text style={s.sectionLabel}>Order summary</Text>
       <View style={s.between}>
         <Text style={s.muted}>Subtotal</Text>
         <Text style={s.body}>{money(subtotal)}</Text>
@@ -15,8 +16,8 @@ export function Summary({ subtotal, shipping }: { subtotal: number; shipping: nu
         <Text style={s.body}>{money(shipping)}</Text>
       </View>
       <View style={s.between}>
-        <Text style={s.strong}>Total</Text>
-        <Text style={s.heading}>{money(subtotal + shipping)}</Text>
+        <Text style={s.heading}>Total</Text>
+        <Text style={s.amount}>{money(subtotal + shipping)}</Text>
       </View>
     </View>
   );
@@ -39,7 +40,7 @@ export function Option({
   disabled?: boolean;
   multiple?: boolean;
 }) {
-  const Icon = selected ? CheckCircle2 : Circle;
+  const Icon = multiple ? (selected ? SquareCheck : Square) : selected ? CheckCircle2 : Circle;
   return (
     <Pressable
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
@@ -47,7 +48,12 @@ export function Option({
       accessibilityState={{ checked: selected, disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={[s.row, styles.option, selected && s.secondary, disabled && s.pressed]}
+      style={({ pressed }) => [
+        s.row,
+        styles.option,
+        selected && s.selected,
+        (disabled || pressed) && s.pressed,
+      ]}
     >
       <Icon size={20} color={selected ? color.green : color.muted} />
       <View style={s.grow}>

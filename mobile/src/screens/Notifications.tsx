@@ -22,8 +22,7 @@ type Result = { items: Notice[]; more: boolean; unread: number };
 export default function Notifications() {
   const { user } = useSession();
   return (
-    <Page back>
-      <Text style={s.title}>Notifications</Text>
+    <Page back title="Notifications">
       {user ? <Centre key={user.id} /> : <Gate title="Log in to view notifications." />}
     </Page>
   );
@@ -84,7 +83,7 @@ function Centre() {
   return (
     <>
       <View style={s.between}>
-        <Text style={s.strong}>{data.unread} unread</Text>
+        <Text style={s.sectionLabel}>{data.unread} unread</Text>
         <Button
           label="Mark all as read"
           kind="plain"
@@ -100,9 +99,8 @@ function Centre() {
           accessibilityRole="button"
           disabled={busy}
           onPress={() => read(item)}
-          style={s.group}
+          style={({ pressed }) => [s.ruleRow, s.fieldGroup, pressed && s.pressed]}
         >
-          <View style={s.line} />
           <Text style={item.readAt ? s.strong : s.link}>
             {!item.readAt ? '●  ' : ''}
             {item.title}

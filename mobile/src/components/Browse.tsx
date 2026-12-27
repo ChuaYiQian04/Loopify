@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { Search, SlidersHorizontal } from 'lucide-react-native';
+import { Search, Heart, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react-native';
 import { type Catalogue } from '../api';
 import { useResource, useSession } from '../session';
-import { Page, s, color, Button, State, Gate, Field, IconButton } from './ui';
+import { Page, Empty, s, color, Button, State, Gate, Field, IconButton } from './ui';
 import { Pagination, Products } from './Products';
 type Options = Record<string, string>;
 function Choices({
@@ -17,34 +17,53 @@ function Choices({
   value: string;
   select: (v: string) => void;
 }) {
+  const options = choices.map(([id, name]) => (
+    <Pressable
+      key={id}
+      accessibilityRole="button"
+      accessibilityState={{ selected: value === id }}
+      style={({ pressed }) => [
+        s.button,
+        s.compactButton,
+        value === id ? s.primary : s.secondary,
+        pressed && s.pressed,
+      ]}
+      onPress={() => select(id)}
+    >
+      <Text style={[s.link, value === id && s.white]}>{name}</Text>
+    </Pressable>
+  ));
   return (
     <View style={s.group}>
-      <Text style={s.strong}>{label}</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.compact}
-      >
-        {choices.map(([id, name]) => (
-          <Pressable
-            key={id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === id }}
-            style={[s.button, { backgroundColor: value === id ? color.green : color.wash }]}
-            onPress={() => select(id)}
-          >
-            <Text style={[s.link, value === id && s.white]}>{name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <Text style={s.sectionLabel}>{label}</Text>
+      {choices.length <= 6 ? (
+        <View style={s.choices}>{options}</View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={s.compact}
+        >
+          {options}
+        </ScrollView>
+      )}
     </View>
   );
 }
-export function Browse({ saved = false, category = '' }: { saved?: boolean; category?: string }) {
+export function Browse({
+  saved = false,
+  category = '',
+  popular = false,
+}: {
+  saved?: boolean;
+  category?: string;
+  popular?: boolean;
+}) {
   const { user } = useSession();
-  const [filters, setFilters] = useState<Options>({ category });
-  const [draft, edit] = useState<Options>({ category });
+  const [filters, setFilters] = useState<Options>({ category, sort: popular ? 'popular' : '' });
+  const [draft, edit] = useState<Options>({ category, sort: popular ? 'popular' : '' });
   const [query, type] = useState('');
+  const [list, setList] = useState(false);
   const [page, go] = useState(1);
   const [expanded, toggle] = useState(false);
   const args = new URLSearchParams({ page: String(page) });
@@ -75,36 +94,51 @@ export function Browse({ saved = false, category = '' }: { saved?: boolean; cate
       key={page}
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}
     >
-      <Text style={s.title}>{saved ? 'Favourites' : 'Explore'}</Text>
+      <View style={s.tabHeading}>
+        <Text accessibilityRole="header" style={s.title}>
+          {saved ? 'Favourites' : 'Explore'}
+        </Text>
+        {(!saved || user) && (
+          <IconButton
+            label={list ? 'Show grid' : 'Show list'}
+            icon={list ? LayoutGrid : List}
+            onPress={() => setList(!list)}
+          />
+        )}
+      </View>
       {!saved && (
         <>
           <View style={s.row}>
-            <TextInput
-              accessibilityLabel="Search listings"
-              placeholder="Search listings"
-              placeholderTextColor={color.muted}
-              style={[s.field, s.grow, s.searchRadius]}
-              value={query}
-              onChangeText={type}
-              returnKeyType="search"
-              onSubmitEditing={() => apply({ ...filters, q: query.trim() })}
-            />
-            <IconButton
-              icon={Search}
-              label="Search"
-              onPress={() => apply({ ...filters, q: query.trim() })}
-            />
-            <IconButton
-              icon={SlidersHorizontal}
-              label="Filters"
-              onPress={() => {
-                edit(filters);
-                toggle(!expanded);
-              }}
-            />
+            <View style={[s.row, s.searchRadius, s.grow]}>
+              <TextInput
+                accessibilityLabel="Search listings"
+                placeholder="Search listings"
+                placeholderTextColor={color.muted}
+                style={[s.field, s.grow, s.searchRadius]}
+                value={query}
+                onChangeText={type}
+                returnKeyType="search"
+                onSubmitEditing={() => apply({ ...filters, q: query.trim() })}
+              />
+              <IconButton
+                icon={Search}
+                label="Search"
+                onPress={() => apply({ ...filters, q: query.trim() })}
+              />
+            </View>
+            <View style={[s.icon, (active || expanded) && s.secondary]}>
+              <IconButton
+                icon={expanded ? X : SlidersHorizontal}
+                label="Filters"
+                onPress={() => {
+                  edit(filters);
+                  toggle(!expanded);
+                }}
+              />
+            </View>
           </View>
           {expanded && data && (
-            <>
+            <View style={s.section}>
               <Choices
                 label="Category"
                 value={draft.category || ''}
@@ -128,12 +162,12 @@ export function Browse({ saved = false, category = '' }: { saved?: boolean; cate
                   ['condition', 'Condition', data.conditions],
                 ] as const
               ).map(
-                ([k, label, list]) =>
-                  list.length > 0 && (
+                ([k, label, values]) =>
+                  values.length > 0 && (
                     <Choices
                       key={k}
                       label={label}
-                      choices={[['', 'All'], ...list.map((v) => [v, v])]}
+                      choices={[['', 'All'], ...values.map((v) => [v, v])]}
                       value={draft[k] || ''}
                       select={select(k)}
                     />
@@ -152,24 +186,29 @@ export function Browse({ saved = false, category = '' }: { saved?: boolean; cate
                 ))}
               </View>
               {invalid && <Text style={s.error}>Enter a valid price range.</Text>}
-              <Button
-                label="Apply filters"
-                disabled={invalid}
-                onPress={() => apply({ ...draft, q: query.trim() })}
-              />
-              <Button label="Reset" kind="plain" onPress={reset} />
-            </>
+              <View style={s.row}>
+                <Button label="Reset" kind="plain" onPress={reset} />
+                <View style={s.grow}>
+                  <Button
+                    label="Apply filters"
+                    disabled={invalid}
+                    onPress={() => apply({ ...draft, q: query.trim() })}
+                  />
+                </View>
+              </View>
+            </View>
           )}
         </>
       )}
       {saved && !user ? (
-        <Gate title="Log in to see your saved items." />
+        <Gate icon={Heart} title="Log in to see your saved items." />
       ) : !data ? (
         <State error={error} refresh={refresh} />
       ) : (
         <>
           <View style={s.between}>
-            <Text style={s.strong}>
+            <Text style={[s.label, s.grow]}>
+              {filters.sort === 'popular' ? 'Most viewed · ' : ''}
               {data.total} {data.total === 1 ? 'listing' : 'listings'}
             </Text>
             {!expanded && (active || filters.q) && (
@@ -177,13 +216,24 @@ export function Browse({ saved = false, category = '' }: { saved?: boolean; cate
             )}
           </View>
           {data.items.length ? (
-            <Products key={user?.id} items={data.items} refresh={refresh} />
+            <Products
+              editorial={!list && data.items.length === 1}
+              list={list}
+              key={user?.id}
+              items={data.items}
+              refresh={refresh}
+            />
           ) : (
-            <Text style={s.body}>
-              {saved
-                ? 'Tap the heart on a listing to save it here.'
-                : 'No matches. Try a different search or filter.'}
-            </Text>
+            <Empty
+              icon={saved ? Heart : Search}
+              title={
+                saved
+                  ? 'Tap the heart on a listing to save it here.'
+                  : 'No matches. Try a different search or filter.'
+              }
+            >
+              {!saved && <Button label="Show all listings" onPress={reset} />}
+            </Empty>
           )}
           <Pagination page={page} pages={data.pages} change={go} />
         </>

@@ -5,13 +5,12 @@ import { navigation } from '../navigation';
 import { useSession } from '../session';
 import { media } from '../api';
 import { useFeed, type Summary } from '../chat';
-import { Page, s, State, Gate, color } from '../components/ui';
+import { Page, s, State, Empty, Gate, color } from '../components/ui';
 
 export default function Inbox() {
   const { user } = useSession();
   return (
-    <Page back>
-      <Text style={s.title}>Messages</Text>
+    <Page back title="Messages">
       {user ? <Rows key={user.id} /> : <Gate title="Log in to see your conversations." />}
     </Page>
   );
@@ -23,7 +22,10 @@ function Rows() {
     <>
       {!!error && <Text style={s.error}>{error}</Text>}
       {!data.length && (
-        <Text style={s.muted}>Open a listing and tap Message seller to start a conversation.</Text>
+        <Empty
+          icon={MessageCircle}
+          title="Open a listing and tap Message seller to start a conversation."
+        />
       )}
       {data.map((c) => (
         <Pressable
@@ -31,7 +33,7 @@ function Rows() {
           accessibilityRole="button"
           accessibilityLabel={'Chat about ' + c.title + ' with ' + c.name}
           onPress={() => navigation.navigate('Conversation', { id: c.id })}
-          style={s.group}
+          style={({ pressed }) => [s.group, pressed && s.pressed]}
         >
           <View style={s.row}>
             {c.avatar ? (
@@ -55,7 +57,7 @@ function Rows() {
                 <Text style={[s.grow, c.unread ? s.strong : s.muted]} numberOfLines={1}>
                   {c.preview || 'Start a conversation'}
                 </Text>
-                {!!c.unread && <Text style={s.link}>{c.unread} unread</Text>}
+                {!!c.unread && <Text style={s.status}>{c.unread} unread</Text>}
               </View>
             </View>
           </View>

@@ -89,7 +89,7 @@ export function OfferPanel({ thread, userId, refresh, cart }: Props) {
     return (
       <ScrollView
         style={styles.panel}
-        contentContainerStyle={s.group}
+        contentContainerStyle={s.section}
         keyboardShouldPersistTaps="handled"
       >
         <Text style={s.strong}>

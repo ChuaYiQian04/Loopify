@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		EDBE25991111AAFC20353421 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EDBE25991111AAFC20353420; };
+		EDBE25991111AAFC20353431 /* Fraunces-Display.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EDBE25991111AAFC20353430; };
 		EDBE25991111AAFC20353411 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EDBE25991111AAFC20353410; };
 		EDBE25991111AAFC20353401 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EDBE25991111AAFC20353400; };
 		0C80B921A6F3F58F76C31292 /* libPods-Loopify.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-Loopify.a */; };
@@ -19,6 +20,7 @@
 
 /* Begin PBXFileReference section */
 		EDBE25991111AAFC20353420 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "../assets/fonts/Inter-SemiBold.ttf"; sourceTree = SOURCE_ROOT; };
+		EDBE25991111AAFC20353430 /* Fraunces-Display.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Fraunces-Display.ttf"; path = "../assets/fonts/Fraunces-Display.ttf"; sourceTree = SOURCE_ROOT; };
 		EDBE25991111AAFC20353410 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "../assets/fonts/Inter-Regular.ttf"; sourceTree = SOURCE_ROOT; };
 		EDBE25991111AAFC20353400 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "../assets/fonts/Inter-Medium.ttf"; sourceTree = SOURCE_ROOT; };
 		13B07F961A680F5B00A75B9A /* Loopify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Loopify.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -52,6 +54,7 @@
 				EDBE25991111AAFC20353400 /* Inter-Medium.ttf */,
 				EDBE25991111AAFC20353410 /* Inter-Regular.ttf */,
 				EDBE25991111AAFC20353420 /* Inter-SemiBold.ttf */,
+				EDBE25991111AAFC20353430 /* Fraunces-Display.ttf */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				761780EE2CA45674006654EF /* SceneDelegate.swift */,
@@ -173,6 +176,7 @@
 				EDBE25991111AAFC20353401 /* Inter-Medium.ttf in Resources */,
 				EDBE25991111AAFC20353411 /* Inter-Regular.ttf in Resources */,
 				EDBE25991111AAFC20353421 /* Inter-SemiBold.ttf in Resources */,
+				EDBE25991111AAFC20353431 /* Fraunces-Display.ttf in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

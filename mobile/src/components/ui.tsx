@@ -13,133 +13,79 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { navigation } from '../navigation';
-import { ArrowLeft, ImageOff, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, UserRound, ImageOff, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { media } from '../api';
 
-export const color = {
-  ink: '#18201C',
-  green: '#285943',
-  muted: '#586660',
-  wash: '#E8F1EC',
-  paper: '#FAFBFA',
-  line: '#DFE5E1',
-  error: '#AE2929',
-};
-export const font = {
-  regular: 'Inter-Regular',
-  medium: 'Inter-Medium',
-  bold: 'Inter-SemiBold',
-};
-export const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.paper },
-  content: {
-    padding: 18,
-    gap: 18,
-    width: '100%',
-    maxWidth: 680,
-    alignSelf: 'center',
-    paddingBottom: 36,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  grow: { flex: 1 },
-  group: { gap: 10 },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
-  title: { fontFamily: font.bold, color: color.ink, fontSize: 24, letterSpacing: -0.85 },
-  heading: { fontFamily: font.bold, color: color.ink, fontSize: 18, letterSpacing: -0.45 },
-  body: { fontFamily: font.regular, color: color.ink, fontSize: 15, lineHeight: 22 },
-  strong: { fontFamily: font.bold, color: color.ink, fontSize: 15 },
-  muted: { fontFamily: font.regular, color: color.muted, fontSize: 13, lineHeight: 19 },
-  link: { fontFamily: font.bold, color: color.green, fontSize: 14 },
-  error: { fontFamily: font.medium, color: color.error, fontSize: 14 },
-  line: { height: 1, backgroundColor: color.line },
-  field: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: 'white',
-    minHeight: 50,
-    paddingHorizontal: 14,
-    fontFamily: font.regular,
-    fontSize: 16,
-    color: color.ink,
-  },
-  button: {
-    minHeight: 48,
-    paddingHorizontal: 18,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  icon: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 24,
-  },
-  pressed: { opacity: 0.6 },
-  back: { minHeight: 44, alignSelf: 'flex-start' },
-  fieldGroup: { gap: 6 },
-  compact: { gap: 8 },
-  searchRadius: { borderRadius: 26 },
-  logo: { width: 38, height: 38 },
-  brand: { color: color.green, fontSize: 26, letterSpacing: -1.3 },
-  banner: { borderRadius: 20, overflow: 'hidden', backgroundColor: color.wash },
-  hero: { width: '100%', height: undefined, aspectRatio: 2.1 },
-  bannerRow: { paddingHorizontal: 14, paddingVertical: 6 },
-  bannerText: { fontFamily: font.bold, fontSize: 15, color: color.green, flex: 1 },
-  categoryList: { gap: 16 },
-  category: { alignItems: 'center', gap: 6 },
-  categoryIcon: { width: 54, height: 54, borderRadius: 19, backgroundColor: color.wash },
-  avatar: { height: 64, width: 64, borderRadius: 32 },
-  cartPhoto: { width: 76 },
-  card: { width: '48%', gap: 4 },
-  cardBody: { gap: 5 },
-  price: { marginTop: 4 },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 22,
-  },
+import { s, color } from './theme';
+import { logo } from '../images';
+export { s, color, font } from './theme';
+const styles = StyleSheet.create({
+  brand: { gap: 5 },
+  gate: { paddingVertical: 44, paddingHorizontal: 18, gap: 16, alignItems: 'center' },
+  gateIcon: { width: 70, height: 70, borderRadius: 35, borderWidth: 1, borderColor: color.line },
+  gateActions: { width: '100%', maxWidth: 300 },
+  copy: { textAlign: 'center', maxWidth: 270 },
+  focus: { borderColor: color.green, backgroundColor: '#F7FCF8' },
   heart: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    borderRadius: 24,
-    backgroundColor: 'white',
-    maxWidth: '90%',
-  },
-  selectedPhoto: { width: 62, borderRadius: 12, borderColor: color.green, borderWidth: 2 },
-  thumbnail: { width: 62, borderRadius: 12 },
-  multiline: { minHeight: 94, textAlignVertical: 'top', paddingVertical: 12 },
-  wrapLabel: { flexShrink: 1, textAlign: 'center' },
-  white: { color: 'white' },
-  primary: { backgroundColor: color.green },
-  danger: { backgroundColor: color.error },
-  secondary: { backgroundColor: color.wash },
-  plain: { paddingHorizontal: 2 },
-  photo: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 16,
-    backgroundColor: color.wash,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: color.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  trailing: { position: 'absolute', right: 3, top: 2 },
+  inset: { paddingRight: 52 },
 });
+export function Initial({ name }: { name: string }) {
+  return (
+    <View style={[s.icon, s.avatar, s.secondary]}>
+      <Text style={[s.title, s.brand]}>{Array.from(name.trim())[0]?.toUpperCase()}</Text>
+    </View>
+  );
+}
+export function Brand() {
+  return (
+    <View style={[s.row, styles.brand]}>
+      <Image source={logo} style={s.logo} />
+      <Text style={s.brand}>Loopify</Text>
+    </View>
+  );
+}
+export function Empty({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.gate}>
+      <View style={[s.icon, styles.gateIcon]}>
+        <Icon size={28} strokeWidth={1.6} color={color.green} />
+      </View>
+      <Text style={[s.heading, styles.copy]}>{title}</Text>
+      {children}
+    </View>
+  );
+}
 export function Page({
   children,
   back = false,
+  title,
+  action,
+  footer,
   onBack,
   refreshControl,
 }: {
   children: ReactNode;
   back?: boolean;
+  title?: string;
+  action?: ReactNode;
+  footer?: ReactNode;
   onBack?: () => void;
   refreshControl?: React.ReactElement;
 }) {
@@ -151,24 +97,28 @@ export function Page({
       importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}
       edges={back ? ['top', 'bottom'] : ['top']}
     >
+      {back && (
+        <View style={s.header}>
+          <IconButton
+            icon={ChevronLeft}
+            label="Back"
+            onPress={onBack ?? (() => navigation.goBack())}
+          />
+          <Text accessibilityRole="header" style={s.headerTitle} numberOfLines={2}>
+            {title}
+          </Text>
+          {action}
+        </View>
+      )}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         refreshControl={refreshControl}
         contentContainerStyle={s.content}
       >
-        {back && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onBack ?? (() => navigation.goBack())}
-            style={[s.row, s.back]}
-          >
-            <ArrowLeft color={color.green} size={20} />
-            <Text style={s.link}>Back</Text>
-          </Pressable>
-        )}
         {children}
       </ScrollView>
+      {footer && <View style={s.dock}>{footer}</View>}
     </SafeAreaView>
   );
 }
@@ -177,9 +127,14 @@ export function Button({
   label,
   onPress,
   disabled,
+  compact = false,
   kind = 'primary',
   icon: Icon,
-}: { kind?: 'primary' | 'secondary' | 'plain' | 'danger'; icon?: LucideIcon } & Action) {
+}: {
+  compact?: boolean;
+  kind?: 'primary' | 'secondary' | 'plain' | 'danger';
+  icon?: LucideIcon;
+} & Action) {
   const tint = kind === 'primary' || kind === 'danger' ? 'white' : color.green;
   return (
     <Pressable
@@ -188,9 +143,14 @@ export function Button({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [s.button, s[kind], (disabled || pressed) && s.pressed]}
+      style={({ pressed }) => [
+        s.button,
+        s[kind],
+        compact && s.compactButton,
+        (disabled || pressed) && s.pressed,
+      ]}
     >
-      {Icon && <Icon color={tint} size={19} />}
+      {Icon && <Icon color={tint} size={compact ? 17 : 19} />}
       <Text style={[s.link, s.wrapLabel, { color: tint }]}>{label}</Text>
     </Pressable>
   );
@@ -201,7 +161,8 @@ export function IconButton({
   onPress,
   disabled,
   filled = false,
-}: { icon: LucideIcon; filled?: boolean } & Action) {
+  floating = false,
+}: { icon: LucideIcon; filled?: boolean; floating?: boolean } & Action) {
   return (
     <Pressable
       accessibilityLabel={label}
@@ -211,38 +172,64 @@ export function IconButton({
       disabled={disabled}
       style={({ pressed }) => [s.icon, (pressed || disabled) && s.pressed]}
     >
-      <Icon
-        size={22}
-        color={filled ? color.green : color.ink}
-        fill={filled ? color.green : 'transparent'}
-      />
+      <View style={floating && styles.heart}>
+        <Icon
+          size={floating ? 18 : 22}
+          strokeWidth={1.85}
+          color={filled ? color.error : color.ink}
+          fill={filled ? color.error : 'transparent'}
+        />
+      </View>
     </Pressable>
   );
 }
-export function Field({ label, ...props }: { label: string } & TextInputProps) {
+export function Field({
+  label,
+  trailing,
+  ...props
+}: { label: string; trailing?: ReactNode } & TextInputProps) {
   const [focus, set] = useState(false);
   return (
     <View style={s.fieldGroup}>
       <Text style={s.strong}>{label}</Text>
-      <TextInput
-        {...props}
-        accessibilityLabel={label}
-        onFocus={() => set(true)}
-        onBlur={() => set(false)}
-        style={[s.field, props.multiline && s.multiline, focus && { borderColor: color.green }]}
-        placeholderTextColor={color.muted}
-      />
+      <View>
+        <TextInput
+          {...props}
+          accessibilityLabel={label}
+          onFocus={() => set(true)}
+          onBlur={() => set(false)}
+          style={[
+            s.field,
+            props.multiline && s.multiline,
+            focus && styles.focus,
+            !!trailing && styles.inset,
+          ]}
+          placeholderTextColor={color.muted}
+        />
+        {trailing && <View style={styles.trailing}>{trailing}</View>}
+      </View>
     </View>
   );
 }
 export function Photo({
   image,
   title,
+  fit = 'cover',
   style,
 }: {
   image: string | null;
+  fit?: 'cover' | 'contain';
   title: string;
-  style?: Pick<ViewStyle, 'width' | 'borderRadius' | 'borderColor' | 'borderWidth'>;
+  style?: Pick<
+    ViewStyle,
+    | 'width'
+    | 'height'
+    | 'backgroundColor'
+    | 'aspectRatio'
+    | 'borderRadius'
+    | 'borderColor'
+    | 'borderWidth'
+  >;
 }) {
   const [failed, set] = useState<string | null>(null);
   return image && image !== failed ? (
@@ -251,7 +238,7 @@ export function Photo({
       key={image}
       onError={() => set(image)}
       accessibilityLabel={title}
-      resizeMode="cover"
+      resizeMode={fit}
       style={[s.photo, style]}
     />
   ) : (
@@ -276,11 +263,12 @@ export function State({ error, refresh }: { error?: string; refresh: () => void 
     </View>
   );
 }
-export function Gate({ title }: { title: string }) {
+export function Gate({ title, icon = UserRound }: { title: string; icon?: LucideIcon }) {
   return (
-    <View style={s.group}>
-      <Text style={s.body}>{title}</Text>
-      <Button label="Log in" onPress={() => navigation.navigate('Login')} />
-    </View>
+    <Empty title={title} icon={icon}>
+      <View style={styles.gateActions}>
+        <Button label="Log in" onPress={() => navigation.navigate('Login')} />
+      </View>
+    </Empty>
   );
 }

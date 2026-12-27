@@ -1,7 +1,10 @@
-import { StatusBar, View } from 'react-native';
+import { StyleSheet, StatusBar, View, Pressable, useWindowDimensions } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  createBottomTabNavigator,
+  type BottomTabBarButtonProps,
+} from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { House, Search, Heart, ShoppingBag, UserRound } from 'lucide-react-native';
 import { navigation, type Routes, type TabRoutes } from './src/navigation';
@@ -38,9 +41,56 @@ const icons = {
   Account: UserRound,
 };
 
+const navStyles = StyleSheet.create({
+  marker: {
+    position: 'absolute',
+    height: 3,
+    top: -5,
+    width: 26,
+    borderRadius: 2,
+    backgroundColor: color.green,
+  },
+});
+// React Navigation injects a borderless Android ripple into its default tab button.
+function TabButton({
+  style,
+  children,
+  onPress,
+  onLongPress,
+  testID,
+  role,
+  'aria-label': label,
+  'aria-selected': selected,
+  accessibilityLargeContentTitle,
+  accessibilityShowsLargeContentViewer,
+}: BottomTabBarButtonProps) {
+  return (
+    <Pressable
+      style={style}
+      role={role}
+      aria-label={label}
+      aria-selected={selected}
+      testID={testID}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityLargeContentTitle={accessibilityLargeContentTitle}
+      accessibilityShowsLargeContentViewer={accessibilityShowsLargeContentViewer}
+    >
+      {selected && <View pointerEvents="none" style={navStyles.marker} />}
+      {children}
+    </Pressable>
+  );
+}
 function tabIcon(Icon: typeof House) {
   return function IconRenderer({ color: tint, focused }: { color: string; focused: boolean }) {
-    return <Icon color={tint} size={22} strokeWidth={focused ? 2.5 : 1.8} />;
+    return (
+      <Icon
+        color={tint}
+        size={23}
+        strokeWidth={focused ? 2.45 : 1.7}
+        fill={focused ? color.wash : 'transparent'}
+      />
+    );
   };
 }
 function renderFailure(message: string, retry: () => void, clear: () => void) {
@@ -52,6 +102,7 @@ function renderFailure(message: string, retry: () => void, clear: () => void) {
   );
 }
 function MainTabs() {
+  const { width } = useWindowDimensions();
   const paddingBottom = Math.max(8, useSafeAreaInsets().bottom);
   return (
     <Tab.Navigator
@@ -59,11 +110,22 @@ function MainTabs() {
         const Icon = icons[route.name];
         return {
           headerShown: false,
+          tabBarButton: TabButton,
           tabBarActiveTintColor: color.green,
           tabBarInactiveTintColor: color.muted,
           tabBarHideOnKeyboard: true,
-          tabBarStyle: { borderTopColor: color.line, height: 54 + paddingBottom, paddingBottom },
-          tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+          tabBarStyle: {
+            elevation: 0,
+            backgroundColor: color.white,
+            paddingTop: 4,
+            borderTopColor: color.line,
+            height: 62 + paddingBottom,
+            paddingBottom,
+          },
+          tabBarLabel: width < 360 && route.name === 'Favourites' ? 'Saved' : route.name,
+          tabBarAccessibilityLabel: route.name,
+          tabBarLabelPosition: 'below-icon',
+          tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11, marginTop: 2 },
           tabBarIcon: tabIcon(Icon),
         };
       }}

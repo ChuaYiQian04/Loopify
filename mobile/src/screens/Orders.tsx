@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Text, View, RefreshControl } from 'react-native';
-import { RefreshCw } from 'lucide-react-native';
+import { Text, View, RefreshControl, Pressable } from 'react-native';
+import { RefreshCw, ReceiptText } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
 import { money, request, problem } from '../api';
 import { useResource, useSession } from '../session';
 import { stamp } from '../format';
 import type { Order } from '../purchase';
-import { Button, IconButton, Page, Gate, s, State } from '../components/ui';
+import { Button, IconButton, Page, Gate, s, State, Empty } from '../components/ui';
 import { Summary } from '../components/PurchaseSummary';
 import { OrderReview } from '../components/Reviews';
 import { DeliveryPanel } from '../components/DeliveryPanel';
@@ -51,51 +51,56 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
   return (
     <Page
       back
+      title="My orders"
+      action={<IconButton icon={RefreshCw} label="Refresh orders" onPress={refresh} />}
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}
     >
-      <View style={s.between}>
-        <Text style={s.title}>My orders</Text>
-        <IconButton icon={RefreshCw} label="Refresh orders" onPress={refresh} />
-      </View>
-      <View style={s.row}>
-        <Button
-          label="Purchases"
-          kind={sales ? 'secondary' : 'primary'}
-          onPress={() => switchView(false)}
-        />
-        <Button
-          label="Sales"
-          kind={sales ? 'primary' : 'secondary'}
-          onPress={() => switchView(true)}
-        />
+      <View style={s.segments}>
+        {[false, true].map((isSale) => (
+          <Pressable
+            key={String(isSale)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: sales === isSale }}
+            onPress={() => switchView(isSale)}
+            style={({ pressed }) => [
+              s.segment,
+              sales === isSale && s.activeSegment,
+              pressed && s.pressed,
+            ]}
+          >
+            <Text style={sales === isSale ? s.link : s.muted}>
+              {isSale ? 'Sales' : 'Purchases'}
+            </Text>
+          </Pressable>
+        ))}
       </View>
       {!orders ? (
         <State error={error} refresh={refresh} />
       ) : !orders.length ? (
-        <Text style={s.muted}>{sales ? 'No paid sales yet.' : 'No purchases yet.'}</Text>
+        <Empty icon={ReceiptText} title={sales ? 'No paid sales yet.' : 'No purchases yet.'} />
       ) : (
         <>
           {!sales && pending.length > 1 && (
             <Text style={s.muted}>Pay each seller separately before the reservation expires.</Text>
           )}
           {orders.map((o) => (
-            <View key={o.id} style={s.group}>
-              <View style={s.line} />
+            <View key={o.id} style={s.section}>
               <View style={s.between}>
-                <Text style={[s.strong, s.grow]}>
-                  Order #{o.id} · {sales ? o.buyer : o.seller}
-                </Text>
-                <Text style={s.link}>
+                <Text style={[s.heading, s.grow]}>Order #{o.id}</Text>
+                <Text style={s.status}>
                   {o.status === 'PENDING_PAYMENT'
                     ? 'Awaiting payment'
                     : o.status[0] + o.status.slice(1).toLowerCase().replace(/_/g, ' ')}
                 </Text>
               </View>
-              <Text style={s.muted}>{stamp(o.placedAt)}</Text>
+              <View style={s.fieldGroup}>
+                <Text style={s.strong}>{sales ? o.buyer : o.seller}</Text>
+                <Text style={s.muted}>{stamp(o.placedAt)}</Text>
+              </View>
               {o.items.map((item, index) => (
                 <View key={index} style={s.between}>
                   <Text style={[s.grow, s.body]}>{item.title}</Text>
-                  <Text style={s.body}>{money(item.price)}</Text>
+                  <Text style={s.strong}>{money(item.price)}</Text>
                 </View>
               ))}
               <Text style={s.muted}>

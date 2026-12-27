@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
 import { Button, Field, Page, Gate, s } from '../components/ui';
@@ -40,8 +40,8 @@ export default function Report({ route, navigation }: NativeStackScreenProps<Rou
     }
   }
   return (
-    <Page back>
-      <Text style={s.title}>Report {title}</Text>
+    <Page back title="Report">
+      <Text style={s.heading}>{title}</Text>
       {!user ? (
         <Gate title="Log in to submit a report." />
       ) : done ? (
@@ -51,16 +51,19 @@ export default function Report({ route, navigation }: NativeStackScreenProps<Rou
         </>
       ) : (
         <>
-          {Object.entries(reasons)
-            .filter(([key]) => key !== 'PROHIBITED_ITEM' || 'listingId' in target)
-            .map(([key, label]) => (
-              <Option
-                label={label}
-                key={key}
-                selected={reason === key}
-                onPress={() => choose(key)}
-              />
-            ))}
+          <Text style={s.sectionLabel}>Reason for reporting</Text>
+          <View style={s.fieldGroup}>
+            {Object.entries(reasons)
+              .filter(([key]) => key !== 'PROHIBITED_ITEM' || 'listingId' in target)
+              .map(([key, label]) => (
+                <Option
+                  label={label}
+                  key={key}
+                  selected={reason === key}
+                  onPress={() => choose(key)}
+                />
+              ))}
+          </View>
           <Field
             label="What happened?"
             multiline

@@ -1,100 +1,175 @@
-import { logo, hero } from '../images';
+import { hero } from '../images';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { Image } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { navigation } from '../navigation';
-import {
-  Plus,
-  Search,
-  Shirt,
-  Bike,
-  Camera,
-  Sofa,
-  Headphones,
-  BookOpen,
-  Tag,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Plus, MessagesSquare, Bell, Search, ArrowRight } from 'lucide-react-native';
 import { type Catalogue } from '../api';
-import { useResource } from '../session';
-import { Page, s, color, Button, State } from '../components/ui';
+import { useLive } from '../live';
+import { useResource, useSession } from '../session';
+import { Page, s, color, Button, State, Brand, font, IconButton } from '../components/ui';
 import { Products } from '../components/Products';
 
-const icons: Record<string, LucideIcon> = {
-  electronics: Headphones,
-  fashion: Shirt,
-  books: BookOpen,
-  'home-living': Sofa,
-  'sports-outdoors': Bike,
-  hobbies: Camera,
-};
-function explore(category = '') {
-  navigation.navigate('Tabs', { screen: 'Explore', params: { category, start: Date.now() } });
+const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center' },
+  dot: {
+    position: 'absolute',
+    top: 8,
+    right: 9,
+    width: 9,
+    height: 9,
+    borderWidth: 1,
+    borderColor: color.white,
+    borderRadius: 6,
+    backgroundColor: color.error,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: 4,
+  },
+  cover: {
+    marginHorizontal: -18,
+    backgroundColor: '#D9B690',
+    // Match the original secondhand.webp so the whole scene fits at any width.
+    aspectRatio: 1672 / 941,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photo: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  narrow: { fontSize: 25, lineHeight: 27 },
+  headline: {
+    marginLeft: 18,
+    marginBottom: 14,
+    fontFamily: font.display,
+    fontSize: 31,
+    letterSpacing: -1,
+    lineHeight: 32,
+    color: '#241D12',
+  },
+  search: {
+    marginHorizontal: 0,
+    marginTop: -38,
+    minHeight: 48,
+    backgroundColor: color.white,
+    paddingHorizontal: 16,
+    borderRadius: 25,
+    borderWidth: 1,
+    borderColor: color.line,
+  },
+  categories: { borderBottomWidth: 1, borderColor: color.line },
+  categoryList: { gap: 24 },
+  chip: { justifyContent: 'center', minHeight: 46 },
+  shelf: { gap: 10 },
+  all: { minHeight: 44, gap: 6 },
+});
+function explore(category = '', popular = false) {
+  navigation.navigate('Tabs', {
+    screen: 'Explore',
+    params: { category, popular, start: Date.now() },
+  });
 }
 export default function Home() {
+  const { width } = useWindowDimensions();
+  const { user } = useSession();
+  const { unread } = useLive();
   const { data, error, loading, refresh } = useResource<Catalogue>('/listings');
   return (
     <Page refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}>
-      <View style={s.row}>
-        <Image source={logo} style={s.logo} />
-        <Text style={[s.title, s.brand, s.grow]}>Loopify</Text>
-        <Button
-          icon={Plus}
-          label="Sell"
-          onPress={() => navigation.navigate('MyListings', { create: true })}
-        />
+      <View style={styles.header}>
+        <Brand />
+        <View style={styles.actions}>
+          {user && (
+            <>
+              <IconButton
+                label="Inbox"
+                icon={MessagesSquare}
+                onPress={() => navigation.navigate('Inbox')}
+              />
+              <View>
+                <IconButton
+                  label={unread ? 'Alerts, ' + unread + ' unread' : 'Alerts'}
+                  icon={Bell}
+                  onPress={() => navigation.navigate('Notifications')}
+                />
+                {unread > 0 && <View pointerEvents="none" style={styles.dot} />}
+              </View>
+            </>
+          )}
+          <Button
+            compact
+            icon={Plus}
+            label="Sell"
+            onPress={() => navigation.navigate('MyListings', { create: true })}
+          />
+        </View>
       </View>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Explore"
         onPress={() => explore()}
-        style={[s.row, s.field, s.searchRadius]}
+        style={({ pressed }) => [styles.cover, pressed && s.pressed]}
       >
-        <Search color={color.muted} size={19} />
+        <Image source={hero} style={styles.photo} resizeMode="cover" />
+        <Text maxFontSizeMultiplier={1.12} style={[styles.headline, width < 375 && styles.narrow]}>
+          {'Preloved\nfinds in\nMalaysia.'}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => explore()}
+        style={({ pressed }) => [s.row, styles.search, pressed && s.pressed]}
+      >
+        <Search size={19} color={color.green} />
         <Text style={s.muted}>Search listings</Text>
       </Pressable>
-      <View style={s.banner}>
-        <Image source={hero} resizeMode="cover" style={s.hero} />
-        <View style={[s.between, s.bannerRow]}>
-          <Text style={s.bannerText}>Preloved in Malaysia</Text>
-          <Button kind="plain" label="Explore" onPress={() => explore()} />
-        </View>
-      </View>
       {!data ? (
         <State error={error} refresh={refresh} />
       ) : (
         <>
-          {!!data.categories.length && (
+          <View style={styles.categories}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.categoryList}
+              contentContainerStyle={styles.categoryList}
             >
-              {data.categories.map(({ slug, name }) => {
-                const Icon = icons[slug] ?? Tag;
-                return (
-                  <Pressable
-                    key={slug}
-                    accessibilityRole="button"
-                    onPress={() => explore(slug)}
-                    style={({ pressed }) => [s.category, pressed && s.pressed]}
-                  >
-                    <View style={[s.icon, s.categoryIcon]}>
-                      <Icon color={color.green} size={24} strokeWidth={1.7} />
-                    </View>
-                    <Text style={s.muted}>{name}</Text>
-                  </Pressable>
-                );
-              })}
+              {[
+                { name: 'All items', slug: '' },
+                { name: 'Most viewed', slug: '', popular: true },
+                ...data.categories,
+              ].map((category) => (
+                <Pressable
+                  key={category.slug || category.name}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    explore(category.slug, 'popular' in category && category.popular === true)
+                  }
+                  style={({ pressed }) => [styles.chip, pressed && s.pressed]}
+                >
+                  <Text style={s.strong}>{category.name}</Text>
+                </Pressable>
+              ))}
             </ScrollView>
-          )}
-          <View style={s.between}>
-            <Text style={s.heading}>Recently listed</Text>
-            <Button kind="plain" label="View all" onPress={() => explore()} />
           </View>
-          {data.items.length ? (
-            <Products items={data.items} refresh={refresh} />
-          ) : (
-            <Text style={s.body}>No listings yet. Pull down to refresh.</Text>
-          )}
+          <View style={styles.shelf}>
+            <View style={s.between}>
+              <Text style={s.heading}>Recently listed</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => explore()}
+                style={({ pressed }) => [styles.all, s.row, pressed && s.pressed]}
+              >
+                <Text style={s.link}>View all</Text>
+                <ArrowRight size={16} color={color.green} />
+              </Pressable>
+            </View>
+            {data.items.length ? (
+              <Products editorial items={data.items} refresh={refresh} />
+            ) : (
+              <Text style={s.body}>No listings yet. Pull down to refresh.</Text>
+            )}
+          </View>
         </>
       )}
     </Page>

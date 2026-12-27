@@ -1,3 +1,5 @@
+import { MenuRow } from '../components/MenuRow';
+import { KeyRound, Link2, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { request } from '../api';
@@ -11,8 +13,7 @@ import { stamp } from '../format';
 export default function Settings() {
   const { user } = useSession();
   return (
-    <Page back>
-      <Text style={s.title}>Account settings</Text>
+    <Page back title="Account settings">
       {user ? <Controls key={user.id} /> : <Gate title="Log in to manage your account." />}
     </Page>
   );
@@ -101,32 +102,41 @@ function Controls() {
           <Text style={s.muted}>
             Google {methods.data.googleLinked ? 'connected' : 'not connected'}
           </Text>
-          {methods.data.hasPassword ? (
-            <>
-              <Button kind="secondary" label="Change password" onPress={() => select('password')} />
-              <Button
-                kind="secondary"
-                label={methods.data.googleLinked ? 'Disconnect Google' : 'Connect Google'}
-                onPress={() => select(methods.data?.googleLinked ? 'disconnect' : 'connect')}
-              />
-            </>
-          ) : (
-            <>
-              <Text style={s.muted}>Set a Loopify password before disconnecting Google.</Text>
-              <Button
-                kind="secondary"
-                label="Set password"
-                onPress={() => select('set-password')}
-              />
-            </>
-          )}
-          <Button label="Delete account" kind="plain" onPress={() => select('delete')} />
+          <View>
+            <View style={s.line} />
+            {methods.data.hasPassword ? (
+              <>
+                <MenuRow
+                  icon={KeyRound}
+                  label="Change password"
+                  onPress={() => select('password')}
+                />
+                <View style={s.line} />
+                <MenuRow
+                  icon={Link2}
+                  label={methods.data.googleLinked ? 'Disconnect Google' : 'Connect Google'}
+                  onPress={() => select(methods.data?.googleLinked ? 'disconnect' : 'connect')}
+                />
+              </>
+            ) : (
+              <>
+                <Text style={s.muted}>Set a Loopify password before disconnecting Google.</Text>
+                <MenuRow
+                  icon={KeyRound}
+                  label="Set password"
+                  onPress={() => select('set-password')}
+                />
+              </>
+            )}
+            <View style={s.line} />
+            <MenuRow icon={Trash2} danger label="Delete account" onPress={() => select('delete')} />
+          </View>
         </>
       ) : (
         <View style={s.group}>
           {mode === 'delete' ? (
             <>
-              <Text style={s.strong}>Permanently delete your account?</Text>
+              <Text style={s.error}>Permanently delete your account?</Text>
               <Text style={s.body}>
                 This removes access, profile details, saved addresses, favourites and your cart.
                 Unsold listings are removed. Orders, messages, reviews and moderation records
@@ -219,7 +229,7 @@ function Controls() {
         <State error={reports.error} refresh={reports.refresh} />
       ) : reports.data.length ? (
         reports.data.map((r) => (
-          <View key={r.id} style={s.group}>
+          <View key={r.id} style={[s.fieldGroup, s.ruleRow]}>
             <Text style={s.strong}>
               #{r.id} · {r.target}
             </Text>

@@ -35,7 +35,7 @@ function Choice({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={choose}
-      style={[s.row, styles.choice, selected && s.secondary]}
+      style={({ pressed }) => [s.row, styles.choice, selected && s.selected, pressed && s.pressed]}
     >
       {selected && <Check size={16} color={color.green} />}
       <Text style={selected ? s.link : s.body}>{label}</Text>
@@ -129,20 +129,21 @@ export default function ListingEditor({ item, done }: Props) {
   return (
     <Page
       back
+      title={item ? 'Edit listing' : 'Sell an item'}
       onBack={() => {
         if (!busy) done();
       }}
     >
-      <Text style={s.title}>{item ? 'Edit listing' : 'Sell an item'}</Text>
       {!categories ? (
         <State error={loadError} refresh={refresh} />
       ) : (
         <>
           <View style={s.group}>
             <View style={s.between}>
-              <Text style={s.heading}>Photos · {photos.length}/6</Text>
+              <Text style={[s.heading, s.grow]}>Photos · {photos.length}/6</Text>
               {photos.length < 6 && (
                 <Button
+                  compact
                   label="Add photos"
                   kind="secondary"
                   icon={ImagePlus}
@@ -176,6 +177,9 @@ export default function ListingEditor({ item, done }: Props) {
               </Text>
             )}
           </View>
+          <View style={s.section}>
+            <Text style={s.heading}>Item details</Text>
+          </View>
           <Field
             label="Title"
             value={title}
@@ -192,7 +196,7 @@ export default function ListingEditor({ item, done }: Props) {
             placeholder="Include size, wear and any defects"
           />
           <View style={s.group}>
-            <Text style={s.strong}>Category</Text>
+            <Text style={s.sectionLabel}>Category</Text>
             {draft ? (
               <>
                 <Button
@@ -229,7 +233,7 @@ export default function ListingEditor({ item, done }: Props) {
             )}
           </View>
           <View style={s.group}>
-            <Text style={s.strong}>Condition</Text>
+            <Text style={s.sectionLabel}>Condition</Text>
             <View style={styles.wrap}>
               {Object.entries(conditions).map(([key, label]) => (
                 <Choice

@@ -11,7 +11,7 @@ export function ReviewRow({ title, review }: { title: string; review: Review }) 
     <View style={s.fieldGroup}>
       <View style={s.between}>
         <Text style={[s.strong, s.grow]}>{title}</Text>
-        <Text style={s.link}>★ {review.rating}/5</Text>
+        <Text style={s.status}>★ {review.rating}/5</Text>
       </View>
       {!!review.comment && <Text style={s.body}>{review.comment}</Text>}
       <Text style={s.muted}>{stamp(review.createdAt)}</Text>
@@ -59,7 +59,7 @@ export function OrderReview({ order, refresh }: { order: Order; refresh: () => v
                 accessibilityLabel={n + (n === 1 ? ' star' : ' stars')}
                 accessibilityRole="button"
                 accessibilityState={{ selected: n === rating }}
-                style={s.icon}
+                style={({ pressed }) => [s.icon, pressed && s.secondary]}
                 disabled={busy}
                 onPress={() => rate(n)}
               >
