@@ -1,20 +1,24 @@
-# Run Loopify locally
+# Local setup
 
-[Project overview](../README.md) · [API reference](api-documentation.md) · [Database management](../database/README.md)
+[Loopify](../README.md) · [Mobile setup](../mobile/README.md) · [Database maintenance](../database/README.md)
 
-The website needs two processes and a running MySQL server. You can test registration, listings, chat and checkout without setting up Google, sending email or installing the [mobile app](../mobile/).
+Start MySQL and the Spring Boot API first. The website and mobile app can then use the same accounts and listings. Email registration works without Google or an outgoing mail server.
+
+| Service | Default address |
+| --- | --- |
+| MySQL | `localhost:3306`, database `loopify` |
+| Spring Boot | [localhost:8082/api](http://localhost:8082/api/categories) |
+| Website and admin dashboard | [localhost:5173](http://localhost:5173) |
+| Metro for Android and iOS | `localhost:8081` |
+| Mobile browser preview | [localhost:4173](http://localhost:4173) |
 
 ## Prerequisites
 
-| Tool | Requirement |
-| --- | --- |
-| Git | Clone the repository |
-| JDK 21 | Run Spring Boot using the included Gradle wrapper |
-| MySQL 8.0.16 or newer | A local server and a development account that can create and alter tables in `loopify` |
-| Node.js | Use Node 22.12 or newer for the web app |
-| Yarn | The [web package](../web/package.json) pins Yarn 4.19.0 through Corepack |
+- Git, JDK 21 and MySQL 8.0.16 or newer
+- Node.js 22.12 or newer and Yarn 4 through Corepack
+- [Android Studio or Xcode](../mobile/README.md) for native builds
 
-Check `java -version` and `node --version`. If Corepack is missing, install it with `npm install --global corepack`. Run `corepack enable yarn` once. If PowerShell blocks a script shim, use `npm.cmd`, `corepack.cmd` or `yarn.cmd`.
+The backend includes a Gradle wrapper. Run `java -version` and `node --version` to check your installation. If Corepack is missing, install it with `npm install --global corepack`. Run `corepack enable yarn` once. In PowerShell, the `.cmd` versions of these commands work if script execution is restricted.
 
 ## Get the project
 
@@ -23,21 +27,21 @@ git clone https://github.com/ChuaYiQian04/Loopify.git
 cd Loopify
 ```
 
-The commands below start in the repository root unless a step names a different folder.
+Start each terminal in the repository root unless a section specifies another directory.
 
 ## Create the database
 
-Start MySQL and run this SQL once in your MySQL client, such as DBeaver or MySQL Workbench.
+Run this once in MySQL Workbench, DBeaver or the MySQL console.
 
 ```sql
 CREATE DATABASE loopify CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 ```
 
-If you already have a Loopify database managed by Flyway, keep it. For a first installation, use an empty schema. Spring Boot automatically applies the [migrations](../backend/src/main/resources/db/migration/) and validates the schema at startup.
+Use an account with permission to create and alter tables in `loopify`. Flyway creates the tables and seeds roles and categories on first startup. Existing Flyway-managed databases can be reused.
 
 ## Configure local settings
 
-Copy [the template](../backend/config/application-local.properties.example) to `backend/config/application-local.properties` **only if the local file does not already exist**.
+Copy [application-local.properties.example](../backend/config/application-local.properties.example) to `backend/config/application-local.properties`. If that file already exists, keep it and add only missing settings.
 
 **PowerShell**
 
@@ -53,40 +57,29 @@ if (-not (Test-Path backend/config/application-local.properties)) {
 test -f backend/config/application-local.properties || cp backend/config/application-local.properties.example backend/config/application-local.properties
 ```
 
-If you already have a local file, copy any missing settings from the template and keep your existing values. Only the two MySQL fields are required for the default setup.
+Set your MySQL credentials in the local file.
 
 ```properties
 DB_USERNAME=your_mysql_username
 DB_PASSWORD=your_mysql_password
 ```
 
-Keep all personal settings in `backend/config/application-local.properties`. Git ignores this file, and [application.properties](../backend/src/main/resources/application.properties) loads it automatically. Environment variables take precedence. The default database is `loopify` on `localhost:3306`. To use a different port, remove the leading `#` from the local `DB_URL` line and adjust the port.
-
-Keep passwords and signing keys out of tracked files and browser configuration. If `JWT_SECRET` is unset, the backend generates a temporary signing key at startup. To persist it across restarts, set `JWT_SECRET` in the local file to a Base64-encoded random key of at least 32 bytes.
+Git ignores the local file. [Spring Boot](../backend/src/main/resources/application.properties) loads it at startup. Environment variables take priority. For another MySQL host or port, uncomment the `DB_URL` line and change the connection details.
 
 ## Start the backend
 
-In terminal 1, run one of the following.
+From the repository root, run one of these commands.
 
-**PowerShell**
+| Terminal | Command |
+| --- | --- |
+| PowerShell | `cd backend` then `.\gradlew.bat bootRun` |
+| Git Bash, macOS or Linux | `cd backend` then `sh gradlew bootRun` |
 
-```powershell
-cd backend
-.\gradlew.bat bootRun
-```
-
-**Git Bash, macOS or Linux**
-
-```sh
-cd backend
-sh gradlew bootRun
-```
-
-Wait for `Started BackendApplication`. Keep the terminal open. Visit [the categories API](http://localhost:8082/api/categories). A successful response is a JSON array. Gradle's progress percentage alone does not confirm that the API is running.
+Wait for `Started BackendApplication`. Open [the categories endpoint](http://localhost:8082/api/categories) and check for a JSON array. Leave the terminal running.
 
 ## Start the website
 
-Open terminal 2 at the repository root.
+Open a second terminal.
 
 ```sh
 cd web
@@ -94,20 +87,28 @@ yarn install --immutable
 yarn dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The website uses `http://localhost:8082/api` by default. No web environment file is required. For a different API, see [web/.env.example](../web/.env.example). Use the same hostname on both sides for browser sessions. Restart Vite after changing its environment.
+Visit [Loopify](http://localhost:5173). The website uses `http://localhost:8082/api` by default. For a different address, see [web/.env.example](../web/.env.example). Use the same hostname for the website and API, then restart Vite.
 
-Stop each process with **Ctrl+C** in its terminal.
+## Start the mobile app
+
+```sh
+cd mobile
+yarn install --immutable
+yarn start
+```
+
+Metro serves the JavaScript bundle. Use a separate terminal for [Android installation over USB](../mobile/README.md#android-phone-over-usb) or [iOS installation](../mobile/README.md#ios).
 
 ## Administrator access
 
-Customers and administrators use the same [login page](http://localhost:5173/login) and web server. After login, Loopify opens the [dashboard](http://localhost:5173/admin) for administrators and the marketplace for customers. Mobile sign-in is for customers only.
+The marketplace and [admin dashboard](http://localhost:5173/admin) share a [login page](http://localhost:5173/login). Public registration creates a customer account. Administrators use a separate email address and sign in on the web.
 
-1. Choose a new email address that is unused on the marketplace. In the ignored `backend/config/application-local.properties`, temporarily set `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Use 12 to 72 characters and at most 72 UTF-8 bytes.
-2. From `backend/`, run `./gradlew createAdmin` or `.\gradlew.bat createAdmin` in Windows PowerShell. This creates one account with the ADMIN role and a hashed password. It refuses existing email addresses. There is no default password or public admin registration.
-3. Remove those two entries from the local file after creation. Keep the credentials in your password manager. Restart the backend if it was already running before the update.
-4. Run `yarn dev` from `web/` and sign in with your new administrator credentials. Log out to switch accounts.
+1. In `backend/config/application-local.properties`, temporarily set `ADMIN_EMAIL` to an unused email and `ADMIN_PASSWORD` to a password of 12–72 characters and at most 72 UTF-8 bytes.
+2. From `backend/`, run `sh gradlew createAdmin` or `.\gradlew.bat createAdmin` in PowerShell.
+3. After the account is created, remove both settings from the file. Save the credentials in your password manager.
+4. Sign in on the website. Loopify opens `/admin` for the administrator.
 
-Use a separate email for each role. Accounts manually assigned both roles cannot sign in.
+The task rejects existing email addresses. There is no default administrator password.
 
 ## Try a purchase
 
@@ -123,34 +124,37 @@ For courier delivery, add an address under **My account → Addresses** before c
 
 ## Optional integrations
 
-Restart the backend after changing credentials. Each integration works independently.
+Restart Spring Boot after changing any of these settings.
 
 ### Google sign-up and login
 
-1. Create a [Google OAuth web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Add `http://localhost` and `http://localhost:5173` as authorized JavaScript origins for local testing.
-2. Paste the web client ID after `GOOGLE_CLIENT_ID=` in `backend/config/application-local.properties`. The website reads it from the backend. No client secret or separate frontend setting is needed.
-3. Open **Sign up** or **Log in**. The Google button appears when a client ID is configured. Loopify accepts verified Gmail and Google Workspace identities. Matching email addresses never link accounts automatically. Public sign-up always creates a customer.
+Create a [Google OAuth web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) with `http://localhost` and `http://localhost:5173` as authorised JavaScript origins. Set `GOOGLE_CLIENT_ID` in the backend’s local properties file to the web client ID. The website reads the ID from the API.
+
+Loopify accepts verified Gmail and Google Workspace identities. A matching email alone does not link two login methods. For Android and iOS, see [native Google sign-in](../mobile/README.md#google-sign-in).
 
 ### Manage login methods
 
-Customers open **My account > Security** and administrators open **Security** on the dashboard. Mobile customers use **Account settings**. Use the website for Google verification if the native Google client is unavailable.
+Customers use **My account → Security** on the web or **Account → Account settings** on mobile. Administrators use **Security** in the dashboard.
 
-- To add Google to a password account, choose **Connect Google**, enter the current Loopify password and verify the Google account with the same email.
-- To add a Loopify password after joining with Google, choose **Set password**, enter a new password twice on the website and confirm the linked Google account.
-- Once both methods are active, use either to log in. **Disconnect Google** requires the current Loopify password. Changing a login method signs you out on every device and cancels outstanding password reset links.
-- Google administrators can use the shared website login. Their role stays unchanged. Mobile login remains limited to customers.
+| Action | What confirms ownership |
+| --- | --- |
+| Connect Google | Current Loopify password and a Google account with the same email |
+| Set a password for a Google-only account | Verification through the linked Google account |
+| Disconnect Google | Current Loopify password |
+
+Changing a login method signs the account out on every device and cancels outstanding password reset links.
 
 ### Password reset emails
 
-In `application-local.properties`, set `SMTP_USERNAME` to the sending Gmail address and `SMTP_PASSWORD` to a [Google App Password](https://support.google.com/accounts/answer/185833). Loopify defaults to Gmail SMTP on port 587 with STARTTLS. For another STARTTLS provider, uncomment and edit `SMTP_HOST` and `SMTP_PORT`. The sender defaults to the authenticated address. Set `LOOPIFY_MAIL_FROM` to use an authorized alias.
+Set `SMTP_USERNAME` to the sending Gmail address and `SMTP_PASSWORD` to a [Google App Password](https://support.google.com/accounts/answer/185833). The defaults use Gmail SMTP on port 587 with STARTTLS. For another provider, change `SMTP_HOST` and `SMTP_PORT`. Set `LOOPIFY_MAIL_FROM` only for an authorised sender alias.
 
-Use **Forgot password?** with an active password account whose inbox you can access. The sender and recipient can be different. Google-only members recover their accounts through Google. Loopify shows the same confirmation for unknown and registered addresses.
+Use **Forgot password?** for an account with a Loopify password. The newest link works once, expires after 15 minutes and revokes previous sessions when used. Requests within a minute do not send another email. Google-only accounts use Google recovery.
 
-The newest link works once, expires after 15 minutes and revokes prior sessions when used. Requests within one minute do not send a second email. The default link opens `http://localhost:5173/reset-password`, so open it on the development computer. Set `LOOPIFY_WEB_ORIGIN` to the HTTPS website origin for a deployment that serves this route.
+Open the link on the development computer or paste it into **Use reset link** on mobile. The default web address is `http://localhost:5173/reset-password`. Change `LOOPIFY_WEB_ORIGIN` if your website uses another origin.
 
 ### Uploaded images
 
-Starting the backend from `backend/` stores photos under `backend/uploads/`. To change the location, set `LOOPIFY_MEDIA_DIR` to an absolute persistent directory outside the public web root. Back up the files with the database.
+Photos are stored in `backend/uploads/` when Spring Boot runs from `backend/`. Set `LOOPIFY_MEDIA_DIR` to change the directory. Keep the files with your database backups.
 
 ## Run tests
 
@@ -185,7 +189,3 @@ In PowerShell, set `$env:LOOPIFY_CHAT_BROWSER='true'` and run `.\gradlew.bat tes
 | Forgot password returns 503 | Check both SMTP fields and restart Spring Boot. |
 | Reset email missing | Confirm you used a registered password account. Check spam, wait at least one minute and look for `Reset delivery failed` in the backend log. |
 | Protected API returns 401 | Log in again and use the current access token. See [authentication examples](api-documentation.md#authentication). |
-
-## Mobile application
-
-Start the API, then run `yarn install --immutable` and `yarn start` from `mobile/`. Follow the [React Native CLI guide](../mobile/README.md) for USB debugging, native installation, the browser preview and integration tests.

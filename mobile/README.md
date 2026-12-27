@@ -1,17 +1,31 @@
 # Loopify mobile
 
-Loopify uses React Native Community CLI, TypeScript, React Navigation and Yarn 4. Android and iOS share the [Spring Boot API](../docs/api-documentation.md) with the website.
+The React Native CLI app shares the [Spring Boot API](../docs/api-documentation.md) with the website. Customers can use the same account on either device. Administrators sign in on the website.
 
-## Using the app
+[Android over USB](#android-phone-over-usb) · [iOS](#ios) · [Google sign-in](#google-sign-in) · [Browser preview](#checks)
 
-- **Home and Explore** support browsing, search, filters and favourites. Open a listing to see the seller's profile, active listings and reviews.
-- **Sell** creates a listing with up to six photos. Manage drafts and published listings under **Account > My listings**. Reserved and sold items are read-only.
-- **Message seller** opens a conversation. Negotiate an offer and add the agreed price to the cart. Private STOMP updates run while the app is active. Chats also refresh every five seconds. **Account > Notifications** links to conversations, orders and reports.
-- **Cart > Checkout** lets you select items and choose courier delivery or free self-pickup for each seller. Each seller receives one order with its own simulated payment. The highest courier fee applies once per seller.
-- **Account > My orders** shows purchases, sales and payment history. Sellers can enter courier tracking details or mark an order ready for pickup. Buyers can confirm delivery or collection. Before dispatch or pickup readiness, open **Payment details** to simulate a full refund. Each participant can review the other once after completion.
-- **Log in > Use reset link** accepts the link from a recovery email. **Account settings** includes password changes, blocked members, reports and account deletion. Deletion requires identity confirmation and no unfinished orders. Transaction and moderation records remain.
+## Finding your way around
 
-For a local demo, run the backend on your computer and connect your Android phone over USB. Live notifications work while the app is open.
+| Screen | What you can do |
+| --- | --- |
+| Home | Browse recent listings, search or start selling. |
+| Explore | Filter items, switch between grid and list views, and open full-screen photos. |
+| Favourites | Revisit saved items or remove them from your collection. |
+| Cart | Select items and choose delivery or pickup for each seller. |
+| Account | Manage listings, purchases, sales, messages, notifications, addresses and login methods. |
+
+**Message seller** opens a private conversation about a listing. Chat and notification updates arrive while the app is open. **Account → My orders** shows simulated payments, refunds and delivery progress. After completion, each participant can leave a review.
+
+## Local development
+
+Start the [backend](../docs/local-setup.md#start-the-backend) on port 8082. From the repository root, install dependencies once per clone.
+
+```sh
+cd mobile
+yarn install --immutable
+```
+
+Run the remaining commands from `mobile/` unless a section names another folder.
 
 ## Android phone over USB
 
@@ -39,16 +53,9 @@ java -version
 node --version
 ```
 
-### Once per clone
+### Android Studio project
 
-From the repository root, install the mobile dependencies before opening `mobile/android` in Android Studio.
-
-```sh
-cd mobile
-yarn install --immutable
-```
-
-The repository includes the native projects. Android Studio generates its own `.idea/` settings. If Gradle reports `SDK location not found`, check `ANDROID_HOME` or create `mobile/android/local.properties` with your SDK path. Replace `<username>` with your Windows username and use forward slashes.
+Open `mobile/android` in Android Studio after installing the Yarn dependencies. If Gradle reports `SDK location not found`, check `ANDROID_HOME` or create `mobile/android/local.properties` with your SDK location.
 
 ```properties
 sdk.dir=C:/Users/<username>/AppData/Local/Android/Sdk
@@ -76,13 +83,23 @@ Keep Metro and Spring Boot running while developing. After reconnecting the phon
 
 ## iOS
 
-On macOS install Xcode, Ruby and Bundler. From `mobile/`, run `yarn install --immutable`, `bundle install` and `cd ios && bundle exec pod install`. Return to `mobile/` and run `yarn ios` for the simulator. For a physical device, open `ios/Loopify.xcworkspace` and configure signing in Xcode.
+On macOS, install Xcode, Ruby and Bundler. Run the following from `mobile/`.
+
+```sh
+bundle install
+cd ios
+bundle exec pod install
+cd ..
+yarn ios
+```
+
+For a physical device, open `ios/Loopify.xcworkspace` and configure signing in Xcode.
 
 ## API configuration
 
-Debug builds use `http://localhost:8082/api`. The default works with USB forwarding or the iOS simulator. For a different endpoint copy [.env.example](.env.example) to `.env.local`, set `LOOPIFY_API_URL` and restart Metro with `yarn start --reset-cache`. The URL is bundled into the application. Keep database credentials, passwords and signing keys out of it.
+Debug builds use `http://localhost:8082/api` with USB forwarding or the iOS simulator. To change the endpoint, copy [.env.example](.env.example) to `.env.local`, set `LOOPIFY_API_URL` and restart Metro with `yarn start --reset-cache`. This URL is bundled into the app. Database and mail credentials belong in the backend configuration.
 
-Native sessions use React Native Keychain. The browser preview keeps tokens in memory until reload. Log in again after switching from the previous app.
+Native sessions store refresh tokens in the device keychain. The browser preview keeps sessions in memory until reload.
 
 ## Google sign-in
 
@@ -100,17 +117,20 @@ Email accounts work without Google. To enable native sign-in, use the same Googl
 2. In the Loopify target in Xcode, set the user-defined build setting `GOOGLE_REVERSED_CLIENT_ID` to the reversed iOS client ID supplied by Google. Keep the setting in a local build configuration. The app uses it as its callback URL scheme.
 3. Run `bundle exec pod install` from `mobile/ios` and rebuild the app.
 
-Restart the backend after changing IDs. Rebuild the native app when upgrading from a version without Google sign-in or photo selection. Open **Log in** or **Create account** to use Google. The browser preview uses email login only.
+Restart the backend after changing IDs. Open **Log in** or **Create account** to use Google. The browser preview uses email login only.
 
 ## Checks
+
+Run the static checks from `mobile/`.
 
 ```sh
 yarn lint
 yarn typecheck
-yarn web
 ```
 
-The Vite preview runs on `http://localhost:4173`. For the Playwright test, install the [web test dependencies and Chromium](../docs/local-setup.md) and keep the preview running with the default API URL. Run the following from `backend/` in PowerShell. The test uses an isolated MySQL schema and a random Spring Boot port.
+Start the browser preview with `yarn web` and open [localhost:4173](http://localhost:4173). For the integration test, install the [web dependencies and Chromium](../docs/local-setup.md#run-tests). Leave the preview running with the default API URL. The test uses an isolated MySQL schema and a random API port.
+
+From `backend/` in PowerShell, run the following.
 
 ```powershell
 $env:LOOPIFY_MOBILE_BROWSER='true'
@@ -119,3 +139,7 @@ Remove-Item Env:LOOPIFY_MOBILE_BROWSER
 ```
 
 For an installed Chrome browser set `$env:BROWSER_CHANNEL='chrome'` before running Gradle. On a phone also verify keyboard handling, safe areas, login persistence after restarting and logout.
+
+## Source layout
+
+[App.tsx](App.tsx) defines the navigation stack and tabs. [Route types](src/navigation.ts) describe the data each screen receives. [Screens](src/screens/) share [components](src/components/) and a [theme](src/components/theme.ts). The [API client](src/api.ts) and [session provider](src/session.tsx) handle requests and sign-in state.

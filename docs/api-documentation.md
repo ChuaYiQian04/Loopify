@@ -2,9 +2,19 @@
 
 [Project overview](../README.md) · [Local setup](local-setup.md) · [Backend source](../backend/src/main/java/backend/)
 
-The local HTTP base URL is `http://localhost:8082/api`. Append the paths in the tables to that URL. Replace each `{id}` or other placeholder with the corresponding value. Send JSON bodies with `Content-Type: application/json` unless the endpoint specifies multipart form data.
+The local API runs at `http://localhost:8082/api`. Paths below are relative to that address. Requests use JSON unless a route specifies multipart form data.
 
-Try a read-only request from a browser or terminal.
+| Task | Reference |
+| --- | --- |
+| Start a session | [Mobile and API clients](#authentication) · [Website](#browser-sessions) |
+| Browse or sell | [Public listings](#public-marketplace) · [Accounts and listings](#member-accounts-and-listings) |
+| Negotiate and buy | [Messages and offers](#conversations-and-offers) · [Checkout](#cart-checkout-and-orders) · [Payments](#simulated-payments) |
+| Follow activity | [Notifications and WebSocket](#notifications-and-live-updates) · [Reports and moderation](#reporting-and-administration) |
+| Diagnose a request | [Response codes](#common-responses) |
+
+## First request
+
+This public query lists books by price, lowest first.
 
 ```sh
 curl "http://localhost:8082/api/listings?category=books&sort=1"
@@ -14,7 +24,9 @@ An empty `items` array is normal before anyone publishes a matching listing. On 
 
 ## Authentication
 
-### Postman and other API clients
+### Mobile and other API clients
+
+Use `Content-Type: application/json` for the following requests.
 
 1. Send `POST /auth/register` with a unique email, display name and password. A successful registration returns a profile and HTTP 201.
 2. Send `POST /auth/login` with the same email and password. Save the returned `accessToken` and `refreshToken`.
@@ -101,7 +113,7 @@ The website uses `/?listing={id}` and `/?seller={id}` for shareable links. It ke
 
 ## Member accounts and listings
 
-The following endpoints require a signed-in member. When updating a record, send the latest version or timestamp returned by the server.
+These endpoints require a signed-in account. Profile and login-method reads also support administrators. Updates that require a version or timestamp use the latest value returned by the API.
 
 | Method | Path | Behaviour |
 | --- | --- | --- |
@@ -127,6 +139,10 @@ The following endpoints require a signed-in member. When updating a record, send
 | POST | `/listings/{id}/views` | Record a signed-in view. |
 
 A [listing](../backend/src/main/java/backend/listing/dto/request/ListingRequest.java) can be `DRAFT`, `ACTIVE` or `INACTIVE` when submitted. Save drafts without photos or add a cover to publish. The first image is the cover. Use up to six JPEG or PNG images, each at most 5 MB and 25 megapixels. The server re-encodes uploads as JPEGs. Published categories are fixed. Reserved and sold listings are read-only.
+
+### Login method changes
+
+For native Google verification, customers append `?mobile=true` to the connect or set-password endpoint. All successful login method changes return 204 and revoke every session and pending password reset link.
 
 ## Conversations and offers
 
@@ -215,9 +231,9 @@ Connect to `ws://localhost:8082/api/ws` with STOMP. Include `Authorization: Bear
 
 Administrators use the same `/auth/web/login`, refresh and logout routes as customers. The website checks `GET /users/me` and opens `/admin` for the ADMIN role. The backend enforces the role on each protected request. Administrators can sign in with linked Google accounts through `/auth/web/google` and recover configured passwords by email. They cannot sign in through mobile or access customer-only operations.
 
-For native Google verification, customers append `?mobile=true` to the connect or set-password endpoint. All successful login method changes return 204 and revoke every session and pending password reset link.
+### Admin endpoints
 
-All remaining routes require an ADMIN bearer token.
+These endpoints require an `ADMIN` bearer token.
 
 | Method | Path | Behaviour |
 | --- | --- | --- |
