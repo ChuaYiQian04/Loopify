@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a profile photo for your Loopify account.</string>
+	<string>Choose photos for your Loopify listings and profile.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -116,6 +116,8 @@ export const s = StyleSheet.create({
   },
   selectedPhoto: { width: 62, borderRadius: 12, borderColor: color.green, borderWidth: 2 },
   thumbnail: { width: 62, borderRadius: 12 },
+  multiline: { minHeight: 94, textAlignVertical: 'top', paddingVertical: 12 },
+  wrapLabel: { flexShrink: 1, textAlign: 'center' },
   white: { color: 'white' },
   primary: { backgroundColor: color.green },
   danger: { backgroundColor: color.error },
@@ -182,12 +184,14 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [s.button, s[kind], (disabled || pressed) && s.pressed]}
     >
       {Icon && <Icon color={tint} size={19} />}
-      <Text style={[s.link, { color: tint }]}>{label}</Text>
+      <Text style={[s.link, s.wrapLabel, { color: tint }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -201,6 +205,7 @@ export function IconButton({
   return (
     <Pressable
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
@@ -224,7 +229,7 @@ export function Field({ label, ...props }: { label: string } & TextInputProps) {
         accessibilityLabel={label}
         onFocus={() => set(true)}
         onBlur={() => set(false)}
-        style={[s.field, focus && { borderColor: color.green }]}
+        style={[s.field, props.multiline && s.multiline, focus && { borderColor: color.green }]}
         placeholderTextColor={color.muted}
       />
     </View>

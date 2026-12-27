@@ -38,6 +38,7 @@ export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
     ? 'Confirm receipt'
     : 'Confirm collection';
   const Icon = order.status === 'COMPLETED' ? CircleCheck : shipping ? Truck : MapPin;
+  const latest = delivery.confirmedAt || delivery.shippedAt || delivery.readyAt;
   const timeline = [
     ['Paid', order.paidAt],
     ['Shipped', delivery.shippedAt],
@@ -66,7 +67,8 @@ export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
     <View style={s.group}>
       <View style={s.row}>
         <Icon size={18} color={color.green} />
-        <Text style={s.link}>{labels[delivery.status]}</Text>
+        <Text style={[s.link, s.grow]}>{labels[delivery.status]}</Text>
+        {!!latest && <Text style={s.muted}>{stamp(latest)}</Text>}
       </View>
       {!!delivery.tracking && (
         <View style={s.fieldGroup}>
@@ -78,7 +80,8 @@ export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
       )}
       {timeline.map(
         ([title, at]) =>
-          at && (
+          at &&
+          title !== labels[delivery.status] && (
             <View key={title} style={s.between}>
               <Text style={s.muted}>{title}</Text>
               <Text style={s.muted}>{stamp(at)}</Text>

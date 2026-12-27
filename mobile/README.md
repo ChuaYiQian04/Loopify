@@ -1,6 +1,17 @@
 # Loopify mobile
 
-Loopify uses React Native Community CLI, TypeScript, React Navigation and Yarn 4. Android and iOS share the [Spring Boot API](../docs/api-documentation.md) with the website. Browse listings, register, log in and manage favourites and your cart. Under **Account**, edit your profile, choose a photo and manage saved delivery addresses. Tap **Sell** on Home to create a listing with up to six photos. Open **Account > My listings** to manage drafts, publish, edit, pause or delete listings. Reserved and sold items are read-only. Use **Message seller** on a listing or **Account > Messages** to chat, negotiate offers and add an agreed price to your cart. Active sessions subscribe to private chat and notification updates over STOMP. Open chats also refresh every five seconds. **Account > Notifications** links to messages and orders. Background push requires a separate provider setup. In **Cart > Checkout**, select items and choose courier delivery or free self-pickup per seller. Each seller gets a separate order and simulated payment. Under **Account > My orders**, sellers can enter courier tracking details or mark an order ready for pickup in **Sales**. Buyers can check tracking and confirm receipt or collection in **Purchases**. Before dispatch or pickup readiness, buyers can open **Payment details** to simulate a full refund. After completion, each participant can review the other once. Open a listing to see the seller's profile, active listings and recent reviews. Paste the emailed reset link under **Log in > Use reset link**. Account settings include password changes, blocked members, reports and account deletion. Deletion requires identity confirmation and no unfinished orders. Transaction and moderation records remain.
+Loopify uses React Native Community CLI, TypeScript, React Navigation and Yarn 4. Android and iOS share the [Spring Boot API](../docs/api-documentation.md) with the website.
+
+## Using the app
+
+- **Home and Explore** support browsing, search, filters and favourites. Open a listing to see the seller's profile, active listings and reviews.
+- **Sell** creates a listing with up to six photos. Manage drafts and published listings under **Account > My listings**. Reserved and sold items are read-only.
+- **Message seller** opens a conversation. Negotiate an offer and add the agreed price to the cart. Private STOMP updates run while the app is active. Chats also refresh every five seconds. **Account > Notifications** links to conversations, orders and reports.
+- **Cart > Checkout** lets you select items and choose courier delivery or free self-pickup for each seller. Each seller receives one order with its own simulated payment. The highest courier fee applies once per seller.
+- **Account > My orders** shows purchases, sales and payment history. Sellers can enter courier tracking details or mark an order ready for pickup. Buyers can confirm delivery or collection. Before dispatch or pickup readiness, open **Payment details** to simulate a full refund. Each participant can review the other once after completion.
+- **Log in > Use reset link** accepts the link from a recovery email. **Account settings** includes password changes, blocked members, reports and account deletion. Deletion requires identity confirmation and no unfinished orders. Transaction and moderation records remain.
+
+For a local demo, run the backend on your computer and connect your Android phone over USB. Live notifications work while the app is open.
 
 ## Android phone over USB
 
@@ -69,7 +80,7 @@ On macOS install Xcode, Ruby and Bundler. From `mobile/`, run `yarn install --im
 
 ## API configuration
 
-Debug builds use `http://localhost:8082/api`. The default works with USB forwarding or the iOS simulator. For a different endpoint copy [.env.example](.env.example) to `.env.local`, set `LOOPIFY_API_URL` and restart Metro with `yarn start --reset-cache`. A release build needs a reachable HTTPS URL ending in `/api` and release signing. The URL is bundled into the application. Keep database credentials, passwords and signing keys out of it.
+Debug builds use `http://localhost:8082/api`. The default works with USB forwarding or the iOS simulator. For a different endpoint copy [.env.example](.env.example) to `.env.local`, set `LOOPIFY_API_URL` and restart Metro with `yarn start --reset-cache`. The URL is bundled into the application. Keep database credentials, passwords and signing keys out of it.
 
 Native sessions use React Native Keychain. The browser preview keeps tokens in memory until reload. Log in again after switching from the previous app.
 
@@ -81,7 +92,7 @@ Email accounts work without Google. To enable native sign-in, use the same Googl
 
 1. From `mobile/android`, run `.\gradlew.bat :app:signingReport` on Windows or `sh gradlew :app:signingReport` on macOS. Find the SHA-1 fingerprint for the app's debug variant.
 2. In [Google Cloud](https://console.cloud.google.com/auth/clients), create an Android OAuth client for package `com.loopify.app` with that SHA-1. Each signing certificate needs its own registration.
-3. Set `GOOGLE_ANDROID_CLIENT_ID` to the Android client ID in the local backend file. Use the signing certificate for your distribution channel when configuring release builds.
+3. Set `GOOGLE_ANDROID_CLIENT_ID` to the Android client ID in the local backend file.
 
 ### iOS
 
