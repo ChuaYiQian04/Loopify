@@ -83,13 +83,32 @@ function Decision({ report, reload }: { report: Report; reload: () => void }) {
 }
 export function ReportQueue() {
   const { data, error, reload } = useRecords<Report>('/admin/reports')
+  const [search, find] = useState('')
+  const [feedback, notify] = useState('')
   const [status, setStatus] = useState('pending')
-  const rows = data?.filter((report) =>
-    status === 'pending' ? ['OPEN', 'IN_REVIEW'].includes(report.status) : report.status === status,
-  )
+  const rows = data?.filter((report) => {
+    const matches =
+      status === 'pending'
+        ? ['OPEN', 'IN_REVIEW'].includes(report.status)
+        : report.status === status
+    return (
+      matches &&
+      [report.target, report.id, report.details, report.reason]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
+    )
+  })
   return (
     <section className="case-list" aria-label="Report queue">
-      <div className="case-filters">
+      <div className="case-filters admin-tools">
+        <input
+          type="search"
+          aria-label="Search reports"
+          placeholder="Search reports"
+          value={search}
+          onChange={(e) => find(e.target.value)}
+        />
         <select
           aria-label="Report status"
           value={status}
@@ -106,6 +125,11 @@ export function ReportQueue() {
           <RefreshCw />
         </Button>
       </div>
+      {feedback && (
+        <p className="admin-success" role="status">
+          {feedback}
+        </p>
+      )}
       {error ? (
         <p role="alert">{error}</p>
       ) : !rows ? (
@@ -117,7 +141,10 @@ export function ReportQueue() {
           <Decision
             key={report.id + '-' + report.version}
             report={report}
-            reload={reload}
+            reload={() => {
+              notify(report.status === 'OPEN' ? 'Report assigned to you.' : 'Decision saved.')
+              reload()
+            }}
           />
         ))
       )}

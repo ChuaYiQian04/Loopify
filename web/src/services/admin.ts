@@ -49,7 +49,7 @@ type Payment = {
   refund: string
   created: string
 }
-type Activity = {
+export type Activity = {
   id: number
   actorId: number | null
   actor: string | null
@@ -72,6 +72,19 @@ export const sections = {
   activity: 'Audit log',
 }
 export type Section = keyof typeof sections
+
+export function adminPath(section: Section) {
+  if (section === 'overview') return '/admin'
+  return '/admin/' + (section === 'activity' ? 'audit-logs' : section)
+}
+
+export function adminDate(value: string) {
+  return new Date(value).toLocaleString('en-MY', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kuala_Lumpur',
+  })
+}
 export const tables = {
   users: {
     columns: ['Account', 'Role', 'Joined', 'Status', 'Action'],

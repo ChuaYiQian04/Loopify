@@ -584,7 +584,7 @@ function SessionRouter() {
     }
   }, [restoring, pathname, user?.id])
 
-  const dashboard = pathname === '/admin' || pathname === '/admin/'
+  const dashboard = pathname === '/admin' || pathname.startsWith('/admin/')
   if (user?.roles.includes('ADMIN')) {
     if (!dashboard) return <Navigate to="/admin" replace />
     return (
