@@ -20,6 +20,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class TokenService {
+    private final backend.user.repository.UserRoleRepository roles;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtEncoder jwtEncoder;
@@ -27,52 +28,62 @@ public class TokenService {
     private final SecureRandom random = new SecureRandom();
 
     @Transactional
-    public TokenResponse startSession(Long userId) {
+    public TokenResponse startSession(Long userId, boolean admin) {
         // Serialize login with suspension after password verification.
         userRepository.lockActiveId(userId).orElseThrow(UnauthorizedException::new);
-        return issue(userId, UUID.randomUUID(), now().plus(properties.refreshTokenExpiration()));
+        if (!matchesRole(userId, admin)) throw new UnauthorizedException();
+        return issue(userId, UUID.randomUUID(), now().plus(properties.refreshTokenExpiration()), admin);
+    }
+
+    private boolean matchesRole(Long userId, boolean admin) {
+        return roles.codes(userId).equals(List.of(admin ? "ADMIN" : "USER"));
     }
 
     @Transactional
-    public Optional<TokenResponse> refresh(String value) {
-        RefreshToken token = lock(value);
+    public Optional<TokenResponse> refresh(String value, boolean admin) {
+        RefreshToken token = lock(value, admin);
         if (token == null)
             return Optional.empty();
         var now = now();
-        if (!token.usableAt(now)
+        if (!matchesRole(token.getUserId(), admin) || !token.usableAt(now)
                 || !userRepository.findById(token.getUserId()).orElseThrow().active()) {
             // Return normally so the revocation commits even on a rejected replay.
             refreshTokenRepository.revoke(token.getFamilyId(), now);
             return Optional.empty();
         }
         token.revoke(now);
-        return Optional.of(issue(token.getUserId(), token.getFamilyId(), token.getExpiresAt()));
+        return Optional.of(issue(token.getUserId(), token.getFamilyId(), token.getExpiresAt(), admin));
     }
 
     @Transactional
-    public void logout(String value) {
-        RefreshToken token = lock(value);
+    public void logout(String value, boolean admin) {
+        RefreshToken token = lock(value, admin);
         if (token != null)
             refreshTokenRepository.revoke(token.getFamilyId(), now());
     }
 
-    private RefreshToken lock(String value) {
-        byte[] hash = digest(value);
+    // Keep admin refresh credentials unusable at marketplace endpoints and vice versa.
+    private static byte[] sessionHash(String value, boolean admin) {
+        return digest(admin ? "admin:" + value : value);
+    }
+
+    private RefreshToken lock(String value, boolean admin) {
+        byte[] hash = sessionHash(value, admin);
         // Serialize rotations and revocation across all generations of a session.
         return refreshTokenRepository.owner(hash).flatMap(userRepository::lockById)
                 .flatMap(user -> refreshTokenRepository.findByTokenHash(hash)).orElse(null);
     }
 
-    private TokenResponse issue(Long userId, UUID family, LocalDateTime deadline) {
+    private TokenResponse issue(Long userId, UUID family, LocalDateTime deadline, boolean admin) {
         String refresh = newSecret();
-        refreshTokenRepository.save(new RefreshToken(userId, digest(refresh), family, deadline));
+        refreshTokenRepository.save(new RefreshToken(userId, sessionHash(refresh, admin), family, deadline));
         Instant now = Instant.now();
         Instant expires = now.plus(properties.accessTokenExpiration());
         if (deadline.toInstant(ZoneOffset.UTC).isBefore(expires))
             expires = deadline.toInstant(ZoneOffset.UTC);
         var claims = JwtClaimsSet.builder().issuer("loopify").subject(userId.toString())
                 .issuedAt(now).expiresAt(expires).id(UUID.randomUUID().toString())
-                .claim("sid", family.toString()).build();
+                .claim("admin", admin).claim("sid", family.toString()).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         String access = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
         return new TokenResponse(access, refresh, Duration.between(now, expires).toSeconds());

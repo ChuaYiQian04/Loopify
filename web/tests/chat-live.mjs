@@ -9,13 +9,15 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
 const click = (page, name) => page.getByRole('button', { name, exact: true }).click()
 async function login(name, width) {
   const page = await browser.newPage({ viewport: { width, height: 820 } })
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(15000)
+  page.on('response', (r) => { if (r.status() >= 500) console.error(r.status(), r.url().split('?')[0]) })
   page.on('pageerror', (e) => console.error(e.message))
+  const admin = name === 'moderator'
   await page.goto('http://127.0.0.1:4173/login')
   await page.locator('#email').fill(name + '@example.org')
   await page.locator('#password').fill('example passphrase')
   await click(page, 'Log in')
-  await expect(page.locator('.profile-link')).toBeVisible()
+  await expect(page.locator(admin ? '.admin-bar' : '.profile-link')).toBeVisible()
   return page
 }
 async function quote(page, action, value) {
@@ -207,7 +209,8 @@ try {
     }
   }
   const moderator = await login('moderator', 1200)
-  await moderator.getByTitle('Administration').click()
+  await expect(moderator).toHaveURL('http://127.0.0.1:4173/admin')
+  await moderator.reload()
   await expect(moderator.getByRole('heading', { name: 'Marketplace overview' })).toBeVisible()
   await expect(moderator.locator('.admin-volume p')).toContainText('3 orders')
   await moderator.screenshot({ path: 'node_modules/.tmp/admin.png' })
@@ -249,6 +252,9 @@ try {
   await expect(
     moderator.evaluate(() => document.documentElement.scrollWidth),
   ).resolves.toBeLessThanOrEqual(375)
+  await click(moderator, 'Log out')
+  await expect(moderator).toHaveURL('http://127.0.0.1:4173/login')
+  await expect(moderator.locator('#email')).toBeVisible()
 } finally {
   await browser.close()
   await server.close()

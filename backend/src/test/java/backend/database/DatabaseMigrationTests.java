@@ -51,7 +51,7 @@ class DatabaseMigrationTests {
 
     @Test
     void applicationStartsWithFlywayAndMigrationsAreRepeatableWithoutChanges() {
-        assertEquals("5", flyway.info().current().getVersion().toString());
+        assertEquals("6", flyway.info().current().getVersion().toString());
         assertDoesNotThrow(() -> flyway.validate());
         assertEquals(0, flyway.migrate().migrationsExecuted);
         assertEquals(Set.of("ADMIN", "USER"), new TreeSet<>(jdbc.queryForList("SELECT code FROM roles", String.class)));
@@ -71,7 +71,13 @@ class DatabaseMigrationTests {
             original.migrate();
             assertEquals(1471506188, original.info().current().getChecksum());
             var upgrade = DatabaseTool.flyway(settings);
-            assertEquals(1, upgrade.migrate().migrationsExecuted);
+            var db = new JdbcTemplate(new DriverManagerDataSource(settings.url(), settings.username(), settings.password()));
+            db.update("INSERT INTO users(email,password_hash,display_name,google_subject) VALUES " +
+                    "('google@example.org','placeholder','Google','google-id'),('local@example.org','original','Local',NULL)");
+            assertEquals(2, upgrade.migrate().migrationsExecuted);
+            assertNull(db.queryForObject("SELECT password_hash FROM users WHERE google_subject='google-id'", String.class));
+            assertEquals("original", db.queryForObject("SELECT password_hash FROM users WHERE email='local@example.org'", String.class));
+            assertThrows(DataAccessException.class, () -> db.update("UPDATE users SET google_subject=NULL WHERE google_subject='google-id'"));
             upgrade.validate();
         }
     }

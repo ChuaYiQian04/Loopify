@@ -1,8 +1,9 @@
+import { LoginMethods } from '../components/LoginMethods'
 import { AccountSafety } from '../components/AccountSafety'
 import { useLocation } from 'react-router-dom'
 import { UserReviews } from '../components/Reviews'
 import { useState } from 'react'
-import { LogOut, MapPin, Pencil, UserRound } from 'lucide-react'
+import { LogOut, MapPin, Pencil, ShieldCheck, UserRound } from 'lucide-react'
 import { Modal } from '../components/Modal'
 import { Avatar } from '../components/Avatar'
 import { ProfileForm } from '../components/ProfileForm'
@@ -15,7 +16,7 @@ type Props = { user: Profile; onChange: (profile: Profile | null) => void; close
 export function MyAccount({ user, onChange, close }: Props) {
   const { state } = useLocation()
   const [safety, setSafety] = useState(Boolean(state?.reports))
-  const [tab, setTab] = useState<'profile' | 'addresses' | 'edit'>('profile')
+  const [tab, setTab] = useState<'profile' | 'addresses' | 'edit' | 'security'>('profile')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function signOut() {
@@ -55,8 +56,14 @@ export function MyAccount({ user, onChange, close }: Props) {
               <MapPin />
               Addresses
             </Button>
+            <Button variant="plain" aria-pressed={tab === 'security'} onClick={() => setTab('security')}>
+              <ShieldCheck />
+              Security
+            </Button>
           </div>
-          {tab === 'addresses' ? (
+          {tab === 'security' ? (
+            <LoginMethods email={user.email} signedOut={() => onChange(null)} />
+          ) : tab === 'addresses' ? (
             <AddressBook user={user} />
           ) : (
             <>

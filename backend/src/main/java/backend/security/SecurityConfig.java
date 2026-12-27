@@ -62,7 +62,10 @@ public class SecurityConfig {
                                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
                                 "/api/auth/web/login", "/api/auth/web/refresh", "/api/auth/web/logout").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/users/me", "/api/users/me/login-methods").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/users/me/password",
+                                "/api/users/me/login-methods/*").authenticated()
+                        .anyRequest().hasRole("USER"))
                 .oauth2ResourceServer(o -> o.authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler(forbidden).jwt(j -> j.jwtAuthenticationConverter(sessions::authenticate)))
                 .build();

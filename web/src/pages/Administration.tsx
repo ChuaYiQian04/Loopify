@@ -7,8 +7,8 @@ import { Categories } from './Categories'
 import { sections, type Section } from '../services/admin'
 import './Administration.css'
 
-export function Administration({ refresh, initial }: { refresh: () => void; initial: Section }) {
-  const [section, select] = useState<Section>(initial)
+export function Administration() {
+  const [section, select] = useState<Section>('overview')
   return (
     <div className="administration">
       <h1>Administration</h1>
@@ -22,11 +22,11 @@ export function Administration({ refresh, initial }: { refresh: () => void; init
       {section === 'overview' ? (
         <AdminOverview select={select} />
       ) : section === 'reports' ? (
-        <ReportQueue refresh={refresh} />
+        <ReportQueue />
       ) : section === 'categories' ? (
-        <Categories refresh={refresh} />
+        <Categories />
       ) : (
-        <AdminRecords section={section} key={section} refresh={refresh} />
+        <AdminRecords section={section} key={section} />
       )}
     </div>
   )

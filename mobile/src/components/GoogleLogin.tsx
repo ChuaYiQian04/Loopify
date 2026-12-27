@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import {
   GoogleSignin,
   GoogleSigninButton,
@@ -19,10 +19,12 @@ type Props = {
 const styles = StyleSheet.create({ center: { alignItems: 'center' } });
 
 export default function GoogleLogin({ verify, busy, setBusy, report }: Props) {
-  const { data } = useResource<Providers>('/auth/providers');
+  const { data, error } = useResource<Providers>('/auth/providers');
   const { signIn } = useSession();
   if (!data?.webClientId || !(Platform.OS === 'android' ? data.androidEnabled : data.iosClientId))
-    return null;
+    return verify && (data || error) ? (
+      <Text>Google verification is unavailable on this device. Use the Loopify website.</Text>
+    ) : null;
   const { webClientId, iosClientId } = data;
   async function start() {
     if (busy) return;

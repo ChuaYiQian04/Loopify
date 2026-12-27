@@ -107,8 +107,7 @@ export function PasswordRecovery({ reset, close, onReset }: Props) {
           ) : (
             <>
               <p>
-                Enter the email address you use for Loopify. If you joined with Google, use Google to
-                sign in.
+                Enter the email address you use for Loopify. If you only use Google, sign in with Google instead.
               </p>
               <Field
                 name="email"

@@ -95,6 +95,9 @@ export function Account({ user, onChange, close }: Props) {
     >
       <p className="account-intro">{creating ? 'Join Loopify' : 'Welcome back'}</p>
       <AccountSwitch creating={creating} busy={busy} email={emailDraft} />
+      {state?.securityUpdated && (
+        <p role="status">Login methods updated. Log in again.</p>
+      )}
       {state?.reset && (
         <p role="status">
           <CircleCheck />

@@ -17,7 +17,7 @@ async function signIn(page: Page, admin = false) {
         return route.fulfill({ json: { accessToken: 'test', expiresIn: 900 } })
       case '/api/users/me':
         return route.fulfill({
-          json: { id: 7, displayName: 'Seller', roles: admin ? ['USER', 'ADMIN'] : ['USER'] },
+          json: { id: 7, displayName: 'Seller', roles: admin ? ['ADMIN'] : ['USER'] },
         })
       case '/api/categories':
       case '/api/admin/categories':
@@ -45,7 +45,7 @@ async function signIn(page: Page, admin = false) {
   await page.locator('#email').fill('seller@example.org')
   await page.locator('#password').fill('sample password')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.locator('header')).toContainText('Sell')
+  await expect(page.locator('header')).toContainText(admin ? 'Log out' : 'Sell')
 }
 
 test('seller validates photos, delivery and multipart draft data on mobile', async ({ page }) => {
@@ -85,7 +85,8 @@ test('seller validates photos, delivery and multipart draft data on mobile', asy
 
 test('admin changes visibility using the category version', async ({ page }) => {
   await signIn(page, true)
-  await page.getByTitle('Administration').click()
+  await expect(page).toHaveURL('/admin')
+  await expect(page.locator('.market-nav')).toHaveCount(0)
   await page.getByRole('button', { name: 'Categories', exact: true }).click()
   await page.getByLabel('Edit Books').click()
   await page.getByRole('checkbox', { name: 'Active' }).uncheck()
@@ -101,4 +102,15 @@ test('admin changes visibility using the category version', async ({ page }) => 
   })
   await page.getByText('Save changes').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('the admin URL sends guests to login and customers to the marketplace', async ({ page }) => {
+  await page.goto('/admin')
+  await expect(page).toHaveURL('/login')
+  await signIn(page)
+  await page.route('**/api/auth/web/refresh', route =>
+    route.fulfill({ json: { accessToken: 'test', expiresIn: 900 } }))
+  await page.goto('/admin')
+  await expect(page).toHaveURL('/')
+  await expect(page.locator('.admin-bar')).toHaveCount(0)
 })

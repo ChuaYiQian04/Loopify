@@ -1,0 +1,24 @@
+.admin-content h1 {
+  font: 600 22px/1.3 'Inter Variable', sans-serif;
+  letter-spacing: -0.035em;
+}
+.admin-content [role=alert] {
+  color: var(--error);
+}
+.admin-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px var(--pad);
+  background: var(--card);
+}
+.admin-bar .wordmark { margin-right: auto; font-size: 22px }
+.admin-bar > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.admin-content { padding: 32px var(--pad) }
+@media (max-width: 600px) {
+  .admin-bar { gap: 6px; flex-wrap: wrap }
+  .admin-bar .button { padding-inline: 10px }
+  .admin-bar > span:nth-child(2) { display: none }
+  .admin-bar, .admin-content { padding-inline: 16px }
+  .admin-bar .button { min-height: 44px }
+}

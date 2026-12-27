@@ -107,6 +107,75 @@ class RecoveryApiTests extends ApiTestSupport {
         post("login",credentials("expired@example.org"),200);
     }
 
+    @Test
+    void googleAdministratorUsesWebOnlyAndCanAddAndRecoverPassword() throws Exception {
+        String email = "google-admin@gmail.com";
+        var identity = new GoogleIdentity.Identity("admin-sub", email, "Admin");
+        when(google.verify("test")).thenReturn(identity);
+        when(google.verifyMobile("native")).thenReturn(identity);
+        assertEquals(200, signIn().statusCode());
+        jdbc.update("UPDATE user_roles SET role_id=(SELECT id FROM roles WHERE code='ADMIN') " +
+                "WHERE user_id=(SELECT id FROM users WHERE email=?)", email);
+        var login = signIn();
+        assertEquals(200, login.statusCode());
+        assertTrue(login.headers().firstValue("Set-Cookie").orElseThrow().startsWith("loopify_refresh=admin."));
+        String access = json.readTree(login.body()).get("accessToken").asString();
+        assertEquals(200, request("admin/overview", null, access).statusCode());
+        post("google", Map.of("credential","native"), 401);
+        assertEquals(401, webSessionRequest("login", credentials(email), null).statusCode());
+        var methods = json.readTree(request("users/me/login-methods", null, access).body());
+        assertFalse(methods.get("hasPassword").asBoolean());
+        assertTrue(methods.get("googleLinked").asBoolean());
+        String password = credentials(email).get("password");
+        assertEquals(400, request("users/me/login-methods/disconnect", Map.of("currentPassword",password),access).statusCode());
+        when(google.verify("other")).thenReturn(new GoogleIdentity.Identity("another-sub",email,"Other"));
+        assertEquals(400,request("users/me/login-methods/set-password",
+                Map.of("credential","other","password",password),access).statusCode());
+        assertEquals(204,request("users/me/login-methods/set-password",
+                Map.of("credential","test","password",password),access).statusCode());
+        assertEquals(401,request("admin/overview",null,access).statusCode());
+        var next = webSessionRequest("login", credentials(email), null);
+        assertEquals(200, next.statusCode());
+        assertEquals(200, signIn().statusCode());
+        String bearer = json.readTree(next.body()).get("accessToken").asString();
+        assertEquals(400,request("users/me/login-methods/set-password",
+                Map.of("credential","test","password",password),bearer).statusCode());
+        assertEquals(204,request("users/me/password",
+                Map.of("currentPassword",password,"password","another long password"),bearer).statusCode());
+        when(mail.createMimeMessage()).thenAnswer(invocation -> new MimeMessage(Session.getInstance(new Properties())));
+        post("forgot-password",Map.of("email",email),202);
+        var message = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mail,timeout(5000)).send(message.capture());
+        String value = jdbc.queryForObject("SELECT google_subject FROM users WHERE email=?",String.class,email);
+        assertEquals("admin-sub",value);
+        var body = (Multipart) message.getValue().getContent();
+        String text = (String) ((Multipart) body.getBodyPart(0).getContent()).getBodyPart(0).getContent();
+        post("reset-password",Map.of("token",text.split("#token=")[1].substring(0,43),"password",password),204);
+        assertEquals(200, webSessionRequest("login",credentials(email),null).statusCode());
+        assertEquals(200, signIn().statusCode());
+    }
+
+    @Test
+    void linkingRequiresBothProofsAndDisconnectKeepsPassword() throws Exception {
+        String email = "linked@gmail.com";
+        String password = credentials(email).get("password");
+        String token = login(email).get("accessToken").asString();
+        when(google.verify("test")).thenReturn(new GoogleIdentity.Identity("link-sub",email,"Member"));
+        when(google.verify("wrong")).thenReturn(new GoogleIdentity.Identity("wrong-sub","other@gmail.com","Other"));
+        String path = "users/me/login-methods/";
+        assertEquals(409,signIn().statusCode());
+        assertEquals(400,request(path+"connect",Map.of("currentPassword","wrong","credential","test"),token).statusCode());
+        assertEquals(400,request(path+"connect",Map.of("currentPassword",password,"credential","wrong"),token).statusCode());
+        assertEquals(204,request(path+"connect",Map.of("currentPassword",password,"credential","test"),token).statusCode());
+        assertEquals(401,request("users/me",null,token).statusCode());
+        assertEquals(200,signIn().statusCode());
+        String next = post("login",credentials(email),200).get("accessToken").asString();
+        assertEquals(400,request(path+"disconnect",Map.of("currentPassword","wrong"),next).statusCode());
+        assertEquals(204,request(path+"disconnect",Map.of("currentPassword",password),next).statusCode());
+        assertEquals(409,signIn().statusCode());
+        post("login",credentials(email),200);
+    }
+
     private HttpResponse<String> signIn() throws Exception {
         return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/auth/web/google"))
                 .header("X-Loopify-Web","1").header("Content-Type","application/json")

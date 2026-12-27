@@ -89,3 +89,49 @@ test('Google sign-up and subsequent login use Loopify web sessions', async ({ pa
   await page.getByText('signin_with').click()
   await expect(page.locator('header')).toContainText('Mei')
 })
+
+test('Google administrator sets a password after verifying Google again', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/web/providers') return route.fulfill({ json: { googleClientId: 'test-client' } })
+    if (path === '/api/auth/web/google') return route.fulfill({ json: { accessToken: 'admin', expiresIn: 900 } })
+    if (path === '/api/users/me') return route.fulfill({
+      json: { id: 7, displayName: 'Admin', email: 'admin@gmail.com', roles: ['ADMIN'] },
+    })
+    if (path === '/api/users/me/login-methods')
+      return route.fulfill({ json: { hasPassword: false, googleLinked: true } })
+    if (path === '/api/users/me/login-methods/set-password') {
+      expect(route.request().postDataJSON()).toEqual({ password: 'my long password', credential: 'proof' })
+      return route.fulfill({ status: 204 })
+    }
+    return route.abort()
+  })
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google={accounts:{id:{
+      initialize(options){this.options=options},
+      renderButton(node,config){
+        const button=document.createElement('button')
+        button.type='button'
+        button.textContent=config.text
+        button.onclick=()=>this.options.callback({credential:'proof'})
+        node.appendChild(button)
+      }
+    }}}`,
+  }))
+  await page.goto('/login')
+  await page.getByText('signin_with').click()
+  await expect(page).toHaveURL('/admin')
+  await page.getByRole('button', { name: 'Security' }).click()
+  await expect(page.getByText('Disconnect Google', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Set password' }).click()
+  await page.locator('#password').fill('my long password')
+  await page.locator('#confirm').fill('my long password')
+  const save = page.getByRole('button', { name: 'Set password' })
+  await expect(save).toBeDisabled()
+  await page.getByText('continue_with').click()
+  await save.click()
+  await expect(page).toHaveURL('/login')
+  await expect(page.getByText('Login methods updated. Log in again.')).toBeVisible()
+})

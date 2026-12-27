@@ -42,11 +42,20 @@ public class AuthService {
 
     @Transactional
     public ProfileResponse register(RegisterRequest input) {
+        return create(input, "USER");
+    }
+
+    @Transactional
+    public void createAdmin(RegisterRequest input) {
+        create(input, "ADMIN");
+    }
+
+    private ProfileResponse create(RegisterRequest input, String code) {
         String email = normalize(input.email());
         checkPasswordLength(input.password());
         if (userRepository.findByEmail(email).isPresent()) throw new DuplicateEmailException();
 
-        Role role = roleRepository.findByCode("USER").orElseThrow();
+        Role role = roleRepository.findByCode(code).orElseThrow();
         User user = userRepository.saveAndFlush(new User(
                 email, passwordEncoder.encode(input.password()), input.displayName().strip()));
         userRoleRepository.save(new UserRole(user, role));
@@ -55,40 +64,71 @@ public class AuthService {
 
     @Transactional
     public TokenResponse login(LoginRequest input) {
+        return tokenService.startSession(verifyPassword(input).getId(), false);
+    }
+
+    public record WebLogin(TokenResponse tokens, boolean admin) {}
+
+    @Transactional
+    public WebLogin loginWeb(LoginRequest input) {
+        return webSession(verifyPassword(input).getId());
+    }
+
+    private WebLogin webSession(Long id) {
+        boolean admin = userRoleRepository.codes(id).equals(List.of("ADMIN"));
+        return new WebLogin(tokenService.startSession(id, admin), admin);
+    }
+
+    private User verifyPassword(LoginRequest input) {
         checkPasswordLength(input.password());
         User user = userRepository.findByEmail(normalize(input.email())).orElse(null);
-        String hash = user == null ? dummyHash : user.getPasswordHash();
+        String hash = user == null || user.getPasswordHash() == null ? dummyHash : user.getPasswordHash();
         if (!passwordEncoder.matches(input.password(), hash) || user == null || !user.active()) {
             throw new UnauthorizedException();
         }
         // A reset may have completed while BCrypt was comparing the old password.
-        if (user.getGoogleSubject() != null || !userRepository.lockPassword(user.getId()).filter(hash::equals).isPresent()) {
+        if (userRepository.lockPassword(user.getId()).filter(hash::equals).isEmpty()) {
             throw new UnauthorizedException();
         }
-        return tokenService.startSession(user.getId());
+        return user;
     }
 
     @Transactional
     public TokenResponse google(GoogleIdentity.Identity identity) {
-        User user = userRepository.findByGoogleSubject(identity.subject()).orElseGet(() -> {
+        return tokenService.startSession(googleAccount(identity).getId(), false);
+    }
+
+    @Transactional
+    public WebLogin googleWeb(GoogleIdentity.Identity identity) {
+        return webSession(googleAccount(identity).getId());
+    }
+
+    private User googleAccount(GoogleIdentity.Identity identity) {
+        return userRepository.findByGoogleSubject(identity.subject()).orElseGet(() -> {
             String email = normalize(identity.email());
             if (userRepository.findByEmail(email).isPresent()) throw new DuplicateEmailException();
             // Google-only accounts have no usable local credential.
-            User created = userRepository.saveAndFlush(User.google(email, passwordEncoder.encode(tokenService.newSecret()),
-                    identity.name(), identity.subject()));
+            User created = userRepository.saveAndFlush(User.google(email, identity.name(), identity.subject()));
             userRoleRepository.save(new UserRole(created, roleRepository.findByCode("USER").orElseThrow()));
             return created;
         });
-        return tokenService.startSession(user.getId());
     }
 
     // Reject the request after the rotation transaction has committed any replay revocation.
     public TokenResponse refresh(String value) {
-        return tokenService.refresh(value).orElseThrow(UnauthorizedException::new);
+        return refreshWeb(value, false);
+    }
+
+    public TokenResponse refreshWeb(String value, boolean admin) {
+        return tokenService.refresh(value, admin).orElseThrow(UnauthorizedException::new);
     }
 
     public void logout(String value) {
-        tokenService.logout(value);
+        logoutWeb(value, false);
+    }
+
+    public void logoutWeb(String value, boolean admin) {
+        tokenService.logout(value, admin);
     }
 
     static String normalize(String email) {

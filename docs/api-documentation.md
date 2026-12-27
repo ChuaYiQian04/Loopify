@@ -107,6 +107,10 @@ The following endpoints require a signed-in member. When updating a record, send
 | --- | --- | --- |
 | GET | `/users/me` | Read the signed-in user's profile and roles. |
 | GET | `/users/me/google-linked` | Check whether this account uses Google sign-in. |
+| GET | `/users/me/login-methods` | Return `hasPassword` and `googleLinked` for the signed-in customer or administrator. |
+| POST | `/users/me/login-methods/set-password` | Send a new `password` and the linked Google ID token in `credential`. Only available without an existing password. |
+| POST | `/users/me/login-methods/connect` | Send `currentPassword` and a verified Google `credential` matching the account email. A Google identity can belong to only one account. |
+| POST | `/users/me/login-methods/disconnect` | Send `currentPassword` to remove Google and keep password access. |
 | POST | `/users/me/password` | Send `currentPassword` and a new `password`. Success revokes all sessions and password reset links. |
 | POST | `/users/me/delete` | Send `confirmation` set to `DELETE` and the current `password` or matching Google ID token in `credential`. Administrators and accounts with open orders or refunds cannot be deleted. The service removes profile details, saved addresses, cart and favourites, withdraws unsold listings, and retains transaction, messaging, review and moderation records. |
 | PUT | `/users/me` | Multipart form with a JSON `profile` part and optional JPEG or PNG `avatar`. Include `version`. |
@@ -209,7 +213,11 @@ Connect to `ws://localhost:8082/api/ws` with STOMP. Include `Authorization: Bear
 | POST | `/reports` | Report either a `userId` or a `listingId` with `reason` and `details`. Each reporter can have one pending case per target. |
 | GET | `/reports` | View your own submissions and statuses. |
 
-All remaining routes require the `ADMIN` role. The dashboard is available through **Administration** on the website.
+Administrators use the same `/auth/web/login`, refresh and logout routes as customers. The website checks `GET /users/me` and opens `/admin` for the ADMIN role. The backend enforces the role on each protected request. Administrators can sign in with linked Google accounts through `/auth/web/google` and recover configured passwords by email. They cannot sign in through mobile or access customer-only operations.
+
+For native Google verification, customers append `?mobile=true` to the connect or set-password endpoint. All successful login method changes return 204 and revoke every session and pending password reset link.
+
+All remaining routes require an ADMIN bearer token.
 
 | Method | Path | Behaviour |
 | --- | --- | --- |

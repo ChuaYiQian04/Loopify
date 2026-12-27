@@ -21,6 +21,28 @@ import static org.junit.jupiter.api.Assertions.*;
         properties = {"server.address=127.0.0.1", "app.auth.access-token-expiration=5m",
                 "app.auth.refresh-token-expiration=2d"})
 abstract class ApiTestSupport {
+    @Autowired backend.auth.service.AuthService auth;
+
+    void createAdmin(String email) {
+        auth.createAdmin(new backend.auth.dto.request.RegisterRequest(email, credentials(email).get("password"), "Moderator"));
+    }
+
+    HttpResponse<String> webSessionRequest(String action, Object body, String cookie) throws Exception {
+        String path = "/api/auth/web/" + action;
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("X-Loopify-Web", "1").header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+        if (cookie != null) builder.header("Cookie", cookie);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    String adminLogin(String email) throws Exception {
+        createAdmin(email);
+        var response = webSessionRequest("login", credentials(email), null);
+        assertEquals(200, response.statusCode(), response.body());
+        return json.readTree(response.body()).get("accessToken").asString();
+    }
+
     final HttpClient client = HttpClient.newHttpClient();
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;

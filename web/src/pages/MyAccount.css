@@ -5,7 +5,7 @@
 }
 .personal .account-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
 }
 .personal .account-switch button {
   display: flex;
@@ -157,6 +157,11 @@
   margin-bottom: 16px;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+@media (max-width: 360px) {
+  .personal .account-switch svg {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .personal .modal-body {

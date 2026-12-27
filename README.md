@@ -14,7 +14,7 @@ Loopify is a secondhand marketplace for Malaysia. Members can list an item, nego
 | Sell              | Upload photos, publish or pause listings, and manage a public seller profile with ratings and reviews.                                              |
 | Negotiate         | Chat in real time, make offers and counteroffers, and receive private notifications.                                                                |
 | Buy               | Check out items from several sellers, simulate payments and refunds, track deliveries and confirm pickup.                                           |
-| Manage an account | Register with email or Google, reset a password, save addresses, block users and report problems.                                                   |
+| Manage an account | Register with email or Google, manage login methods, reset a password, save addresses, block users and report problems.                                                   |
 | Administer        | Review marketplace activity, moderate reports and listings, manage categories and accounts, and inspect the audit log.                              |
 
 ## Local development
@@ -29,6 +29,8 @@ After setup, start each service in a separate terminal from the `Loopify` folder
 cd web
 yarn dev
 ```
+
+Customers and administrators use the [same login page](http://localhost:5173/login). [Create a dedicated administrator](docs/local-setup.md#administrator-access) to open the dashboard at `/admin` after login.
 
 **Mobile**
 

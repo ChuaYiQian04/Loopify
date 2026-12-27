@@ -98,6 +98,17 @@ Open [http://localhost:5173](http://localhost:5173). The website uses `http://lo
 
 Stop each process with **Ctrl+C** in its terminal.
 
+## Administrator access
+
+Customers and administrators use the same [login page](http://localhost:5173/login) and web server. After login, Loopify opens the [dashboard](http://localhost:5173/admin) for administrators and the marketplace for customers. Mobile sign-in is for customers only.
+
+1. Choose a new email address that is unused on the marketplace. In the ignored `backend/config/application-local.properties`, temporarily set `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Use 12 to 72 characters and at most 72 UTF-8 bytes.
+2. From `backend/`, run `./gradlew createAdmin` or `.\gradlew.bat createAdmin` in Windows PowerShell. This creates one account with the ADMIN role and a hashed password. It refuses existing email addresses. There is no default password or public admin registration.
+3. Remove those two entries from the local file after creation. Keep the credentials in your password manager. Restart the backend if it was already running before the update.
+4. Run `yarn dev` from `web/` and sign in with your new administrator credentials. Log out to switch accounts.
+
+Use a separate email for each role. Accounts manually assigned both roles cannot sign in.
+
 ## Try a purchase
 
 Flyway seeds roles and categories. There are no sample users, administrators or products.
@@ -118,7 +129,16 @@ Restart the backend after changing credentials. Each integration works independe
 
 1. Create a [Google OAuth web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Add `http://localhost` and `http://localhost:5173` as authorized JavaScript origins for local testing.
 2. Paste the web client ID after `GOOGLE_CLIENT_ID=` in `backend/config/application-local.properties`. The website reads it from the backend. No client secret or separate frontend setting is needed.
-3. Open **Sign up** or **Log in**. The Google button appears when a client ID is configured. Loopify accepts verified Gmail and Google Workspace identities. Existing password accounts with the same email remain separate. Use password login for those accounts.
+3. Open **Sign up** or **Log in**. The Google button appears when a client ID is configured. Loopify accepts verified Gmail and Google Workspace identities. Matching email addresses never link accounts automatically. Public sign-up always creates a customer.
+
+### Manage login methods
+
+Customers open **My account > Security** and administrators open **Security** on the dashboard. Mobile customers use **Account settings**. Use the website for Google verification if the native Google client is unavailable.
+
+- To add Google to a password account, choose **Connect Google**, enter the current Loopify password and verify the Google account with the same email.
+- To add a Loopify password after joining with Google, choose **Set password**, enter a new password twice on the website and confirm the linked Google account.
+- Once both methods are active, use either to log in. **Disconnect Google** requires the current Loopify password. Changing a login method signs you out on every device and cancels outstanding password reset links.
+- Google administrators can use the shared website login. Their role stays unchanged. Mobile login remains limited to customers.
 
 ### Password reset emails
 

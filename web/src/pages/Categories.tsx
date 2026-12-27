@@ -6,7 +6,7 @@ import { request } from '../session'
 import { describeError, useRecords } from '../records'
 import { orderedCategories, type CategoryEntry } from '../selling'
 
-export function Categories({ refresh }: { refresh: () => void }) {
+export function Categories() {
   const { data, error, reload } = useRecords<CategoryEntry>('/admin/categories')
   const [current, setCurrent] = useState<CategoryEntry | null>()
   const [busy, setBusy] = useState(false)
@@ -38,7 +38,6 @@ export function Categories({ refresh }: { refresh: () => void }) {
       )
       setCurrent(undefined)
       reload()
-      refresh()
     } catch (e) {
       setIssue(describeError(e))
     } finally {

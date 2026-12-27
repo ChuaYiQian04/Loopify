@@ -49,6 +49,7 @@ public class InboxSocketConfig implements WebSocketMessageBrokerConfigurer {
                         String auth = frame.getFirstNativeHeader("Authorization");
                         if (auth == null || !auth.startsWith("Bearer ")) throw denied();
                         Jwt jwt = decoder.decode(auth.substring(7));
+                        if (Boolean.TRUE.equals(jwt.getClaim("admin"))) throw denied();
                         frame.setUser(sessions.authenticate(jwt));
                         if (connected.putIfAbsent(id, jwt) != null) throw denied();
                     }

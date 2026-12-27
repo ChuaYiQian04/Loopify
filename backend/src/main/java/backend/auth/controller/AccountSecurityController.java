@@ -1,6 +1,9 @@
 package backend.auth.controller;
 
 import backend.auth.dto.request.ChangePasswordRequest;
+import backend.auth.dto.request.ConnectGoogleRequest;
+import backend.auth.dto.request.DisconnectGoogleRequest;
+import backend.auth.dto.request.SetPasswordRequest;
 import backend.auth.dto.request.DeleteAccountRequest;
 import backend.auth.service.AccountSecurity;
 import backend.auth.service.GoogleIdentity;
@@ -21,6 +24,36 @@ public class AccountSecurityController {
     @GetMapping("/google-linked")
     public boolean linked(@AuthenticationPrincipal Jwt jwt) {
         return security.linked(Long.parseLong(jwt.getSubject()));
+    }
+
+    @GetMapping("/login-methods")
+    public AccountSecurity.LoginMethods methods(@AuthenticationPrincipal Jwt jwt) {
+        return security.methods(Long.parseLong(jwt.getSubject()));
+    }
+
+    private GoogleIdentity.Identity proof(Jwt jwt, String credential, boolean mobile) {
+        return mobile && !Boolean.TRUE.equals(jwt.getClaim("admin"))
+                ? google.verifyMobile(credential) : google.verify(credential);
+    }
+
+    @PostMapping("/login-methods/set-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setPassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SetPasswordRequest input,
+                            @RequestParam(defaultValue = "false") boolean mobile) {
+        security.setPassword(Long.parseLong(jwt.getSubject()), input.password(), proof(jwt, input.credential(), mobile));
+    }
+
+    @PostMapping("/login-methods/connect")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void connect(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ConnectGoogleRequest input,
+                        @RequestParam(defaultValue = "false") boolean mobile) {
+        security.connect(Long.parseLong(jwt.getSubject()), input.currentPassword(), proof(jwt, input.credential(), mobile));
+    }
+
+    @PostMapping("/login-methods/disconnect")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void disconnect(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DisconnectGoogleRequest input) {
+        security.disconnect(Long.parseLong(jwt.getSubject()), input.currentPassword());
     }
 
     @PostMapping("/password")

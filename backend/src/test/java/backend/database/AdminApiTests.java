@@ -27,9 +27,40 @@ class AdminApiTests extends ApiTestSupport {
     @BeforeEach
     void setup() throws Exception {
         String email = UUID.randomUUID()+"@example.org";
-        admin = login(email).get("accessToken").asString();
+        admin = adminLogin(email);
         administrator = id(email);
-        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE code='ADMIN'", administrator);
+    }
+
+    @Test
+    void dedicatedAccountsAndCookiesCannotCrossSites() throws Exception {
+        String email = UUID.randomUUID() + "@example.org";
+        createAdmin(email);
+        post("login", credentials(email), 401);
+        String buyer = UUID.randomUUID() + "@example.org";
+        var customer = login(buyer);
+        var login = webSessionRequest("login", credentials(buyer), null);
+        assertEquals(200, login.statusCode());
+        assertTrue(login.headers().firstValue("Set-Cookie").orElseThrow().startsWith("loopify_refresh="));
+        assertTrue(json.readTree(login.body()).has("accessToken"));
+        assertEquals(200, request("users/me", null, admin).statusCode());
+        assertEquals(403, request("users/me/listings", null, admin).statusCode());
+        var response = webSessionRequest("login", credentials(email), null);
+        String header = response.headers().firstValue("Set-Cookie").orElseThrow();
+        assertTrue(header.contains("Path=/api/auth/web"));
+        assertTrue(header.startsWith("loopify_refresh=admin."));
+        String cookie = header.split(";")[0];
+        String secret = cookie.substring("loopify_refresh=admin.".length());
+        post("refresh", Map.of("refreshToken", secret), 401);
+        assertEquals(401, webSessionRequest("refresh", null, "loopify_refresh=" + secret).statusCode());
+        assertEquals(401, webSessionRequest("refresh", null,
+                "loopify_refresh=admin." + customer.get("refreshToken").asString()).statusCode());
+        var rotated = webSessionRequest("refresh", null, cookie);
+        assertEquals(200, rotated.statusCode());
+        assertEquals(200, request("admin/overview", null,
+                json.readTree(rotated.body()).get("accessToken").asString()).statusCode());
+        var next = rotated.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        assertEquals(204, webSessionRequest("logout", null, next).statusCode());
+        assertEquals(401, webSessionRequest("refresh", null, next).statusCode());
     }
 
     private JsonNode get(String path) throws Exception {

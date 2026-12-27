@@ -81,7 +81,7 @@ function Decision({ report, reload }: { report: Report; reload: () => void }) {
     </article>
   )
 }
-export function ReportQueue({ refresh }: { refresh: () => void }) {
+export function ReportQueue() {
   const { data, error, reload } = useRecords<Report>('/admin/reports')
   const [status, setStatus] = useState('pending')
   const rows = data?.filter((report) =>
@@ -117,10 +117,7 @@ export function ReportQueue({ refresh }: { refresh: () => void }) {
           <Decision
             key={report.id + '-' + report.version}
             report={report}
-            reload={() => {
-              reload()
-              refresh()
-            }}
+            reload={reload}
           />
         ))
       )}

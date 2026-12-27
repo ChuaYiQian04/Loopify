@@ -31,7 +31,10 @@ public class SessionAuthentication {
 
     public JwtAuthenticationToken authenticate(Jwt jwt) {
         if (!active(jwt)) throw new InvalidBearerTokenException("Session unavailable");
-        var authorities = roles.codes(Long.valueOf(jwt.getSubject())).stream()
+        var codes = roles.codes(Long.valueOf(jwt.getSubject()));
+        String expected = Boolean.TRUE.equals(jwt.getClaim("admin")) ? "ADMIN" : "USER";
+        if (!codes.equals(java.util.List.of(expected))) throw new InvalidBearerTokenException("Account role changed");
+        var authorities = codes.stream()
                 .map(code -> new SimpleGrantedAuthority("ROLE_" + code)).toList();
         return new JwtAuthenticationToken(jwt, authorities);
     }

@@ -1,0 +1,12 @@
+.login-methods {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.login-methods .account-row, .login-methods .form-actions { flex-wrap: wrap }
+.login-methods p { color: var(--muted); font-size: 13px }
+.login-methods [role='alert'] { color: var(--error) }
+.login-methods .google-login { margin-top: 12px }
+.login-methods .form-actions { justify-content: flex-end }

@@ -87,7 +87,7 @@ public class PasswordRecovery {
 
     private String reserve(String email, byte[] digest) {
         var account = users.findByEmail(email).orElse(null);
-        if (account == null || account.getGoogleSubject() != null || users.lockActiveId(account.getId()).isEmpty()) return null;
+        if (account == null || account.getPasswordHash() == null || users.lockActiveId(account.getId()).isEmpty()) return null;
         Long id = account.getId();
         if (Boolean.TRUE.equals(db.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM password_resets WHERE user_id=?
@@ -109,7 +109,7 @@ public class PasswordRecovery {
         Long id = db.queryForList("SELECT user_id FROM password_resets WHERE token_hash=?", Long.class, hash)
                 .stream().findFirst().orElseThrow(() -> invalid);
         var user = users.lockById(id).orElseThrow(() -> invalid);
-        if (!user.active() || user.getGoogleSubject() != null || db.update("""
+        if (!user.active() || user.getPasswordHash() == null || db.update("""
                 DELETE FROM password_resets WHERE user_id=? AND token_hash=? AND expires_at>UTC_TIMESTAMP(6)
                 """, id, hash) != 1) throw invalid;
         user.replacePassword(encoder.encode(password));

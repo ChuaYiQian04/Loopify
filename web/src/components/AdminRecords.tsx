@@ -80,7 +80,7 @@ function cells(row: AdminRow, review: (row: Member | Listing) => void): ReactNod
     row.reason ? readable(row.reason) : '—',
   ]
 }
-export function AdminRecords({ section, refresh }: { section: Table; refresh: () => void }) {
+export function AdminRecords({ section }: { section: Table }) {
   const [page, go] = useState(0)
   const [filter, select] = useState('')
   const [search, find] = useState('')
@@ -189,7 +189,6 @@ export function AdminRecords({ section, refresh }: { section: Table; refresh: ()
           changed={() => {
             review(undefined)
             reload()
-            refresh()
           }}
         />
       )}

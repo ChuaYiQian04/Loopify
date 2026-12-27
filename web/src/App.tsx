@@ -9,8 +9,8 @@ import { Messages } from './pages/Messages'
 import { useInbox } from './services/chat'
 import { Avatar } from './components/Avatar'
 import { Button } from './components/Button'
-import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
-import { BrowserRouter, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
+import { BrowserRouter, Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { EmptyListings } from './components/EmptyListings'
 import { Pagination } from './components/Pagination'
@@ -32,20 +32,24 @@ import './Storefront.css'
 import './pages/Management.css'
 import { MyListings } from './pages/MyListings'
 import { ListingEditor } from './pages/ListingEditor'
-import { Administration } from './pages/Administration'
 import { useRecords } from './records'
 import { type CategoryEntry } from './selling'
 
 type Params = Record<string, string>
 
-function Marketplace() {
+const AdminApp = lazy(() => import('./AdminApp'))
+
+function Marketplace({ user, setUser, restoring, offline, retry }: {
+  user: session.Profile | null
+  setUser: (profile: session.Profile | null) => void
+  restoring: boolean
+  offline: boolean
+  retry: () => void
+}) {
   const [params, setParams] = useSearchParams()
   const { pathname, search, key: routeKey } = useLocation()
   const navigate = useNavigate()
-  const [user, setUser] = useState<session.Profile | null>(null)
   const inbox = useInbox(user?.id)
-  const [restoring, setRestoring] = useState(session.hasSession)
-  const [offline, setOffline] = useState(false)
   const [menu, setMenu] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [selection, setSelection] = useState<{ item: Listing; route: string }>()
@@ -87,13 +91,11 @@ function Marketplace() {
   const management = [
     'Sell',
     'My listings',
-    'Administration',
-    'Manage categories',
     'Messages',
     'Cart',
     'Orders',
   ].includes(section)
-  const { data: tree, reload: reloadTree } = useRecords<CategoryEntry>('/categories', false)
+  const { data: tree } = useRecords<CategoryEntry>('/categories', false)
   const roots = tree?.filter((c) => !c.parentId) ?? categories
   const selected = tree?.find((c) => c.slug === category)
   const parentSlug = tree?.find((c) => c.id === selected?.parentId)?.slug
@@ -145,50 +147,6 @@ function Marketplace() {
   useLayoutEffect(() => {
     if (pathname === '/') window.scrollTo(0, 0)
   }, [search, pathname])
-  useEffect(() => {
-    window.addEventListener('storage', session.listenForSessionChanges)
-    return () => {
-      window.removeEventListener('storage', session.listenForSessionChanges)
-    }
-  }, [])
-  useEffect(() => {
-    if (!session.hasSession()) return
-    let live = true
-    async function check() {
-      try {
-        const profile = await session.profile()
-        if (live) {
-          setUser((current) =>
-            current?.id === profile.id && current.version > profile.version ? current : profile,
-          )
-          setOffline(false)
-        }
-      } catch (e) {
-        if (!live) return
-        if (axios.isAxiosError(e) && e.response?.status === 401) {
-          session.forget()
-          setUser(null)
-          setOffline(false)
-        } else setOffline(true)
-      } finally {
-        if (live) setRestoring(false)
-      }
-    }
-    if (restoring || pathname === '/account') void check()
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void check()
-    }, 60000)
-    const resume = () => {
-      if (!document.hidden) void check()
-    }
-    document.addEventListener('visibilitychange', resume)
-    return () => {
-      live = false
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', resume)
-    }
-  }, [restoring, pathname, user?.id])
-
   function change(values: Params, reset = false, replace = false) {
     const next = new URLSearchParams(reset ? '' : params)
     next.delete('page')
@@ -264,19 +222,6 @@ function Marketplace() {
           active={Number(get('chat')) || 0}
           select={(id) => browse({ section: 'Messages', chat: id ? String(id) : '' })}
         />
-      )
-    if (section === 'Administration' || section === 'Manage categories')
-      return user.roles.includes('ADMIN') ? (
-        <Administration
-          key={user.id + '-' + section}
-          initial={section === 'Manage categories' ? 'categories' : 'overview'}
-          refresh={() => {
-            refresh()
-            reloadTree()
-          }}
-        />
-      ) : (
-        <p role="alert">Administrator access required.</p>
       )
     if (section === 'Sell')
       return (
@@ -367,7 +312,7 @@ function Marketplace() {
       {offline && (
         <p role="alert" className="offline">
           Could not check your session.{' '}
-          <Button variant="plain" onClick={() => setRestoring(true)}>
+          <Button variant="plain" onClick={retry}>
             Retry
           </Button>
         </p>
@@ -589,10 +534,85 @@ function Marketplace() {
   )
 }
 
+function SessionRouter() {
+  const { pathname } = useLocation()
+  const [user, setUser] = useState<session.Profile | null>(null)
+  const [restoring, setRestoring] = useState(session.hasSession)
+  const [offline, setOffline] = useState(false)
+
+  useEffect(() => {
+    window.addEventListener('storage', session.listenForSessionChanges)
+    return () => {
+      window.removeEventListener('storage', session.listenForSessionChanges)
+    }
+  }, [])
+  useEffect(() => {
+    if (!session.hasSession()) return
+    let live = true
+    async function check() {
+      try {
+        const profile = await session.profile()
+        if (live) {
+          setUser((current) =>
+            current?.id === profile.id && current.version > profile.version ? current : profile,
+          )
+          setOffline(false)
+        }
+      } catch (e) {
+        if (!live) return
+        if (axios.isAxiosError(e) && e.response?.status === 401) {
+          session.forget()
+          setUser(null)
+          setOffline(false)
+        } else setOffline(true)
+      } finally {
+        if (live) setRestoring(false)
+      }
+    }
+    if (restoring || pathname === '/account') void check()
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void check()
+    }, 60000)
+    const resume = () => {
+      if (!document.hidden) void check()
+    }
+    document.addEventListener('visibilitychange', resume)
+    return () => {
+      live = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', resume)
+    }
+  }, [restoring, pathname, user?.id])
+
+  const dashboard = pathname === '/admin' || pathname === '/admin/'
+  if (user?.roles.includes('ADMIN')) {
+    if (!dashboard) return <Navigate to="/admin" replace />
+    return (
+      <Suspense fallback={<p role="status">Loading dashboard...</p>}>
+        <AdminApp user={user} onLogout={() => setUser(null)} />
+      </Suspense>
+    )
+  }
+  if (dashboard) {
+    if (restoring) return <p role="status">Checking account...</p>
+    if (offline) return <Button onClick={() => setRestoring(true)}>Retry connection</Button>
+    return <Navigate to={user ? '/' : '/login'} replace />
+  }
+  return (
+    <Marketplace
+      user={user}
+      setUser={setUser}
+      restoring={restoring}
+      offline={offline}
+      retry={() => setRestoring(true)}
+    />
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Marketplace />
+      <SessionRouter />
     </BrowserRouter>
   )
 }

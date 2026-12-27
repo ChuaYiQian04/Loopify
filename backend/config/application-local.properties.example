@@ -22,3 +22,7 @@ SMTP_PASSWORD=
 # LOOPIFY_MAIL_FROM=verified-alias@example.org
 # LOOPIFY_WEB_ORIGIN=http://localhost:5173
 # LOOPIFY_MEDIA_DIR=./uploads
+
+# Set only while running the createAdmin task. Remove both entries afterwards.
+# ADMIN_EMAIL=
+# ADMIN_PASSWORD=

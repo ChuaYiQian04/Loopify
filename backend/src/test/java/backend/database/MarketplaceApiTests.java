@@ -102,10 +102,7 @@ class MarketplaceApiTests extends ApiTestSupport {
         String path = "admin/categories";
         var body = json.writeValueAsBytes(Map.of("name","Music","active",true,"version",0));
         assertEquals(403, send(path,"POST",token,"application/json",body).statusCode());
-        jdbc.update("""
-                INSERT INTO user_roles(user_id,role_id)
-                SELECT users.id,roles.id FROM users CROSS JOIN roles WHERE users.email='manager@example.org' AND roles.code='ADMIN'
-                """);
+        token = adminLogin("category-admin@example.org");
         assertEquals(201, send(path,"POST",token,"application/json",body).statusCode());
         long id = jdbc.queryForObject("select id from categories where slug='music'", Long.class);
         var child = json.writeValueAsBytes(Map.of("name","Pianos","active",true,"version",0,"parentId",id));

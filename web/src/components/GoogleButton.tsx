@@ -35,8 +35,8 @@ function loadGoogle() {
   return library
 }
 
-type Props = { creating: boolean; busy: boolean; onCredential: (credential: string) => Promise<void> }
-export function GoogleButton({ creating, busy, onCredential }: Props) {
+type Props = { verification?: boolean; creating: boolean; busy: boolean; onCredential: (credential: string) => Promise<void> }
+export function GoogleButton({ verification, creating, busy, onCredential }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   const receive = useEffectEvent((credential: string) => {
@@ -47,7 +47,11 @@ export function GoogleButton({ creating, busy, onCredential }: Props) {
     const node = host.current!
     async function render() {
       const clientId = await googleClientId(controller.signal)
-      if (!clientId || controller.signal.aborted) return
+      if (controller.signal.aborted) return
+      if (!clientId) {
+        if (verification) setFailed(true)
+        return
+      }
       const id = await loadGoogle()
       if (controller.signal.aborted) return
       id.initialize({
@@ -57,7 +61,7 @@ export function GoogleButton({ creating, busy, onCredential }: Props) {
         },
       })
       id.renderButton(node, {
-        text: creating ? 'signup_with' : 'signin_with',
+        text: verification ? 'continue_with' : creating ? 'signup_with' : 'signin_with',
         shape: 'pill',
         size: 'large',
         width: Math.min(360, node.clientWidth),
@@ -70,12 +74,12 @@ export function GoogleButton({ creating, busy, onCredential }: Props) {
       controller.abort()
       node.replaceChildren()
     }
-  }, [creating])
+  }, [creating, verification])
   return (
     <div className="google-login" inert={busy}>
       <div ref={host} />
       {failed && <small>Google sign-in is unavailable. Try again later.</small>}
-      <span>or use email</span>
+      {!verification && <span>or use email</span>}
     </div>
   )
 }

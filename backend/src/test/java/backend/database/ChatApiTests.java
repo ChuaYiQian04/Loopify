@@ -115,13 +115,7 @@ class ChatApiTests extends ApiTestSupport {
     }
 
     private String moderator() throws Exception {
-        String email = UUID.randomUUID()+"@example.org";
-        String token = login(email).get("accessToken").asString();
-        jdbc.update("""
-                INSERT INTO user_roles(user_id,role_id)
-                SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.email=? AND r.code='ADMIN'
-                """,email);
-        return token;
+        return adminLogin(UUID.randomUUID()+"@example.org");
     }
 
     @Test

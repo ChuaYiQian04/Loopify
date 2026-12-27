@@ -20,12 +20,7 @@ class ChatBrowserTests extends ApiTestSupport {
     void buyerAndSeller(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
         register("seller@example.org");
         register("buyer@example.org");
-        register("moderator@example.org");
-        jdbc.update("""
-                INSERT INTO user_roles(user_id,role_id)
-                SELECT u.id,r.id FROM users u CROSS JOIN roles r
-                WHERE u.email='moderator@example.org' AND r.code='ADMIN'
-                """);
+        createAdmin("moderator@example.org");
         jdbc.update("UPDATE users SET display_name='Mei Lin' WHERE email='seller@example.org'");
         jdbc.update("""
                 INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,city,state_region,courier_fee,listing_status)

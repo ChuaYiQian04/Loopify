@@ -38,10 +38,15 @@ public class User {
         this.displayName = displayName;
     }
 
-    public static User google(String email, String hash, String name, String subject) {
-        var user = new User(email, hash, name);
+    public static User google(String email, String name, String subject) {
+        var user = new User(email, null, name);
         user.googleSubject = subject;
         return user;
+    }
+
+    public void updateGoogleSubject(String subject) {
+        googleSubject = subject;
+        updatedAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
     }
 
     public void replacePassword(String hash) {

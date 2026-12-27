@@ -30,13 +30,20 @@ public class AccountSecurity {
         return users.findById(id).orElseThrow().getGoogleSubject() != null;
     }
 
+    public record LoginMethods(boolean hasPassword, boolean googleLinked) {}
+
+    public LoginMethods methods(long id) {
+        User user = users.findById(id).orElseThrow();
+        return new LoginMethods(user.getPasswordHash() != null, user.getGoogleSubject() != null);
+    }
+
     private User verify(long id, String password, GoogleIdentity.Identity identity) {
         User user = users.lockById(id).filter(User::active)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
         if (password != null) AuthService.checkPasswordLength(password);
-        boolean valid = user.getGoogleSubject() == null
-                ? identity == null && password != null && encoder.matches(password, user.getPasswordHash())
-                : identity != null && user.getGoogleSubject().equals(identity.subject());
+        boolean valid = identity == null
+                ? password != null && user.getPasswordHash() != null && encoder.matches(password, user.getPasswordHash())
+                : password == null && identity.subject().equals(user.getGoogleSubject());
         if (!valid) throw new InvalidFieldException("password", "Check your current password or Google account.");
         return user;
     }
@@ -44,6 +51,41 @@ public class AccountSecurity {
     private void revoke(long id) {
         db.update("DELETE FROM password_resets WHERE user_id=?", id);
         db.update("UPDATE refresh_tokens SET revoked_at=UTC_TIMESTAMP(6) WHERE user_id=? AND revoked_at IS NULL", id);
+    }
+
+    @Transactional
+    public void setPassword(long id, String password, GoogleIdentity.Identity identity) {
+        AuthService.checkPasswordLength(password);
+        var user = verify(id, null, identity);
+        if (user.getPasswordHash() != null)
+            throw new InvalidFieldException("password", "Use Change password instead.");
+        requireSameEmail(user, identity);
+        user.replacePassword(encoder.encode(password));
+        revoke(id);
+    }
+
+    private void requireSameEmail(User user, GoogleIdentity.Identity identity) {
+        if (!user.getEmail().equalsIgnoreCase(identity.email()))
+            throw new InvalidFieldException("credential", "Choose the Google account with your Loopify email.");
+    }
+
+    @Transactional
+    public void connect(long id, String password, GoogleIdentity.Identity identity) {
+        var user = verify(id, password, null);
+        requireSameEmail(user, identity);
+        if (user.getGoogleSubject() != null || users.existsByGoogleSubject(identity.subject()))
+            throw new InvalidFieldException("credential", "This Google account is already connected.");
+        user.updateGoogleSubject(identity.subject());
+        revoke(id);
+    }
+
+    @Transactional
+    public void disconnect(long id, String password) {
+        var user = verify(id, password, null);
+        if (user.getGoogleSubject() == null)
+            throw new InvalidFieldException("credential", "No Google account is connected.");
+        user.updateGoogleSubject(null);
+        revoke(id);
     }
 
     @Transactional

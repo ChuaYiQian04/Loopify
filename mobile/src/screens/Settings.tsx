@@ -19,11 +19,20 @@ export default function Settings() {
 }
 function Controls() {
   const { signOut } = useSession();
-  const google = useResource<boolean>('/users/me/google-linked');
+  const methods = useResource<{ googleLinked: boolean; hasPassword: boolean }>(
+    '/users/me/login-methods',
+  );
   const blocks = useResource<{ id: number; name: string }[]>('/users/me/blocks');
   const reports =
     useResource<{ id: number; target: string; status: string; createdAt: string }[]>('/reports');
-  const [mode, select] = useState<'password' | 'delete'>();
+  const [mode, select] = useState<
+    'password' | 'set-password' | 'connect' | 'disconnect' | 'delete'
+  >();
+  const needsGoogle =
+    mode === 'connect' ||
+    mode === 'set-password' ||
+    (mode === 'delete' && !methods.data?.hasPassword);
+  const needsPassword = mode === 'password' || mode === 'set-password';
   const [current, enter] = useState('');
   const [password, change] = useState('');
   const [confirmation, confirm] = useState('');
@@ -51,20 +60,29 @@ function Controls() {
   }
   async function submit(credential?: string) {
     if (!mode || (!credential && busy)) return;
-    if (!credential && !current) return report('Enter your current password.');
-    if (mode === 'password' && (password.length < 12 || password.length > 72))
+    if (needsGoogle && !credential) return;
+    if (mode !== 'set-password' && !(mode === 'delete' && credential) && !current)
+      return report('Enter your current password.');
+    if (needsPassword && (password.length < 12 || password.length > 72))
       return report('Use 12 to 72 characters.');
     if (mode === 'delete' && confirmation !== 'DELETE') return report('Type DELETE to confirm.');
     wait(true);
     report('');
     try {
-      await request(
-        '/users/me/' + mode,
-        'POST',
-        mode === 'password'
-          ? { currentPassword: current, password }
-          : { confirmation, password: credential ? undefined : current, credential },
-      );
+      if (mode === 'delete') {
+        await request('/users/me/delete', 'POST', {
+          confirmation,
+          password: credential ? undefined : current,
+          credential,
+        });
+      } else {
+        const path = mode === 'password' ? 'password' : 'login-methods/' + mode + '?mobile=true';
+        await request('/users/me/' + path, 'POST', {
+          currentPassword: current || undefined,
+          password: needsPassword ? password : undefined,
+          credential,
+        });
+      }
       await signOut().catch(() => {});
       if (navigation.getCurrentRoute()?.name === 'Settings') navigation.goBack();
     } catch (e) {
@@ -76,14 +94,31 @@ function Controls() {
   return (
     <>
       <Text style={s.heading}>Security</Text>
-      {google.data === undefined ? (
-        <State error={google.error} refresh={google.refresh} />
+      {methods.data === undefined ? (
+        <State error={methods.error} refresh={methods.refresh} />
       ) : !mode ? (
         <>
-          {google.data ? (
-            <Text style={s.muted}>Manage your password through Google.</Text>
+          <Text style={s.muted}>
+            Google {methods.data.googleLinked ? 'connected' : 'not connected'}
+          </Text>
+          {methods.data.hasPassword ? (
+            <>
+              <Button kind="secondary" label="Change password" onPress={() => select('password')} />
+              <Button
+                kind="secondary"
+                label={methods.data.googleLinked ? 'Disconnect Google' : 'Connect Google'}
+                onPress={() => select(methods.data?.googleLinked ? 'disconnect' : 'connect')}
+              />
+            </>
           ) : (
-            <Button kind="secondary" label="Change password" onPress={() => select('password')} />
+            <>
+              <Text style={s.muted}>Set a Loopify password before disconnecting Google.</Text>
+              <Button
+                kind="secondary"
+                label="Set password"
+                onPress={() => select('set-password')}
+              />
+            </>
           )}
           <Button label="Delete account" kind="plain" onPress={() => select('delete')} />
         </>
@@ -105,9 +140,9 @@ function Controls() {
               />
             </>
           ) : (
-            <Text style={s.body}>Changing your password signs you out on every device.</Text>
+            <Text style={s.body}>Saving changes signs you out on every device.</Text>
           )}
-          {!google.data && (
+          {mode !== 'set-password' && !(mode === 'delete' && needsGoogle) && (
             <Field
               label="Current password"
               secureTextEntry
@@ -116,7 +151,7 @@ function Controls() {
               onChangeText={enter}
             />
           )}
-          {mode === 'password' && (
+          {needsPassword && (
             <Field
               label="New password"
               secureTextEntry
@@ -130,19 +165,27 @@ function Controls() {
               {error}
             </Text>
           )}
-          {google.data ? (
+          {needsGoogle ? (
             <>
               <Text style={s.muted}>
-                Confirm with your Google account to delete it from Loopify.
+                {mode === 'delete'
+                  ? 'Confirm with Google to delete your Loopify account.'
+                  : 'Confirm with the Google account matching your Loopify email to save.'}
               </Text>
-              {confirmation === 'DELETE' && (
+              {(mode !== 'delete' || confirmation === 'DELETE') && (
                 <GoogleLogin busy={busy} setBusy={wait} report={report} verify={submit} />
               )}
             </>
           ) : (
             <Button
               kind={mode === 'delete' ? 'danger' : 'primary'}
-              label={mode === 'delete' ? 'Permanently delete' : 'Save password'}
+              label={
+                mode === 'delete'
+                  ? 'Permanently delete'
+                  : mode === 'disconnect'
+                  ? 'Disconnect Google'
+                  : 'Save password'
+              }
               disabled={busy}
               onPress={() => submit()}
             />

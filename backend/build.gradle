@@ -57,3 +57,11 @@ tasks.named('test') {
 		workingDir = projectDir
 	}
 }
+
+tasks.register('createAdmin', JavaExec) {
+    group = 'database'
+    description = 'Create a dedicated administrator from local configuration.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'backend.database.CreateAdmin'
+}

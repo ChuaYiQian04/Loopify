@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Package,
   ReceiptText,
-  LayoutDashboard,
   Plus,
   CircleUserRound,
   Clock3,
@@ -113,17 +112,6 @@ export function MarketplaceNav({
           >
             <Package />
             <span>My listings</span>
-          </Button>
-        )}
-        {user?.roles.includes('ADMIN') && (
-          <Button
-            variant="plain"
-            title="Administration"
-            aria-current={['Administration', 'Manage categories'].includes(section) ? 'page' : undefined}
-            onClick={() => browse({ section: 'Administration' })}
-          >
-            <LayoutDashboard />
-            <span>Administration</span>
           </Button>
         )}
         <Button
