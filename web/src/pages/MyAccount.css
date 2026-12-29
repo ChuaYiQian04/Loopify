@@ -20,7 +20,6 @@
 .account-row,
 .photo-tools,
 .photo-edit,
-.seller-profile,
 .address-blank,
 .address-card .account-row > div {
   display: flex;
@@ -65,7 +64,6 @@
 }
 .personal dt,
 .profile-bio,
-.seller-profile p,
 .address-card address {
   color: var(--muted);
 }
@@ -75,8 +73,7 @@
   margin: 0;
   text-align: right;
 }
-.profile-bio,
-.seller-profile p {
+.profile-bio {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -144,12 +141,6 @@
 .address-card address {
   font-style: normal;
   margin-top: 4px;
-}
-.seller-profile {
-  overflow-wrap: anywhere;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 18px;
-  margin-bottom: 18px;
 }
 .visit-seller {
   display: block;

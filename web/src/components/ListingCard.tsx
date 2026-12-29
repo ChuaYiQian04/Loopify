@@ -181,11 +181,11 @@ export function Details({
             </Button>
           </>
         )}
-        {signedIn && !owner && <ReportButton target="listing" id={item.id} name={item.title} />}
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />
           {item.saved ? 'Remove favourite' : 'Add to favourites'}
         </Button>
+        {signedIn && !owner && <ReportButton target="listing" id={item.id} name={item.title} />}
       </div>
       {item.categorySlug && <RelatedListings item={item} similar={similar} />}
     </Modal>

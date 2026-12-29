@@ -94,6 +94,9 @@ header.nav {
   text-underline-offset: 4px;
 }
 .seller-profile {
+  display: flex;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
   gap: 20px;
   padding: 24px;
   background: #e9efe6;
@@ -107,6 +110,25 @@ header.nav {
 .seller-profile p {
   margin-block: 6px;
   color: #40554a;
+  white-space: pre-wrap;
+}
+.seller-counts::before {
+  content: ' · ';
+}
+.seller-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+.seller-feedback .user-reviews[open] {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+.seller-profile .share-link {
+  flex-shrink: 0;
+  max-width: 42%;
+  justify-content: flex-end;
 }
 .share-link {
   margin-left: auto;
@@ -297,7 +319,22 @@ header.nav {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
   }
+  .seller-info {
+    display: contents;
+  }
+  .seller-counts {
+    display: block;
+  }
+  .seller-counts::before {
+    content: none;
+  }
+  .seller-feedback {
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
   .seller-profile .share-link {
+    max-width: none;
+    justify-content: flex-start;
     grid-column: 1/-1;
     margin: 0;
   }

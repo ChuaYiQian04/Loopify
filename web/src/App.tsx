@@ -355,22 +355,26 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
             {profile && (
               <section className="seller-profile">
                 <Avatar source={profile.avatar} name={profile.name} size={72} />
-                <div>
-                  <h2>{profile.name}</h2>
-                  {profile.bio && <p>{profile.bio}</p>}
-                  <p>
-                    Member since{' '}
-                    {new Date(profile.joined).toLocaleDateString('en-MY', {
-                      month: 'short',
-                      year: 'numeric',
-                      timeZone: 'Asia/Kuala_Lumpur',
-                    })}{' '}
-                    · {profile.active} active · {profile.sold} sold
-                  </p>
-                  <UserReviews key={profile.id} userId={profile.id} />
-                  {user && user.id !== profile.id && (
-                    <ReportButton target="user" id={profile.id} name={profile.name} />
-                  )}
+                <div className="seller-info">
+                  <div>
+                    <h2>{profile.name}</h2>
+                    {profile.bio && <p>{profile.bio}</p>}
+                    <p>
+                      Member since{' '}
+                      {new Date(profile.joined).toLocaleDateString('en-MY', {
+                        month: 'short',
+                        year: 'numeric',
+                        timeZone: 'Asia/Kuala_Lumpur',
+                      })}
+                      <span className="seller-counts">{profile.active} active · {profile.sold} sold</span>
+                    </p>
+                  </div>
+                  <div className="seller-feedback">
+                    <UserReviews key={profile.id} userId={profile.id} />
+                    {user && user.id !== profile.id && (
+                      <ReportButton target="user" id={profile.id} name={profile.name} />
+                    )}
+                  </div>
                 </div>
                 <ShareLink key={profile.id} title={profile.name} path={'/?seller=' + profile.id} />
               </section>
