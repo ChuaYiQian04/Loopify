@@ -25,10 +25,21 @@ public class ChatController {
         return chats.blockedUsers(Long.parseLong(jwt.getSubject()));
     }
 
+    @GetMapping("/users/me/blocks/{other}")
+    public boolean blockedByMe(@AuthenticationPrincipal Jwt jwt, @PathVariable long other) {
+        return chats.blockedBy(Long.parseLong(jwt.getSubject()), other);
+    }
+
+    @PutMapping("/users/me/blocks/{other}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void blockUser(@AuthenticationPrincipal Jwt jwt, @PathVariable long other) {
+        chats.setUserBlock(Long.parseLong(jwt.getSubject()), other, true);
+    }
+
     @DeleteMapping("/users/me/blocks/{other}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unblockUser(@AuthenticationPrincipal Jwt jwt, @PathVariable long other) {
-        chats.unblock(Long.parseLong(jwt.getSubject()), other);
+        chats.setUserBlock(Long.parseLong(jwt.getSubject()), other, false);
     }
 
     @GetMapping("/conversations")

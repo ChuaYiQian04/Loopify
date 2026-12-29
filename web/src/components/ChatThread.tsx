@@ -1,6 +1,7 @@
 import { ReportButton } from './ReportButton'
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { ArrowLeft, Ban, Send, LockOpen } from 'lucide-react'
+import { ArrowLeft, Send } from 'lucide-react'
+import { BlockButton } from './BlockButton'
 import { Button } from './Button'
 import { Avatar } from './Avatar'
 import { ChatHistory } from './ChatHistory'
@@ -81,19 +82,6 @@ export function ChatThread({ id, userId, revision, refresh, back }: Props) {
       setBusy(false)
     }
   }
-  async function block() {
-    if (!c || busy) return
-    setError('')
-    setBusy(true)
-    try {
-      await request(path + '/block', c.blockedByMe ? 'DELETE' : 'PUT')
-      refresh()
-    } catch (e) {
-      setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
   const goBack = (
     <Button variant="icon" className="chat-back" aria-label="Back to inbox" onClick={back}>
       <ArrowLeft />
@@ -120,10 +108,8 @@ export function ChatThread({ id, userId, revision, refresh, back }: Props) {
         {goBack}
         <Avatar source={c.avatar} name={c.name} size={34} />
         <h2>{c.name}</h2>
-        <Button variant="plain" className="block" disabled={busy} onClick={block}>
-          {c.blockedByMe ? <LockOpen /> : <Ban />}
-          {c.blockedByMe ? 'Unblock' : 'Block'}
-        </Button>
+        <BlockButton key={String(c.blockedByMe)} chat disabled={busy} path={path + '/block'}
+          name={c.name} blocked={c.blockedByMe} refresh={refresh} />
         <ReportButton
           target="user"
           name={c.name}

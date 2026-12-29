@@ -1,3 +1,4 @@
+import { ProfileBlock } from '../components/BlockButton';
 import { ShareLink } from '../components/ShareLink';
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
@@ -63,11 +64,14 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
             {ratings.data?.average ? ' · ★ ' + ratings.data.average.toFixed(1) : ''}
           </Text>
           {user?.id !== id && (
-            <Button
-              label="Report member"
-              kind="plain"
-              onPress={() => navigation.navigate('Report', { userId: id, title: profile.name })}
-            />
+            <View style={s.choices}>
+              <Button
+                label="Report member"
+                kind="plain"
+                onPress={() => navigation.navigate('Report', { userId: id, title: profile.name })}
+              />
+              {user && <ProfileBlock key={user.id + '-' + id} id={id} name={profile.name} />}
+            </View>
           )}
           <View style={s.section}>
             <Text style={s.heading}>Active listings</Text>

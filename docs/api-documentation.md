@@ -156,6 +156,8 @@ For native Google verification, customers append `?mobile=true` to the connect o
 | PUT | `/conversations/{id}/block` | Block the other participant. |
 | DELETE | `/conversations/{id}/block` | Unblock the participant. |
 | GET | `/users/me/blocks` | List blocked accounts. |
+| GET | `/users/me/blocks/{other}` | Check whether you blocked this member. |
+| PUT | `/users/me/blocks/{other}` | Block a member without starting a conversation. |
 | DELETE | `/users/me/blocks/{other}` | Unblock by user ID. |
 | POST | `/conversations/{id}/offers` | Send a proposal, counteroffer, acceptance, rejection or withdrawal. |
 

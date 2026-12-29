@@ -73,12 +73,16 @@ public class ChatService {
         return chats.blockedUsers(user);
     }
 
+    public boolean blockedBy(long user, long other) {
+        return chats.blockedBy(user, other);
+    }
+
     @Transactional
-    public void unblock(long user, long other) {
-        if (!chats.blockedBy(user,other))
+    public void setUserBlock(long user, long other, boolean block) {
+        access.lockUsers(user, other, block);
+        if (!block && !chats.blockedBy(user, other))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        access.lockUsers(user, other, false);
-        chats.block(user, other, false);
+        chats.block(user, other, block);
         Long conversation = chats.sharedConversation(user, other);
         if (conversation != null) access.notifyParticipants(chats.participants(conversation), null);
     }

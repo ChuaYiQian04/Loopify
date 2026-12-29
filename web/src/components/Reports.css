@@ -1,3 +1,21 @@
+.seller-safety {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  align-items: center;
+}
+.block-dialog .form-actions {
+  margin-top: 20px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.block-dialog .confirm-block {
+  background: var(--error);
+  border-color: var(--error);
+}
+.block-dialog [role="alert"] {
+  color: var(--error);
+}
 .report-link {
   display: inline-flex;
   align-items: center;

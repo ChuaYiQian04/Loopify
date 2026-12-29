@@ -1,3 +1,4 @@
+import { BlockButton } from '../components/BlockButton';
 import { stamp, requestKey } from '../format';
 import { useState, useRef } from 'react';
 import {
@@ -80,7 +81,6 @@ function Chat({ id, userId }: { id: number; userId: number }) {
   const [busy, setBusy] = useState(false);
   const [older, loading] = useState(false);
   const [failure, report] = useState('');
-  const [confirm, ask] = useState(false);
   const retry = useRef<{ key: string; body: string } | null>(null);
   const list = useRef<FlatList<Activity>>(null);
   if (!data)
@@ -120,19 +120,6 @@ function Chat({ id, userId }: { id: number; userId: number }) {
       retry.current = null;
       write('');
       list.current?.scrollToOffset({ offset: 0 });
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      setBusy(false);
-      refresh();
-    }
-  }
-  async function block() {
-    setBusy(true);
-    report('');
-    try {
-      await request(path + '/block', c.blockedByMe ? 'DELETE' : 'PUT');
-      ask(false);
     } catch (e) {
       report(problem(e));
     } finally {
@@ -187,31 +174,16 @@ function Chat({ id, userId }: { id: number; userId: number }) {
               {!c.available ? ' · Unavailable' : ''}
             </Text>
           </View>
-          <Button
-            label={c.blockedByMe ? 'Unblock' : 'Block'}
-            kind="plain"
+          <BlockButton
+            key={String(c.blockedByMe)}
+            chat
+            path={path + '/block'}
+            name={c.name}
+            blocked={c.blockedByMe}
+            refresh={refresh}
             disabled={busy}
-            onPress={() => ask(true)}
           />
         </View>
-        {confirm && (
-          <View style={s.group}>
-            <Text style={s.body}>
-              {c.blockedByMe
-                ? 'Allow messages and offers again?'
-                : 'Block messages and offers from this member?'}
-            </Text>
-            <View style={s.row}>
-              <Button
-                kind="danger"
-                label={c.blockedByMe ? 'Confirm unblock' : 'Confirm block'}
-                disabled={busy}
-                onPress={block}
-              />
-              <Button label="Cancel" kind="plain" disabled={busy} onPress={() => ask(false)} />
-            </View>
-          </View>
-        )}
         <View style={s.line} />
         <FlatList
           ref={list}

@@ -90,9 +90,10 @@ export function SessionProvider({
 }
 
 // Refresh when returning from details or switching accounts. Never render another member's data.
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: string | null, signal = 0) {
   const { user } = useSession();
-  const [revision, reload] = useState(0);
+  const [localRevision, reload] = useState(0);
+  const revision = localRevision + signal;
   const key = JSON.stringify([path, user?.id]);
   const [result, set] = useState<{ key: string; revision: number; data?: T; error?: string }>();
   const [loading, setLoading] = useState(false);

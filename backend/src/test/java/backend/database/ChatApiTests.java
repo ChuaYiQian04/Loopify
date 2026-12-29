@@ -153,6 +153,30 @@ class ChatApiTests extends ApiTestSupport {
     }
 
     @Test
+    void profileBlocksWorkWithoutStartingAConversation() throws Exception {
+        var chat = thread(buyer).get("conversation");
+        String target = "users/me/blocks/" + chat.get("sellerId").asLong();
+        byte[] empty = new byte[0];
+        assertEquals(400, send(target, "PUT", seller, "application/json", empty).statusCode());
+        assertEquals(403, send("users/me/blocks/0", "PUT", other, "application/json", empty).statusCode());
+        assertEquals("false", request(target, null, other).body());
+        assertEquals(204, send(target, "PUT", other, "application/json", empty).statusCode());
+        assertEquals(204, send(target, "PUT", other, "application/json", empty).statusCode());
+        assertEquals("true", request(target, null, other).body());
+        assertEquals("false", request(target, null, buyer).body());
+        assertEquals(403, request("listings/"+listing+"/conversation", Map.of(), other).statusCode());
+        assertEquals("[]", request("conversations", null, other).body());
+        assertEquals(204, send(target, "DELETE", other, "application/json", empty).statusCode());
+        assertEquals(200, request("listings/"+listing+"/conversation", Map.of(), other).statusCode());
+        // Sellers only see a conversation after the buyer sends a message or offer.
+        assertEquals(204, request(path + "/messages", Map.of("key", UUID.randomUUID(), "body", "Hello"), buyer).statusCode());
+        assertEquals(204, send(target, "PUT", buyer, "application/json", empty).statusCode());
+        assertTrue(thread(seller).at("/conversation/blockedMe").asBoolean());
+        assertEquals(204, put("/block", "DELETE", Map.of(), buyer));
+        assertEquals("false", request(target, null, buyer).body());
+    }
+
+    @Test
     void blockedAccountsCanStillReportAndOnlyBlockersCanUnblock() throws Exception {
         long otherId = thread(buyer).at("/conversation/sellerId").asLong();
         assertEquals(204,put("/block","PUT",Map.of(),buyer));

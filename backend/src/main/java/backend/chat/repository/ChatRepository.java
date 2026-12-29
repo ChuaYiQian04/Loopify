@@ -44,9 +44,9 @@ public class ChatRepository {
     }
 
     public boolean lockUser(long id) {
-        return Boolean.TRUE.equals(db.queryForObject("""
+        return db.queryForList("""
                 SELECT account_status='ACTIVE' AND deleted_at IS NULL FROM users WHERE id=? FOR UPDATE
-                """, Boolean.class, id));
+                """, Boolean.class, id).contains(Boolean.TRUE);
     }
 
     public void lockListing(long id) {

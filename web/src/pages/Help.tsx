@@ -101,7 +101,7 @@ const guides = [
       ],
       [
         'How do I report a problem?',
-        'Sign in and open a listing or seller profile to report it. Explain what happened so an administrator can review it. For unwanted contact, block the user in the conversation.',
+        'Sign in and open a listing or seller profile to report it. Explain what happened so an administrator can review it. You can block or unblock a member from their seller profile or a conversation.',
       ],
       [
         'Does Loopify collect payment?',

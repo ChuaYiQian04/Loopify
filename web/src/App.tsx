@@ -1,6 +1,7 @@
 import { Help, Footer } from './pages/Help'
 import { ShareLink } from './components/ShareLink'
 import { ReportButton } from './components/ReportButton'
+import { ProfileBlock } from './components/BlockButton'
 import { UserReviews } from './components/Reviews'
 import { addToCart } from './services/purchase'
 import { Cart } from './pages/Cart'
@@ -372,7 +373,11 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
                   <div className="seller-feedback">
                     <UserReviews key={profile.id} userId={profile.id} />
                     {user && user.id !== profile.id && (
-                      <ReportButton target="user" id={profile.id} name={profile.name} />
+                      <div className="seller-safety">
+                        <ReportButton target="user" id={profile.id} name={profile.name} />
+                        <ProfileBlock key={user.id + '-' + profile.id} id={profile.id} name={profile.name}
+                          revision={inbox.revision} refresh={inbox.refresh} />
+                      </div>
                     )}
                   </div>
                 </div>
