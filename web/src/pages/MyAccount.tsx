@@ -62,7 +62,7 @@ export function MyAccount({ user, onChange, close }: Props) {
             </Button>
           </div>
           {tab === 'security' ? (
-            <LoginMethods email={user.email} signedOut={() => onChange(null)} />
+            <LoginMethods allowDeletion={!user.roles.includes('ADMIN')} email={user.email} signedOut={() => onChange(null)} />
           ) : tab === 'addresses' ? (
             <AddressBook user={user} />
           ) : (

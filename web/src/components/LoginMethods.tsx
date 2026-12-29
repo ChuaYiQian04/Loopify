@@ -13,11 +13,14 @@ const actions = {
   'set-password': 'Set password',
   connect: 'Connect Google',
   disconnect: 'Disconnect Google',
+  delete: 'Permanently delete',
 }
 type Action = keyof typeof actions
 const path = '/users/me/login-methods'
 
-export function LoginMethods({ email, signedOut }: { email: string; signedOut: () => void }) {
+type Props = { email: string; signedOut: () => void; allowDeletion?: boolean }
+
+export function LoginMethods({ email, signedOut, allowDeletion = false }: Props) {
   const navigate = useNavigate()
   const [methods, setMethods] = useState<Methods>()
   const [action, select] = useState<Action>()
@@ -40,12 +43,15 @@ export function LoginMethods({ email, signedOut }: { email: string; signedOut: (
     verify('')
     report('')
   }
-  const needsGoogle = action === 'set-password' || action === 'connect'
+  const deleting = action === 'delete'
+  const needsGoogle = action === 'set-password' || action === 'connect' || (deleting && !methods?.hasPassword)
   const needsNew = action === 'set-password' || action === 'password'
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!action || busy || (needsGoogle && !credential)) return
     const fields = new FormData(event.currentTarget)
+    const confirmation = fields.get('confirmation')
+    if (deleting && confirmation !== 'DELETE') return report('Type DELETE in capital letters to confirm.')
     const password = String(fields.get('password') ?? '')
     if (needsNew) {
       if (!password.trim() || password.length < 12) return report('Use at least 12 characters.')
@@ -55,8 +61,13 @@ export function LoginMethods({ email, signedOut }: { email: string; signedOut: (
     report('')
     wait(true)
     try {
-      await request(action === 'password' ? '/users/me/password' : path + '/' + action, 'POST', true, {
-        data: {
+      const endpoint = deleting || action === 'password' ? '/users/me/' + action : path + '/' + action
+      await request(endpoint, 'POST', true, {
+        data: deleting ? {
+          confirmation,
+          password: fields.get('currentPassword') ?? undefined,
+          credential: credential || undefined,
+        } : {
           currentPassword: fields.get('currentPassword') ?? undefined,
           password: needsNew ? password : undefined,
           credential: credential || undefined,
@@ -65,14 +76,15 @@ export function LoginMethods({ email, signedOut }: { email: string; signedOut: (
       forget()
       startTransition(() => {
         signedOut()
-        navigate('/login', { replace: true, state: { securityUpdated: true } })
+        navigate('/login', { replace: true, state: deleting ? { accountDeleted: true } : { securityUpdated: true } })
       })
     } catch (e) {
       const response = axios.isAxiosError(e) ? e.response : undefined
       const errors = response?.data?.errors
       if (needsGoogle) verify('')
-      report(errors?.password || errors?.currentPassword || errors?.credential ||
-        (response?.status === 401 ? 'Verify your account again.' : 'Could not save changes. Please try again.'))
+      report(errors?.orders || errors?.confirmation || errors?.password || errors?.currentPassword || errors?.credential ||
+        (response?.status === 401 ? 'Verify your account again.' :
+          deleting ? 'Could not delete your account. Please try again.' : 'Could not save changes. Please try again.'))
     } finally {
       wait(false)
     }
@@ -98,14 +110,31 @@ export function LoginMethods({ email, signedOut }: { email: string; signedOut: (
         )}
       </div>
       {!methods.hasPassword && <p>Set a Loopify password before disconnecting Google.</p>}
+      {allowDeletion && (
+        <div className="account-row danger-zone">
+          <div><h3>Danger zone</h3><p>Account deletion is permanent.</p></div>
+          <Button className="delete-account" onClick={() => choose('delete')}>Delete account</Button>
+        </div>
+      )}
     </section>
   )
 
   return (
     <form className="login-methods" onSubmit={save}>
-      <h3>{actions[action]}</h3>
-      <p>Saving signs you out on all devices.</p>
-      {action !== 'set-password' && (
+      {deleting ? (
+        <>
+          <h3>Delete your Loopify account?</h3>
+          <p>You’ll permanently lose access to <strong>{email}</strong> on Loopify. We’ll remove your profile details, addresses, favourites, cart and unsold listings.</p>
+          <p>Orders, messages, reviews and moderation records will remain. Finish any open orders and refunds first.</p>
+          <Field label="Type DELETE to confirm" name="confirmation" autoComplete="off" />
+        </>
+      ) : (
+        <>
+          <h3>{actions[action]}</h3>
+          <p>Saving signs you out on all devices.</p>
+        </>
+      )}
+      {action !== 'set-password' && !(deleting && needsGoogle) && (
         <Field label="Current password" name="currentPassword" autoComplete="current-password" />
       )}
       {needsNew && (
@@ -115,7 +144,7 @@ export function LoginMethods({ email, signedOut }: { email: string; signedOut: (
         </>
       )}
       {needsGoogle && (
-        credential ? <p role="status">Google account selected. Save to verify it.</p> : (
+        credential ? <p role="status">Google account selected. {deleting ? 'Confirm deletion below.' : 'Save to verify it.'}</p> : (
           <div>
             <p>Choose the Google account for {email}.</p>
             <GoogleButton verification creating={false} busy={busy} onCredential={async value => verify(value)} />
@@ -125,8 +154,8 @@ export function LoginMethods({ email, signedOut }: { email: string; signedOut: (
       {error && <p role="alert">{error}</p>}
       <div className="form-actions">
         <Button disabled={busy} onClick={() => choose()}>Cancel</Button>
-        <Button variant="primary" type="submit" disabled={busy || (needsGoogle && !credential)}>
-          {busy ? 'Saving...' : actions[action]}
+        <Button variant="primary" className={deleting ? 'delete-account' : ''} type="submit" disabled={busy || (needsGoogle && !credential)}>
+          {busy ? (deleting ? 'Deleting…' : 'Saving...') : actions[action]}
         </Button>
       </div>
     </form>

@@ -95,6 +95,7 @@ export function Account({ user, onChange, close }: Props) {
     >
       <p className="account-intro">{creating ? 'Join Loopify' : 'Welcome back'}</p>
       <AccountSwitch creating={creating} busy={busy} email={emailDraft} />
+      {state?.accountDeleted && <p role="status">Your Loopify account has been deleted.</p>}
       {state?.securityUpdated && (
         <p role="status">Login methods updated. Log in again.</p>
       )}

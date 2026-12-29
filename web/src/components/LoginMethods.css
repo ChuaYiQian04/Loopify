@@ -10,3 +10,19 @@
 .login-methods [role='alert'] { color: var(--error) }
 .login-methods .google-login { margin-top: 12px }
 .login-methods .form-actions { justify-content: flex-end }
+.login-methods .danger-zone {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 4px;
+}
+.login-methods .delete-account {
+  color: var(--error);
+  border-color: currentColor;
+  min-height: 44px;
+}
+.login-methods .delete-account.primary,
+.login-methods .delete-account:hover:not(:disabled) {
+  background: var(--error);
+  color: white;
+  border-color: var(--error);
+}
