@@ -1,8 +1,10 @@
+import { useT } from '../i18n'
 import { useState } from 'react'
 import { Copy, Share2, Check } from 'lucide-react'
 import { Button } from './Button'
 
 export function ShareLink({ path, title }: { path: string; title: string }) {
+  const t = useT()
   const url = new URL(path, window.location.origin).href
   const [state, set] = useState('')
   async function copy() {
@@ -25,15 +27,15 @@ export function ShareLink({ path, title }: { path: string; title: string }) {
       {typeof navigator.share === 'function' && (
         <Button onClick={share}>
           <Share2 />
-          Share
+          {t("Share")}
         </Button>
       )}
       <Button onClick={copy}>
         {state === 'copied' ? <Check /> : <Copy />}
-        <span aria-live="polite">{state === 'copied' ? 'Link copied' : 'Copy link'}</span>
+        <span aria-live="polite">{state === 'copied' ? t('Link copied') : t('Copy link')}</span>
       </Button>
       {state === 'manual' && (
-        <input readOnly aria-label="Link to copy" value={url} onFocus={(e) => e.target.select()} />
+        <input readOnly aria-label={t("Link to copy")} value={url} onFocus={(e) => e.target.select()} />
       )}
     </div>
   )

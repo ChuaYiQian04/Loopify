@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { MapPin, Menu, Plus, ShoppingCart } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Profile } from '../types/user'
@@ -40,19 +41,20 @@ export function Header({
   onSearch,
   onCity,
 }: Props) {
+  const t = useT()
   return (
     <header className="nav">
       <div className="header-inner wrap">
         <Button
           variant="icon"
           className="mobile"
-          aria-label="Open menu"
+          aria-label={t("Open menu")}
           aria-expanded={menuOpen}
           onClick={openMenu}
         >
           <Menu />
         </Button>
-        <Link className="brand" to="/" aria-label="Loopify home">
+        <Link className="brand" to="/" aria-label={t("Loopify home")}>
           <Logo />
         </Link>
         <SearchBox
@@ -63,7 +65,7 @@ export function Header({
           onSearch={onSearch}
         />
         <OptionPicker
-          label="Location"
+          label={t("Location")}
           variant="location"
           icon={MapPin}
           value={city}
@@ -72,24 +74,24 @@ export function Header({
         />
         <div className="auth-links">
           {restoring ? (
-            'Checking session…'
+            t('Checking session…')
           ) : user ? (
             <>
               {notifications}
               <Button
                 variant="icon"
-                aria-label="Shopping cart"
-                title="Shopping cart"
+                aria-label={t("Shopping cart")}
+                title={t("Shopping cart")}
                 onClick={cart}
               >
                 <ShoppingCart />
               </Button>
               <Button className="sell-action" variant="primary" onClick={sell}>
                 <Plus />
-                Sell
+                {t("Sell")}
               </Button>
               <Link
-                aria-label="My account"
+                aria-label={t("My account")}
                 className="button profile-link"
                 to={'/account' + search}
               >
@@ -99,9 +101,9 @@ export function Header({
             </>
           ) : (
             <>
-              <Link to={'/login' + search}>Log in</Link>
+              <Link to={'/login' + search}>{t("Log in")}</Link>
               <Link className="button primary" to={'/register' + search}>
-                Sign up
+                {t("Sign up")}
               </Link>
             </>
           )}

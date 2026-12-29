@@ -1,3 +1,4 @@
+import { locale, useT } from '../i18n'
 import { RefreshCw, Search } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -26,20 +27,20 @@ function sortKey(row: AdminRow) {
   return row.created
 }
 
-function cells(row: AdminRow, review: (row: Member | Listing) => void): ReactNode[] {
+function cells(t: (key: string) => string, row: AdminRow, review: (row: Member | Listing) => void): ReactNode[] {
   if ('admin' in row)
     return [
       <strong>
         {row.name} · #{row.id}
       </strong>,
-      row.admin ? 'Admin' : 'Member',
+      row.admin ? t('Admin') : t('Member'),
       adminDate(row.joined),
       <Status value={row.status} />,
       row.admin || row.status === 'DEACTIVATED' ? (
         '—'
       ) : (
         <Button onClick={() => review(row)}>
-          {row.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'}
+          {row.status === 'ACTIVE' ? t('Suspend') : t('Reactivate')}
         </Button>
       ),
     ]
@@ -53,13 +54,13 @@ function cells(row: AdminRow, review: (row: Member | Listing) => void): ReactNod
       </span>,
       row.seller,
       money(row.price),
-      readable(row.status),
+      t(readable(row.status)),
       <Status value={row.visibility} />,
       row.own ? (
-        'Your listing'
+        t('Your listing')
       ) : (
         <Button onClick={() => review(row)}>
-          {row.visibility === 'VISIBLE' ? 'Review' : 'Restore'}
+          {row.visibility === 'VISIBLE' ? t('Review') : t('Restore')}
         </Button>
       ),
     ]
@@ -76,21 +77,22 @@ function cells(row: AdminRow, review: (row: Member | Listing) => void): ReactNod
     return [
       '#' + row.orderId,
       row.reference,
-      readable(row.method.replace('SIMULATED_', '')),
+      t(readable(row.method.replace('SIMULATED_', ''))),
       money(row.amount),
       <Status value={row.status} />,
-      readable(row.refund),
+      t(readable(row.refund)),
       adminDate(row.created),
     ]
   return [
     adminDate(row.created),
-    row.actor ? row.actor + ' · #' + row.actorId : 'System',
+    row.actor ? row.actor + ' · #' + row.actorId : t('System'),
     readable(row.action),
     readable(row.resource) + (row.resourceId ? ' #' + row.resourceId : ''),
     row.reason ? readable(row.reason) : '—',
   ]
 }
 export function AdminRecords({ section }: { section: Table }) {
+  const t = useT()
   const [params, update] = useSearchParams()
   const { columns, filters, placeholder } = tables[section]
   const [item, review] = useState<Member | Listing>()
@@ -129,7 +131,7 @@ export function AdminRecords({ section }: { section: Table }) {
       const result =
         typeof left === 'number' && typeof right === 'number'
           ? left - right
-          : String(left).localeCompare(String(right), 'en-MY')
+          : String(left).localeCompare(String(right), locale())
       return sort === 'asc' ? result : -result
     })
   }
@@ -144,74 +146,74 @@ export function AdminRecords({ section }: { section: Table }) {
           }}
         >
           <input
-            aria-label={'Search ' + section}
+            aria-label={t('Search ') + t(section)}
             key={search}
             defaultValue={search}
             name="q"
             maxLength={100}
             type="search"
-            placeholder={placeholder}
+            placeholder={t(placeholder)}
             onChange={(e) => {
               if (!e.target.value) {
                 if (search) change('q', '')
               }
             }}
           />
-          <Button variant="icon" type="submit" aria-label="Run search">
+          <Button variant="icon" type="submit" aria-label={t("Run search")}>
             <Search />
           </Button>
         </form>
         <select
-          aria-label="Filter records"
+          aria-label={t("Filter records")}
           value={filter}
           onChange={(e) => {
             change('status', e.target.value)
           }}
         >
           <option value="">
-            All{' '}
+            {t("All")}{' '}
             {section === 'activity'
-              ? 'resources'
+              ? t('resources')
               : section === 'listings'
-              ? 'visibility'
-              : 'statuses'}
+              ? t('visibility')
+              : t('statuses')}
           </option>
           {filters.map((code) => (
             <option key={code} value={code}>
-              {readable(code)}
+              {t(readable(code))}
             </option>
           ))}
         </select>
         <select
-          aria-label="Sort this page"
+          aria-label={t("Sort this page")}
           value={sort}
           onChange={(e) => change('sort', e.target.value)}
         >
-          <option value="">Sort this page</option>
-          <option value="asc">{field} · ascending</option>
-          <option value="desc">{field} · descending</option>
+          <option value="">{t("Sort this page")}</option>
+          <option value="asc">{t(field)} {t("· ascending")}</option>
+          <option value="desc">{t(field)} {t("· descending")}</option>
         </select>
-        <Button variant="icon" aria-label="Refresh records" onClick={reload}>
+        <Button variant="icon" aria-label={t("Refresh records")} onClick={reload}>
           <RefreshCw />
         </Button>
       </div>
       {success && (
         <p role="status" className="admin-success">
-          {success}
+          {t(success)}
         </p>
       )}
-      {section === 'payments' && <p className="admin-note">Payments and refunds are simulated.</p>}
+      {section === 'payments' && <p className="admin-note">{t("Payments and refunds are simulated.")}</p>}
       {error ? (
-        <p role="alert">{error}</p>
+        <p role="alert">{t(error)}</p>
       ) : !data ? (
-        <p role="status">Loading records…</p>
+        <p role="status">{t("Loading records…")}</p>
       ) : (
         <>
           {!data.items.length ? (
-            <p className="admin-empty">No matching records.</p>
+            <p className="admin-empty">{t("No matching records.")}</p>
           ) : (
             <div className="admin-grid">
-              <table aria-label={section}>
+              <table aria-label={t(section)}>
                 <thead>
                   <tr>
                     {columns.map((c) => (
@@ -220,7 +222,7 @@ export function AdminRecords({ section }: { section: Table }) {
                         key={c}
                         data-amount={['Total', 'Price', 'Amount'].includes(c)}
                       >
-                        {c}
+                        {t(c)}
                       </th>
                     ))}
                   </tr>
@@ -228,8 +230,8 @@ export function AdminRecords({ section }: { section: Table }) {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      {cells(row, review).map((value, i) => (
-                        <td key={columns[i]} data-label={columns[i]}>
+                      {cells(t, row, review).map((value, i) => (
+                        <td key={columns[i]} data-label={t(columns[i])}>
                           {value}
                         </td>
                       ))}
@@ -241,11 +243,11 @@ export function AdminRecords({ section }: { section: Table }) {
           )}
           <div className="admin-pages">
             <Button disabled={page === 0} onClick={() => change('page', String(page - 1))}>
-              Previous
+              {t("Previous")}
             </Button>
-            <span>Page {page + 1}</span>
+            <span>{t("Page")} {page + 1}</span>
             <Button disabled={!data.more} onClick={() => change('page', String(page + 1))}>
-              Next
+              {t("Next")}
             </Button>
           </div>
         </>

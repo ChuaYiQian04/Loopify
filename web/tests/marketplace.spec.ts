@@ -49,6 +49,23 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/listings*', (route) => route.fulfill({ json: catalogue }))
 })
 
+test('switches languages without changing search, listing data or filter values', async ({ page }) => {
+  await page.goto('/?section=Explore&condition=Good')
+  await page.getByLabel('Language').selectOption('ms')
+  await expect(page.getByLabel('Cari iklan', { exact: true })).toBeVisible()
+  await expect(page.getByText('Test item', { exact: true }).first()).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Bahasa', { exact: true })).toHaveValue('ms')
+  await page.getByLabel('Bahasa', { exact: true }).selectOption('zh')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+  await page.getByRole('button', { name: /筛选/ }).click()
+  await expect(page.getByLabel('成色', { exact: true })).toHaveValue('Good')
+  await expect(page.getByLabel('成色', { exact: true }).locator('option:checked')).toHaveText('良好')
+  await page.getByRole('button', { name: '关闭' }).click()
+  await page.getByLabel('语言', { exact: true }).selectOption('en')
+  await expect(page.getByLabel('Search listings')).toBeVisible()
+})
+
 test('browse, search, filter and require login to save', async ({ page }) => {
   await page.route('**/api/listings*', (route) => {
     const params = new URL(route.request().url()).searchParams

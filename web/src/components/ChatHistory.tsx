@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useEarlierMessages } from '../hooks/useConversation'
 import { CheckCheck, Tag } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -28,6 +29,7 @@ export function ChatHistory({
   userId: number
   prepend: (before: string, page: Thread) => void
 }) {
+  const t = useT()
   const { conversation: c, events } = thread
   const loadPage = useEarlierMessages(c.id)
   const list = useRef<HTMLDivElement>(null)
@@ -61,23 +63,23 @@ export function ChatHistory({
       ref={list}
       className="chat-history"
       role="log"
-      aria-label="Conversation history"
+      aria-label={t("Conversation history")}
       aria-live="polite"
     >
       {thread.more && (
         <Button className="earlier" disabled={loading} onClick={earlier}>
-          {error ? 'Retry' : 'Earlier messages'}
+          {error ? t('Retry') : t('Earlier messages')}
         </Button>
       )}
       {!events.length && (
         <div className="chat-blank">
-          <h3>Start the conversation</h3>
-          <p>Ask about this item or make an offer.</p>
+          <h3>{t("Start the conversation")}</h3>
+          <p>{t("Ask about this item or make an offer.")}</p>
         </div>
       )}
       {events.map((event) => {
         const own = event.actor === userId
-        const actor = own ? 'You' : c.name
+        const actor = own ? t('You') : c.name
         const seen = own && c.seenThrough && instant(event.at) <= instant(c.seenThrough)
         return (
           <div key={event.type + '-' + event.id} className={'chat-line' + (own ? ' own' : '')}>
@@ -88,7 +90,7 @@ export function ChatHistory({
                 <Tag />
                 <div>
                   <small>
-                    {event.actor === null ? 'Offer' : actor} {verbs[event.type]}
+                    {event.actor === null ? t('Offer') : actor} {t(verbs[event.type])}
                   </small>
                   <strong>{money(event.amount!)}</strong>
                   {event.text && <p>{event.text}</p>}
@@ -100,7 +102,7 @@ export function ChatHistory({
               {seen && (
                 <>
                   <CheckCheck />
-                  Seen
+                  {t("Seen")}
                 </>
               )}
             </time>

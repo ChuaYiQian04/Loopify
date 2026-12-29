@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUp, ChevronDown, ChevronRight, Search } from 'lucide-react'
@@ -112,6 +113,7 @@ const guides = [
 ]
 const url = (id: string) => '/?section=Help&topic=' + id
 export function Help({ topic }: { topic: string }) {
+  const t = useT()
   const [query, search] = useState('')
   const term = query.trim().toLowerCase()
   const current = guides.find((g) => g.id === topic)
@@ -119,62 +121,62 @@ export function Help({ topic }: { topic: string }) {
     .filter((g) => term || !topic || current === g)
     .map((g) => ({
       ...g,
-      questions: g.questions.filter((pair) => [g.name, ...pair].join(' ').toLowerCase().includes(term)),
+      questions: g.questions.filter((pair) => [g.name, ...pair].map(t).join(' ').toLowerCase().includes(term)),
     }))
     .filter((g) => g.questions.length)
   return (
     <div className="guide">
       <div className="crumbs">
-        <Link to="/">Home</Link>
+        <Link to="/">{t("Home")}</Link>
         <ChevronRight />
-        <Link to="/?section=Help">Help Centre</Link>
+        <Link to="/?section=Help">{t("Help Centre")}</Link>
         {current && (
           <>
             <ChevronRight />
-            {current.name}
+            {t(current.name)}
           </>
         )}
       </div>
-      <h1>{current?.name || 'How can we help?'}</h1>
+      <h1>{current?.name || t('How can we help?')}</h1>
       <label className="guide-search">
         <Search />
         <input
           type="search"
-          aria-label="Search help"
-          placeholder="Search all help topics"
+          aria-label={t("Search help")}
+          placeholder={t("Search all help topics")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
       </label>
       <div className="guide-body">
-        <nav aria-label="Help topics">
+        <nav aria-label={t("Help topics")}>
           {guides.map((g) => (
             <Link key={g.id} aria-current={!term && g.id === topic ? 'page' : undefined} to={url(g.id)}>
-              {g.name}
+              {t(g.name)}
               <ChevronRight />
             </Link>
           ))}
         </nav>
         <div>
           {!matches.length && (
-            <p role="status">No matching answers. Try “offers”, “pickup” or “refunds”.</p>
+            <p role="status">{t("No matching answers. Try “offers”, “pickup” or “refunds”.")}</p>
           )}
           {matches.map((g) => (
             <section key={g.id}>
-              <h2>{current === g && !term ? 'Frequently asked questions' : g.name}</h2>
+              <h2>{current === g && !term ? t('Frequently asked questions') : t(g.name)}</h2>
               {g.questions.map(([q, a]) => (
                 <details key={q} open={term ? true : undefined}>
                   <summary>
-                    {q}
+                    {t(q)}
                     <ChevronDown />
                   </summary>
-                  <p>{a}</p>
+                  <p>{t(a)}</p>
                 </details>
               ))}
             </section>
           ))}
           <Link className="button primary" to="/?section=Explore">
-            Browse the marketplace <ArrowRight />
+            {t("Browse the marketplace")} <ArrowRight />
           </Link>
         </div>
       </div>
@@ -182,39 +184,40 @@ export function Help({ topic }: { topic: string }) {
   )
 }
 export function Footer() {
+  const t = useT()
   return (
     <footer className="site-footer">
       <div className="wrap">
         <div>
-          <Link to="/" aria-label="Loopify homepage">
+          <Link to="/" aria-label={t("Loopify homepage")}>
             <Logo />
           </Link>
-          <p>A second life for everyday things.</p>
-          <small>Malaysia · MYR</small>
+          <p>{t("A second life for everyday things.")}</p>
+          <small>{t("Malaysia · MYR")}</small>
         </div>
         <div>
-          <strong>Marketplace</strong>
-          <Link to="/?section=Explore">Browse listings</Link>
-          <Link to="/?section=Explore&sort=popular">Most viewed</Link>
-          <Link to="/?section=Sell">Start selling</Link>
+          <strong>{t("Marketplace")}</strong>
+          <Link to="/?section=Explore">{t("Browse listings")}</Link>
+          <Link to="/?section=Explore&sort=popular">{t("Most viewed")}</Link>
+          <Link to="/?section=Sell">{t("Start selling")}</Link>
         </div>
         <div>
-          <strong>Guides</strong>
+          <strong>{t("Guides")}</strong>
           {guides.slice(1, 4).map((g) => (
             <Link key={g.id} to={url(g.id)}>
-              {g.name}
+              {t(g.name)}
             </Link>
           ))}
         </div>
         <div>
           <strong>Loopify</strong>
-          <Link to={url('about')}>About Loopify</Link>
-          <Link to={url('community')}>Community guidelines</Link>
-          <Link to={url('refunds')}>Cancellations and refunds</Link>
-          <Link to="/?section=Help">Help Centre</Link>
+          <Link to={url('about')}>{t("About Loopify")}</Link>
+          <Link to={url('community')}>{t("Community guidelines")}</Link>
+          <Link to={url('refunds')}>{t("Cancellations and refunds")}</Link>
+          <Link to="/?section=Help">{t("Help Centre")}</Link>
         </div>
         <div className="footnote">
-          <small>Demo marketplace. Payments and refunds are simulated.</small>
+          <small>{t("Demo marketplace. Payments and refunds are simulated.")}</small>
           <Button
             variant="plain"
             onClick={() => {
@@ -222,7 +225,7 @@ export function Footer() {
               document.querySelector<HTMLElement>('.header-inner .brand')?.focus()
             }}
           >
-            Back to top <ArrowUp />
+            {t("Back to top")} <ArrowUp />
           </Button>
         </div>
       </div>

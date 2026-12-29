@@ -1,3 +1,4 @@
+import { locale, useT } from '../i18n'
 import { Link } from 'react-router-dom'
 import { useRelated } from '../hooks/useMarketplace'
 import type { Listing } from '../types/listing'
@@ -5,13 +6,14 @@ import { Button } from './Button'
 import { ListingImage } from './ListingImage'
 
 export function RelatedListings({ item, similar }: { item: Listing; similar: () => void }) {
+  const t = useT()
   const related = useRelated(item.categorySlug, item.id)
   return (
     <section className="related">
       <div className="section-heading">
-        {!!related.length && <h3>Similar items</h3>}
+        {!!related.length && <h3>{t("Similar items")}</h3>}
         <Button variant="plain" onClick={similar}>
-          Browse similar items
+          {t("Browse similar items")}
         </Button>
       </div>
       <div>
@@ -21,7 +23,7 @@ export function RelatedListings({ item, similar }: { item: Listing; similar: () 
               <ListingImage image={row.image} alt="" />
             </span>
             {row.title}
-            <strong>RM {row.price.toLocaleString('en-MY')}</strong>
+            <strong>RM {row.price.toLocaleString(locale())}</strong>
           </Link>
         ))}
       </div>

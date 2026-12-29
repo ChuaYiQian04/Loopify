@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useAdminData } from '../hooks/useAdminData'
@@ -8,6 +9,7 @@ import './Reports.css'
 import { ReportSummary } from './ReportSummary'
 
 function Decision({ report, reload }: { report: Report; reload: () => void }) {
+  const t = useT()
   const { busy, error, info, act, submit } = useReportDecision({ report, reload })
   if (!info) return null
   return (
@@ -15,49 +17,50 @@ function Decision({ report, reload }: { report: Report; reload: () => void }) {
       <ReportSummary report={report} />
       {report.status === 'OPEN' ? (
         <Button disabled={busy} onClick={() => act('CLAIM')}>
-          Start review
+          {t("Start review")}
         </Button>
       ) : report.status === 'IN_REVIEW' ? (
         info.assignedToMe ? (
           <form className="report-form" onSubmit={submit}>
             <label>
-              Decision
-              <select aria-label="Decision" required name="action" defaultValue="">
+              {t("Decision")}
+              <select aria-label={t("Decision")} required name="action" defaultValue="">
                 <option disabled value="">
-                  Choose an action
+                  {t("Choose an action")}
                 </option>
                 {report.listing ? (
-                  !info.hidden && <option value="HIDE_LISTING">Hide listing and resolve</option>
+                  !info.hidden && <option value="HIDE_LISTING">{t("Hide listing and resolve")}</option>
                 ) : (
-                  <option value="WARN_USER">Warn user and resolve</option>
+                  <option value="WARN_USER">{t("Warn user and resolve")}</option>
                 )}
-                <option value="RESOLVE">Resolve without further action</option>
-                <option value="DISMISS">Dismiss report</option>
+                <option value="RESOLVE">{t("Resolve without further action")}</option>
+                <option value="DISMISS">{t("Dismiss report")}</option>
               </select>
             </label>
             <label>
-              Private decision note
+              {t("Private decision note")}
               <textarea rows={3} required maxLength={2000} name="note" />
             </label>
             <Button type="submit" variant="primary" disabled={busy}>
-              Confirm decision
+              {t("Confirm decision")}
             </Button>
           </form>
         ) : (
-          <small>Assigned to another moderator</small>
+          <small>{t("Assigned to another moderator")}</small>
         )
       ) : (
         <p>
-          <strong>Private decision note</strong>
+          <strong>{t("Private decision note")}</strong>
           <br />
           {info.note}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
     </article>
   )
 }
 export function ReportQueue() {
+  const t = useT()
   const { data, error, reload } = useAdminData<Report[]>('reports')
   const [search, find] = useState('')
   const [feedback, notify] = useState('')
@@ -76,42 +79,42 @@ export function ReportQueue() {
     )
   })
   return (
-    <section className="case-list" aria-label="Report queue">
+    <section className="case-list" aria-label={t("Report queue")}>
       <div className="case-filters admin-tools">
         <input
           type="search"
-          aria-label="Search reports"
-          placeholder="Search reports"
+          aria-label={t("Search reports")}
+          placeholder={t("Search reports")}
           value={search}
           onChange={(e) => find(e.target.value)}
         />
         <select
-          aria-label="Report status"
+          aria-label={t("Report status")}
           value={status}
           onChange={(event) => setStatus(event.target.value)}
         >
-          <option value="pending">All pending reports</option>
+          <option value="pending">{t("All pending reports")}</option>
           {Object.entries(statuses).map(([key, label]) => (
             <option key={key} value={key}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
-        <Button onClick={reload} aria-label="Refresh reports">
+        <Button onClick={reload} aria-label={t("Refresh reports")}>
           <RefreshCw />
         </Button>
       </div>
       {feedback && (
         <p className="admin-success" role="status">
-          {feedback}
+          {t(feedback)}
         </p>
       )}
       {error ? (
-        <p role="alert">{error}</p>
+        <p role="alert">{t(error)}</p>
       ) : !rows ? (
-        <p role="status">Loading reports…</p>
+        <p role="status">{t("Loading reports…")}</p>
       ) : !rows.length ? (
-        <p>No reports in this view.</p>
+        <p>{t("No reports in this view.")}</p>
       ) : (
         rows.map((report) => (
           <Decision

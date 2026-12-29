@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import type { Category } from '../types/listing'
@@ -11,6 +12,7 @@ export function CollectionGrid({
   collections: Category[]
   onSelect: (name: string) => void
 }) {
+  const t = useT()
   const [page, setPage] = useState(0)
   const total = Math.ceil(collections.length / 2)
   const start = Math.min(page, total - 1) * 2
@@ -18,13 +20,13 @@ export function CollectionGrid({
   return (
     <section aria-labelledby="collections-heading">
       <div className="section-heading">
-        <h2 id="collections-heading">Collections</h2>
+        <h2 id="collections-heading">{t("Collections")}</h2>
         {total > 1 && (
           <div className="collection-controls">
             <Button
               variant="icon"
               disabled={start === 0}
-              aria-label="Previous collections"
+              aria-label={t("Previous collections")}
               onClick={() => move(-1)}
             >
               <ChevronLeft />
@@ -32,7 +34,7 @@ export function CollectionGrid({
             <Button
               variant="icon"
               disabled={start + 2 >= collections.length}
-              aria-label="Next collections"
+              aria-label={t("Next collections")}
               onClick={() => move(1)}
             >
               <ChevronRight />
@@ -53,9 +55,9 @@ export function CollectionGrid({
                 <ListingImage image={collection.cover} alt="" />
               </span>
               <span className="collection-label">
-                <span>{collection.name}</span>
+                <span>{t(collection.name)}</span>
                 <small>
-                  {collection.count} {collection.count === 1 ? 'listing' : 'listings'}
+                  {collection.count} {collection.count === 1 ? t('listing') : t('listings')}
                 </small>
                 <ArrowRight />
               </span>

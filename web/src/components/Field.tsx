@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Button } from './Button'
 import { useState } from 'react'
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react'
@@ -20,15 +21,16 @@ export function Field({
   icon?: LucideIcon
   placeholder?: string
 }) {
+  const t = useT()
   const [visible, setVisible] = useState(false)
   const secret = autoComplete.includes('password')
   return (
     <div className="field">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={name}>{t(label)}</label>
       <div className="input-wrap">
         {Icon && <Icon aria-hidden="true" />}
         <input
-          placeholder={placeholder}
+          placeholder={placeholder && t(placeholder)}
           id={name}
           name={name}
           defaultValue={initial}
@@ -43,14 +45,14 @@ export function Field({
             variant="icon"
             type="button"
             onClick={() => setVisible(!visible)}
-            aria-label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()}
+            aria-label={(visible ? t('Hide ') : t('Show ')) + t(label).toLowerCase()}
           >
             {visible ? <Eye /> : <EyeOff />}
           </Button>
         )}
       </div>
       <small aria-live="polite" id={name + '-feedback'} className={error ? 'error' : ''}>
-        {error || hint}
+        {t(error || hint || '')}
       </small>
     </div>
   )

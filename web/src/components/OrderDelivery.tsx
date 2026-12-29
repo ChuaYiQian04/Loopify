@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { CircleCheck, MapPin, Truck } from 'lucide-react'
 import { type Props, useOrderDelivery } from '../hooks/useOrderDelivery'
 import { stamp } from '../utils/format'
@@ -15,6 +16,7 @@ const labels = {
 }
 
 export function OrderDelivery({ order, sales, reload }: Props) {
+  const t = useT()
   const {
     open,
     show,
@@ -37,7 +39,7 @@ export function OrderDelivery({ order, sales, reload }: Props) {
     <div className="delivery-progress">
       <div className="delivery-state">
         <Icon />
-        <strong>{labels[d?.status]}</strong>
+        <strong>{t(labels[d?.status])}</strong>
       </div>
       {courier && sales && order.recipient && (
         <p>
@@ -46,21 +48,21 @@ export function OrderDelivery({ order, sales, reload }: Props) {
       )}
       {d.tracking && (
         <p>
-          {d.courier} · Tracking number <strong>{d.tracking}</strong>
+          {d.courier} {t("· Tracking number")} <strong>{d.tracking}</strong>
         </p>
       )}
       {d?.status === 'PREPARING' && !sales && (
         <p>
           {courier
-            ? 'The seller will add tracking details when your order ships.'
-            : 'Wait for the seller to confirm your order is ready before collecting it.'}
+            ? t('The seller will add tracking details when your order ships.')
+            : t('Wait for the seller to confirm your order is ready before collecting it.')}
         </p>
       )}
       {sales && sent && !complete && (
-        <p>Waiting for the buyer to confirm {courier ? 'receipt' : 'collection'}.</p>
+        <p>{t("Waiting for the buyer to confirm")} {t(courier ? 'receipt' : 'collection')}.</p>
       )}
       <details>
-        <summary>Order timeline</summary>
+        <summary>{t("Order timeline")}</summary>
         <ol>
           {[
             ['Order placed', order.placedAt],
@@ -71,7 +73,7 @@ export function OrderDelivery({ order, sales, reload }: Props) {
             ([label, at]) =>
               at && (
                 <li key={label}>
-                  {label}
+                  {t(label || '')}
                   <time dateTime={at}>{stamp(at)}</time>
                 </li>
               )
@@ -87,11 +89,11 @@ export function OrderDelivery({ order, sales, reload }: Props) {
               setError('')
             }}
           >
-            {button}
+            {t(button)}
           </Button>
           {open && (
             <Modal
-              title={button}
+              title={t(button)}
               close={() => {
                 if (!busy) show(false)
               }}
@@ -99,44 +101,42 @@ export function OrderDelivery({ order, sales, reload }: Props) {
             >
               <form onSubmit={submit}>
                 <strong>
-                  Order #{order.id} · {sales ? order.buyer : order.seller}
+                  {t("Order #")}{order.id} · {sales ? order.buyer : order.seller}
                 </strong>
                 {action === 'ship' ? (
                   <>
                     <label>
-                      Courier name
+                      {t("Courier name")}
                       <input name="courier" required maxLength={100} />
                     </label>
                     <label>
-                      Tracking number
+                      {t("Tracking number")}
                       <input name="tracking" required maxLength={100} />
                     </label>
                     <p>
-                      Check the tracking details before sending. They cannot be edited after
-                      dispatch.
+                      {t("Check the tracking details before sending. They cannot be edited after dispatch.")}
                     </p>
                   </>
                 ) : action === 'ready' ? (
-                  <p>Confirm the items are ready to collect at {order.destination}.</p>
+                  <p>{t("Confirm the items are ready to collect at")} {order.destination}.</p>
                 ) : (
                   <p>
-                    Confirm you have {courier ? 'received' : 'collected'} every item in this order.
-                    This completes the order.
+                    {t("Confirm you have")} {courier ? t('received') : t('collected')} {t("every item in this order. This completes the order.")}
                   </p>
                 )}
-                {error && <p role="alert">{error}</p>}
+                {error && <p role="alert">{t(error)}</p>}
                 <div className="form-actions">
                   <Button disabled={busy} onClick={() => show(false)}>
-                    Back
+                    {t("Back")}
                   </Button>
                   <Button type="submit" variant="primary" disabled={busy}>
                     {busy
-                      ? 'Saving…'
+                      ? t('Saving…')
                       : action === 'ship'
-                      ? 'Confirm shipment'
+                      ? t('Confirm shipment')
                       : action === 'ready'
-                      ? 'Confirm ready'
-                      : 'Complete order'}
+                      ? t('Confirm ready')
+                      : t('Complete order')}
                   </Button>
                 </div>
               </form>

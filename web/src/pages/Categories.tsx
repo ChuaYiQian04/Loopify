@@ -1,9 +1,11 @@
+import { useT } from '../i18n'
 import { CornerDownRight, Folder, Plus } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { useCategories } from '../hooks/useCategories'
 
 export function Categories() {
+  const t = useT()
   const {
     data,
     error,
@@ -24,57 +26,57 @@ export function Categories() {
       <div className="manage-title">
         <input
           type="search"
-          aria-label="Search categories"
-          placeholder="Search categories"
+          aria-label={t("Search categories")}
+          placeholder={t("Search categories")}
           value={search}
           onChange={(e) => find(e.target.value)}
         />
         <Button variant="primary" disabled={!data} onClick={() => open(null)}>
           <Plus />
-          Add category
+          {t("Add category")}
         </Button>
       </div>
 
       {message && (
         <p className="admin-success" role="status">
-          {message}
+          {t(message)}
         </p>
       )}
       {error ? (
         <p role="alert">
-          {error} <Button onClick={reload}>Retry</Button>
+          {t(error)} <Button onClick={reload}>{t("Retry")}</Button>
         </p>
       ) : !data ? (
-        <p>Loading categories…</p>
+        <p>{t("Loading categories…")}</p>
       ) : (
         <ul className="records">
-          {!rows.length && <li>No matching categories.</li>}
+          {!rows.length && <li>{t("No matching categories.")}</li>}
           {rows.map((c) => (
             <li key={c.id} className={c.parentId ? 'child' : ''}>
               {c.parentId ? <CornerDownRight /> : <Folder />}
               <div className="record-name">{c.name}</div>
               <span className="badge" data-active={c.available}>
-                {c.available ? 'Active' : c.active ? 'Parent inactive' : 'Inactive'}
+                {c.available ? t('Active') : c.active ? t('Parent inactive') : t('Inactive')}
               </span>
-              <Button aria-label={'Edit ' + c.name} onClick={() => open(c)}>
-                Edit
+              <Button aria-label={t('Edit ') + c.name} onClick={() => open(c)}>
+                {t("Edit")}
               </Button>
             </li>
           ))}
         </ul>
       )}
       {current !== undefined && (
-        <Modal title={current ? 'Edit category' : 'Add category'} close={close}>
+        <Modal title={current ? t('Edit category') : t('Add category')} close={close}>
           <form onSubmit={save}>
             <label>
-              Name
+              {t("Name")}
               <input name="name" required maxLength={100} defaultValue={current?.name} />
             </label>
             {!current && (
               <label>
-                Parent category
+                {t("Parent category")}
                 <select name="parent">
-                  <option value="">Top level</option>
+                  <option value="">{t("Top level")}</option>
                   {data
                     ?.filter((c) => !c.parentId)
                     .map((c) => (
@@ -86,17 +88,17 @@ export function Categories() {
               </label>
             )}
             <label className="choice">
-              Active
+              {t("Active")}
               <input name="active" type="checkbox" defaultChecked={current?.active ?? true} />
             </label>
             <small>
-              Inactive categories, their subcategories and listings are hidden from buyers.
+              {t("Inactive categories, their subcategories and listings are hidden from buyers.")}
             </small>
-            {issue && <p role="alert">{issue}</p>}
+            {issue && <p role="alert">{t(issue)}</p>}
             <div className="manage-actions">
-              <Button onClick={close}>Cancel</Button>
+              <Button onClick={close}>{t("Cancel")}</Button>
               <Button type="submit" variant="primary" disabled={busy}>
-                {current ? 'Save changes' : 'Create category'}
+                {current ? t('Save changes') : t('Create category')}
               </Button>
             </div>
           </form>

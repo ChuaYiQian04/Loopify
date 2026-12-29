@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Package, Plus, Trash2 } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
@@ -13,6 +14,7 @@ const labels = {
   RESERVED: 'Reserved',
 }
 export function MyListings({ sell, refresh }: { sell: () => void; refresh: () => void }) {
+  const t = useT()
   const {
     data,
     error,
@@ -31,25 +33,25 @@ export function MyListings({ sell, refresh }: { sell: () => void; refresh: () =>
   return (
     <div className="manage">
       <div className="manage-title">
-        <h1>My listings</h1>
+        <h1>{t("My listings")}</h1>
         <Button variant="primary" onClick={sell}>
           <Plus />
-          Add listing
+          {t("Add listing")}
         </Button>
       </div>
       {error ? (
         <p role="alert">
-          {error} <Button onClick={reload}>Retry</Button>
+          {t(error)} <Button onClick={reload}>{t("Retry")}</Button>
         </p>
       ) : !data ? (
-        <p>Loading listings…</p>
+        <p>{t("Loading listings…")}</p>
       ) : !data.length ? (
         <div className="empty">
           <div className="empty-icon">
             <Package />
           </div>
-          <h2>No listings yet</h2>
-          <p>Drafts and published items will appear here.</p>
+          <h2>{t("No listings yet")}</h2>
+          <p>{t("Drafts and published items will appear here.")}</p>
         </div>
       ) : (
         <ul className="records">
@@ -71,14 +73,14 @@ export function MyListings({ sell, refresh }: { sell: () => void; refresh: () =>
                   </small>
                 </div>
                 <span className="badge" data-active={item.status === 'ACTIVE' && !item.hidden}>
-                  {item.hidden ? 'Hidden' : labels[item.status]}
+                  {item.hidden ? t('Hidden') : t(labels[item.status])}
                 </span>
                 {!locked && (
                   <div className="row-actions">
-                    <Button onClick={() => edit(item)}>Edit</Button>
+                    <Button onClick={() => edit(item)}>{t("Edit")}</Button>
                     <Button
                       variant="icon"
-                      aria-label={'Remove ' + item.title}
+                      aria-label={t('Remove ') + item.title}
                       onClick={() => {
                         setIssue('')
                         remove(item)
@@ -94,13 +96,13 @@ export function MyListings({ sell, refresh }: { sell: () => void; refresh: () =>
         </ul>
       )}
       {deleting && (
-        <Modal title="Remove listing?" close={() => remove(undefined)}>
-          <p>Remove “{deleting.title}” from your listings? This cannot be undone.</p>
-          {issue && <p role="alert">{issue}</p>}
+        <Modal title={t("Remove listing?")} close={() => remove(undefined)}>
+          <p>{t("Remove “")}{deleting.title}{t("” from your listings? This cannot be undone.")}</p>
+          {issue && <p role="alert">{t(issue)}</p>}
           <div className="manage-actions">
-            <Button onClick={() => remove(undefined)}>Cancel</Button>
+            <Button onClick={() => remove(undefined)}>{t("Cancel")}</Button>
             <Button className="danger" disabled={busy} onClick={confirm}>
-              Remove listing
+              {t("Remove listing")}
             </Button>
           </div>
         </Modal>

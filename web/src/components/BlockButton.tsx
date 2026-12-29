@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Ban, LockOpen } from 'lucide-react'
 import { useState } from 'react'
 import { useBlockStatus, useBlockUser } from '../hooks/useBlockUser'
@@ -14,6 +15,7 @@ type Props = {
 }
 
 export function BlockButton({ name, target, blocked, chat, disabled }: Props) {
+  const t = useT()
   const [open, show] = useState(false)
   const { busy, error, confirm, reset } = useBlockUser(target, blocked)
   const action = blocked ? 'Unblock' : 'Block'
@@ -32,11 +34,11 @@ export function BlockButton({ name, target, blocked, chat, disabled }: Props) {
         onClick={() => show(true)}
       >
         {blocked ? <LockOpen /> : <Ban />}
-        {chat ? action : action + ' user'}
+        {chat ? action : action + t(' user')}
       </Button>
       {open && (
         <Modal
-          title={action + ' user?'}
+          title={action + t(' user?')}
           kind="report-dialog block-dialog"
           close={close}
           initialFocus=".cancel-block"
@@ -44,20 +46,18 @@ export function BlockButton({ name, target, blocked, chat, disabled }: Props) {
           <p>
             {blocked ? (
               <>
-                Remove your block on <strong>{name}</strong>? You can message, make offers and buy
-                from each other again if they haven’t blocked you.
+                {t("Remove your block on")} <strong>{name}</strong>{t("? You can message, make offers and buy from each other again if they haven’t blocked you.")}
               </>
             ) : (
               <>
-                You and <strong>{name}</strong> won’t be able to message, make offers or buy from
-                each other. Existing orders and chat history will remain.
+                {t("You and")} <strong>{name}</strong> {t("won’t be able to message, make offers or buy from each other. Existing orders and chat history will remain.")}
               </>
             )}
           </p>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="form-actions">
             <Button className="cancel-block" disabled={busy} onClick={close}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="primary"
@@ -65,7 +65,7 @@ export function BlockButton({ name, target, blocked, chat, disabled }: Props) {
               disabled={busy}
               onClick={() => confirm(() => show(false))}
             >
-              {busy ? 'Saving…' : 'Confirm ' + action.toLowerCase()}
+              {busy ? t('Saving…') : t('Confirm ') + action.toLowerCase()}
             </Button>
           </div>
         </Modal>
@@ -75,13 +75,14 @@ export function BlockButton({ name, target, blocked, chat, disabled }: Props) {
 }
 
 export function ProfileBlock({ id, name }: { id: number; name: string }) {
+  const t = useT()
   const { data: blocked, error: failed, reload } = useBlockStatus(id)
   if (failed)
     return (
       <Button variant="plain" className="report-link" onClick={reload}>
-        Retry block status
+        {t("Retry block status")}
       </Button>
     )
-  if (blocked === undefined) return <small role="status">Checking block status…</small>
+  if (blocked === undefined) return <small role="status">{t("Checking block status…")}</small>
   return <BlockButton key={String(blocked)} name={name} target={{ userId: id }} blocked={blocked} />
 }

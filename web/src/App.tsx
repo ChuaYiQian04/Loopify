@@ -1,3 +1,4 @@
+import { locale, useT } from './i18n'
 import { QueryProvider } from './api/QueryProvider'
 import { ProfileBlock } from './components/BlockButton'
 import { ReportButton } from './components/ReportButton'
@@ -61,6 +62,7 @@ function Marketplace({
   offline: boolean
   retry: () => void
 }) {
+  const t = useT()
   const [params, setParams] = useSearchParams()
   const { pathname, search, key: routeKey } = useLocation()
   const navigate = useNavigate()
@@ -131,13 +133,13 @@ function Marketplace({
     if (directId) recordVisit(directId)
   }, [directId])
   const query = get('q')
-  const title = missing
+  const title = t(missing
     ? 'Page not found'
     : help
     ? 'Help Centre'
     : query.trim()
     ? 'Search results'
-    : categoryName || (seller ? 'Seller listings' : section)
+    : categoryName || (seller ? 'Seller listings' : section))
   const city = get('city')
   const condition = get('condition')
   const min = get('min'),
@@ -150,12 +152,12 @@ function Marketplace({
     const description = detail
       ? detail.title + ' in ' + detail.city + ' · RM ' + detail.price
       : help
-      ? 'Help with buying, selling, shipping and refunds on Loopify.'
+      ? t('Help with buying, selling, shipping and refunds on Loopify.')
       : home
-      ? 'Buy and sell preloved items across Malaysia on Loopify.'
+      ? t('Buy and sell preloved items across Malaysia on Loopify.')
       : (profile?.name || title) + ' on Loopify, a secondhand marketplace in Malaysia.'
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
-  }, [title, detail, profile?.name, help, home])
+  }, [title, detail, profile?.name, help, home, t])
   // Reset before individual views focus a linked order or conversation.
   useLayoutEffect(() => {
     if (pathname === '/') window.scrollTo(0, 0)
@@ -192,13 +194,13 @@ function Marketplace({
   const browse = (values: Params) => change(values, true)
   const sell = () => browse({ section: 'Sell' })
   function managementPage() {
-    if (restoring) return <p>Checking account...</p>
+    if (restoring) return <p>{t("Checking account...")}</p>
     if (!user)
       return (
         <div className="empty">
-          <h2>Log in to continue</h2>
+          <h2>{t("Log in to continue")}</h2>
           <Button variant="primary" onClick={() => navigate('/login' + search)}>
-            Log in
+            {t("Log in")}
           </Button>
         </div>
       )
@@ -261,15 +263,15 @@ function Marketplace({
   )
   const clear = () => browse({ section, seller })
   const status = loading ? (
-    <div role="status" aria-label="Loading listings" className="listing-skeleton">
+    <div role="status" aria-label={t("Loading listings")} className="listing-skeleton">
       {[1, 2, 3, 4, 5].map((n) => (
         <span key={n} />
       ))}
     </div>
   ) : !data ? (
     <div className="empty" role="alert">
-      <p>Could not load listings</p>
-      <Button onClick={refresh}>Try again</Button>
+      <p>{t("Could not load listings")}</p>
+      <Button onClick={refresh}>{t("Try again")}</Button>
     </div>
   ) : null
   function emptyListings() {
@@ -277,12 +279,12 @@ function Marketplace({
     if (linked || (seller && !profile))
       return (
         <div className="empty">
-          <h2>{linked ? 'Listing unavailable' : 'Seller unavailable'}</h2>
-          <Button onClick={explore}>Explore listings</Button>
+          <h2>{linked ? t('Listing unavailable') : t('Seller unavailable')}</h2>
+          <Button onClick={explore}>{t("Explore listings")}</Button>
         </div>
       )
     if (seller && !query && !filters && !city && !category)
-      return <div className="empty">No active listings right now.</div>
+      return <div className="empty">{t("No active listings right now.")}</div>
     if (section === 'Favourites') {
       if (!user) return <EmptyListings state="login" browse={() => navigate('/login' + search)} />
       if (!savedCount) return <EmptyListings state="favourites" browse={explore} />
@@ -295,10 +297,10 @@ function Marketplace({
   return (
     <>
       <a className="skip" href="#content">
-        Skip to content
+        {t("Skip to content")}
       </a>
       {menu && (
-        <Modal title="Navigation" close={() => setMenu(false)} kind="drawer">
+        <Modal title={t("Navigation")} close={() => setMenu(false)} kind="drawer">
           {nav(true)}
         </Modal>
       )}
@@ -322,29 +324,29 @@ function Marketplace({
       />
       {offline && (
         <p role="alert" className="offline">
-          Could not check your session.{' '}
+          {t("Could not check your session.")}{' '}
           <Button variant="plain" onClick={retry}>
-            Retry
+            {t("Retry")}
           </Button>
         </p>
       )}
       {warning && (
         <p className="offline" role="alert">
-          {warning}
+          {t(warning)}
         </p>
       )}
       <main className={home ? 'home' : 'content wrap'} id="content" tabIndex={-1}>
         {missing ? (
           <div className="empty">
-            <h1>Page not found</h1>
+            <h1>{t("Page not found")}</h1>
             <Link to="/" className="button primary">
-              Back to Loopify
+              {t("Back to Loopify")}
             </Link>
           </div>
         ) : help ? (
           <Help key={routeKey} topic={get('topic')} />
         ) : management ? (
-          <Suspense fallback={<p role="status">Loading {section}...</p>}>
+          <Suspense fallback={<p role="status">{t("Loading")} {t(section)}...</p>}>
             {managementPage()}
           </Suspense>
         ) : home ? (
@@ -361,7 +363,7 @@ function Marketplace({
           <>
             {(category || seller || query) && (
               <div className="crumbs">
-                <Link to="/">Home</Link> / <Link to="/?section=Explore">Explore</Link> /{' '}
+                <Link to="/">{t("Home")}</Link> / <Link to="/?section=Explore">{t("Explore")}</Link> /{' '}
                 {profile?.name || title}
               </div>
             )}
@@ -373,14 +375,14 @@ function Marketplace({
                     <h2>{profile.name}</h2>
                     {profile.bio && <p>{profile.bio}</p>}
                     <p>
-                      Member since{' '}
-                      {new Date(profile.joined).toLocaleDateString('en-MY', {
+                      {t("Member since")}{' '}
+                      {new Date(profile.joined).toLocaleDateString(locale(), {
                         month: 'short',
                         year: 'numeric',
                         timeZone: 'Asia/Kuala_Lumpur',
                       })}
                       <span className="seller-counts">
-                        {profile.active} active · {profile.sold} sold
+                        {profile.active} {t("active ·")} {profile.sold} {t("sold")}
                       </span>
                     </p>
                   </div>
@@ -416,14 +418,14 @@ function Marketplace({
                 {roots.map(({ slug, name }) => (
                   <Button
                     key={slug}
-                    title={name}
+                    title={t(name)}
                     variant="plain"
                     aria-pressed={category === slug || parentSlug === slug}
                     onClick={() =>
                       change({ section: 'Explore', category: category === slug ? '' : slug })
                     }
                   >
-                    {name}
+                    {t(name)}
                   </Button>
                 ))}
               </div>
@@ -443,7 +445,7 @@ function Marketplace({
                       })
                     }
                   >
-                    {c.name}
+                    {t(c.name)}
                   </Button>
                 ))}
               </div>
@@ -452,19 +454,19 @@ function Marketplace({
               <>
                 {!!(filters || city || query) && (
                   <div className="applied">
-                    {total} {total === 1 ? 'listing' : 'listings'}{' '}
+                    {total} {total === 1 ? t('listing') : t('listings')}{' '}
                     {query &&
                       (category || section !== 'Explore') &&
-                      'in ' + (categoryName || section)}
+                      t('in ') + t(categoryName || section)}
                     {condition && (
                       <Button variant="plain" onClick={() => change({ condition: '' })}>
-                        {condition}
+                        {t(condition)}
                         <X />
                       </Button>
                     )}
                     {(min || max) && (
                       <Button variant="plain" onClick={() => change({ min: '', max: '' })}>
-                        RM {min || 0} – {max || 'Any'}
+                        RM {min || 0} – {max || t('Any')}
                         <X />
                       </Button>
                     )}
@@ -475,7 +477,7 @@ function Marketplace({
                       </Button>
                     )}
                     <Button variant="plain" onClick={clear}>
-                      Clear all
+                      {t("Clear all")}
                     </Button>
                   </div>
                 )}
@@ -543,7 +545,7 @@ function Marketplace({
         />
       )}
       {filterOpen && (
-        <Modal title="Filters" close={() => setFilterOpen(false)}>
+        <Modal title={t("Filters")} close={() => setFilterOpen(false)}>
           <Filters
             cities={cities}
             conditions={conditions}
@@ -563,13 +565,14 @@ function Marketplace({
 }
 
 function SessionRouter() {
+  const t = useT()
   const { pathname } = useLocation()
   const { user, setUser, restoring, setRestoring, offline } = useSession(pathname)
   const dashboard = pathname === '/admin' || pathname.startsWith('/admin/')
   if (user?.roles.includes('ADMIN')) {
     if (!dashboard) return <Navigate to="/admin" replace />
     return (
-      <Suspense fallback={<p role="status">Loading dashboard...</p>}>
+      <Suspense fallback={<p role="status">{t("Loading dashboard...")}</p>}>
         <QueryProvider key={user.id}>
           <AdminApp user={user} onLogout={() => setUser(null)} />
         </QueryProvider>
@@ -577,8 +580,8 @@ function SessionRouter() {
     )
   }
   if (dashboard) {
-    if (restoring) return <p role="status">Checking account...</p>
-    if (offline) return <Button onClick={() => setRestoring(true)}>Retry connection</Button>
+    if (restoring) return <p role="status">{t("Checking account...")}</p>
+    if (offline) return <Button onClick={() => setRestoring(true)}>{t("Retry connection")}</Button>
     return <Navigate to={user ? '/' : '/login'} replace />
   }
   return (

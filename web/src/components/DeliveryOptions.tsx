@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { MapPin, Truck } from 'lucide-react'
 import { money } from '../utils/format'
 import type { Delivery, SellerGroup } from '../services/purchase'
@@ -13,12 +14,13 @@ type Props = {
   manage: () => void
 }
 export function DeliveryOptions({ group, addresses, choice, update, manage }: Props) {
+  const t = useT()
   const { delivery, address, pickup, courier, fee } = group
   const shipping = delivery.method === 'COURIER'
   if (!delivery.method)
     return (
       <p role="alert">
-        These items have no delivery method in common. Select fewer items from this seller.
+        {t("These items have no delivery method in common. Select fewer items from this seller.")}
       </p>
     )
   return (
@@ -27,13 +29,13 @@ export function DeliveryOptions({ group, addresses, choice, update, manage }: Pr
         {courier && (
           <Button aria-pressed={shipping} onClick={() => update({ method: 'COURIER' })}>
             <Truck />
-            Courier · {fee ? money(fee) : 'Free'}
+            {t("Courier ·")} {fee ? money(fee) : t('Free')}
           </Button>
         )}
         {pickup && (
           <Button aria-pressed={!shipping} onClick={() => update({ method: 'SELF_PICKUP' })}>
             <MapPin />
-            Self-pickup · Free
+            {t("Self-pickup · Free")}
           </Button>
         )}
       </div>
@@ -42,7 +44,7 @@ export function DeliveryOptions({ group, addresses, choice, update, manage }: Pr
           {address && (
             <>
               <OptionPicker
-                label="Deliver to"
+                label={t("Deliver to")}
                 choices={addresses.map(
                   (a) => a.label + ' · ' + a.recipientName + ' · ' + a.postalCode
                 )}
@@ -64,16 +66,16 @@ export function DeliveryOptions({ group, addresses, choice, update, manage }: Pr
             </>
           )}
           <Button variant="plain" className="address-link" onClick={manage}>
-            {address ? 'Manage addresses' : 'Add a delivery address'}
+            {address ? t('Manage addresses') : t('Add a delivery address')}
           </Button>
         </>
       ) : (
         <label>
-          Agreed pickup location
+          {t("Agreed pickup location")}
           <input
             required
             maxLength={500}
-            placeholder="Meeting point agreed with the seller"
+            placeholder={t("Meeting point agreed with the seller")}
             value={choice.pickupLocation ?? ''}
             onChange={(e) => update({ pickupLocation: e.target.value })}
           />

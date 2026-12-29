@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { CircleCheck, LoaderCircle, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { forget } from '../api/client'
 import { AccountSwitch } from '../components/AccountSwitch'
@@ -12,6 +13,7 @@ import './Account.css'
 import { MyAccount } from './MyAccount'
 
 export function Account({ user, onChange, close }: Props) {
+  const t = useT()
   const {
     pathname,
     search,
@@ -38,7 +40,7 @@ export function Account({ user, onChange, close }: Props) {
       />
     )
   if (user) return <MyAccount key={user.id} user={user} onChange={onChange} close={close} />
-  const title = creating ? 'Create account' : 'Log in'
+  const title = t(creating ? 'Create account' : 'Log in')
   return (
     <Modal
       title={title}
@@ -49,21 +51,21 @@ export function Account({ user, onChange, close }: Props) {
         creating ? '#displayName' : state?.registered || state?.email ? '#password' : '#email'
       }
     >
-      <p className="account-intro">{creating ? 'Join Loopify' : 'Welcome back'}</p>
+      <p className="account-intro">{creating ? t('Join Loopify') : t('Welcome back')}</p>
       <AccountSwitch creating={creating} busy={busy} email={emailDraft} />
-      {state?.accountDeleted && <p role="status">Your Loopify account has been deleted.</p>}
-      {state?.securityUpdated && <p role="status">Login methods updated. Log in again.</p>}
+      {state?.accountDeleted && <p role="status">{t("Your Loopify account has been deleted.")}</p>}
+      {state?.securityUpdated && <p role="status">{t("Login methods updated. Log in again.")}</p>}
       {state?.reset && (
         <p role="status">
           <CircleCheck />
-          Password updated. Log in with your new password.
+          {t("Password updated. Log in with your new password.")}
         </p>
       )}
       <GoogleButton creating={creating} busy={busy} onCredential={google} />
       {state?.registered && !creating && (
         <p role="status">
           <CircleCheck />
-          Account created. Log in to continue.
+          {t("Account created. Log in to continue.")}
         </p>
       )}
       <form
@@ -77,16 +79,16 @@ export function Account({ user, onChange, close }: Props) {
       >
         {creating && (
           <Field
-            label="Display name"
+            label={t("Display name")}
             icon={UserRound}
-            placeholder="Your public name"
+            placeholder={t("Your public name")}
             name="displayName"
             autoComplete="nickname"
             error={errors.displayName}
           />
         )}
         <Field
-          label="Email"
+          label={t("Email")}
           icon={Mail}
           placeholder="you@example.com"
           name="email"
@@ -95,19 +97,19 @@ export function Account({ user, onChange, close }: Props) {
           error={errors.email}
         />
         <Field
-          label="Password"
+          label={t("Password")}
           icon={LockKeyhole}
-          placeholder={creating ? 'New password' : 'Password'}
+          placeholder={creating ? t('New password') : t('Password')}
           name="password"
           error={errors.password}
           autoComplete={creating ? 'new-password' : 'current-password'}
-          hint={creating ? 'Use at least 12 characters.' : ''}
+          hint={creating ? t('Use at least 12 characters.') : ''}
         />
         {creating && (
           <Field
-            label="Confirm password"
+            label={t("Confirm password")}
             icon={LockKeyhole}
-            placeholder="Re-enter your password"
+            placeholder={t("Re-enter your password")}
             name="confirm"
             error={errors.confirm}
             autoComplete="new-password"
@@ -122,10 +124,10 @@ export function Account({ user, onChange, close }: Props) {
               navigate('/forgot-password' + search, { state: { email: emailDraft }, replace: true })
             }
           >
-            Forgot password?
+            {t("Forgot password?")}
           </Button>
         )}
-        {errors.form && <p role="alert">{errors.form}</p>}
+        {errors.form && <p role="alert">{t(errors.form)}</p>}
         <Button type="submit" variant="primary" disabled={busy}>
           {busy && <LoaderCircle className="spin" />}
           {title}

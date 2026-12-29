@@ -1,3 +1,4 @@
+import { locale, useT } from '../i18n'
 import { useRatings } from '../hooks/useOrderReviews'
 import { ChevronDown, Star } from 'lucide-react'
 import { useOrderReviews } from '../hooks/useOrderReviews'
@@ -16,7 +17,7 @@ function Feedback({ entry, author }: { entry: Review; author: string }) {
         </span>
         <strong>{author}</strong>
         <time dateTime={entry.createdAt}>
-          {new Date(entry.createdAt).toLocaleDateString('en-MY', {
+          {new Date(entry.createdAt).toLocaleDateString(locale(), {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
@@ -29,15 +30,16 @@ function Feedback({ entry, author }: { entry: Review; author: string }) {
 }
 
 export function UserReviews({ userId }: { userId: number }) {
+  const t = useT()
   const { data: ratings, error: failed, reload } = useRatings(userId)
   if (failed)
     return (
       <Button variant="plain" className="rating-retry" onClick={reload}>
-        Retry loading reviews
+        {t("Retry loading reviews")}
       </Button>
     )
-  if (!ratings) return <small>Loading reviews…</small>
-  if (!ratings.count || ratings.average == null) return <small>No reviews yet</small>
+  if (!ratings) return <small>{t("Loading reviews…")}</small>
+  if (!ratings.count || ratings.average == null) return <small>{t("No reviews yet")}</small>
   return (
     <details className="user-reviews">
       <summary>
@@ -45,11 +47,11 @@ export function UserReviews({ userId }: { userId: number }) {
           <Star aria-hidden="true" />
           {ratings.average.toFixed(1)}/5
         </span>{' '}
-        {ratings.count} {ratings.count === 1 ? 'review' : 'reviews'}
+        {ratings.count} {ratings.count === 1 ? 'review' : t('reviews')}
         <ChevronDown />
       </summary>
       {ratings.count > ratings.recent.length && (
-        <small>Showing the latest {ratings.recent.length} reviews</small>
+        <small>{t("Showing the latest")} {ratings.recent.length} {t("reviews")}</small>
       )}
       {ratings.recent.map((entry, index) => (
         <Feedback key={index} entry={entry} author={entry.reviewer} />
@@ -67,6 +69,7 @@ export function OrderReviews({
   sales: boolean
   reload: () => void
 }) {
+  const t = useT()
   const { editing, edit, rating, rate, busy, error, setError, submitted, role, send } =
     useOrderReviews({ order, sales, reload })
   return (
@@ -77,18 +80,18 @@ export function OrderReviews({
       {order.myReview ? (
         <Feedback entry={order.myReview} author="Your review" />
       ) : order.reviewed || submitted ? (
-        <small role="status">Review submitted</small>
+        <small role="status">{t("Review submitted")}</small>
       ) : editing ? (
         <form onSubmit={send}>
           <fieldset disabled={busy}>
-            <legend>Rate your {role}</legend>
+            <legend>{t("Rate your")} {t(role)}</legend>
             <div className="rating-options">
               {[1, 2, 3, 4, 5].map((value) => (
                 <label key={value}>
                   <input
                     type="radio"
                     name="rating"
-                    aria-label={value + (value === 1 ? ' star' : ' stars')}
+                    aria-label={value + (value === 1 ? t(' star') : t(' stars'))}
                     value={value}
                     checked={rating === value}
                     onChange={() => rate(value)}
@@ -101,17 +104,17 @@ export function OrderReviews({
             </div>
           </fieldset>
           <label>
-            Comment (optional)
+            {t("Comment (optional)")}
             <textarea
               disabled={busy}
               name="comment"
               rows={3}
               maxLength={2000}
-              placeholder="How did the transaction go?"
+              placeholder={t("How did the transaction go?")}
             />
           </label>
-          <small>Your display name, rating and comment will be public. Reviews are final.</small>
-          {error && <p role="alert">{error}</p>}
+          <small>{t("Your display name, rating and comment will be public. Reviews are final.")}</small>
+          {error && <p role="alert">{t(error)}</p>}
           <div className="review-actions">
             <Button
               disabled={busy}
@@ -121,17 +124,17 @@ export function OrderReviews({
                 setError('')
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={busy || !rating}>
-              Submit review
+              {t("Submit review")}
             </Button>
           </div>
         </form>
       ) : (
         <Button onClick={() => edit(true)}>
           <Star />
-          Review {role}
+          {t("Review")} {t(role)}
         </Button>
       )}
     </div>

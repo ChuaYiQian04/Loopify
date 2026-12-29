@@ -1,0 +1,22 @@
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  gap: 4px;
+  color: var(--green);
+  flex: none;
+}
+.language-picker select {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  padding: 0 4px;
+  min-height: 40px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.drawer-links .language-picker { margin: 0; }
+@media (max-width: 600px) {
+  .admin-bar .language-picker select { max-width: 80px; }
+}

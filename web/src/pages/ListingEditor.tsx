@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { ImagePlus, MapPin, Truck, X } from 'lucide-react'
 import { Button } from '../components/Button'
 import { OwnerPhoto } from '../components/OwnerPhoto'
@@ -13,6 +14,7 @@ const conditions = {
 }
 
 export function ListingEditor({ item, done, cancel }: Props) {
+  const t = useT()
   const {
     categories,
     loadError,
@@ -33,22 +35,22 @@ export function ListingEditor({ item, done, cancel }: Props) {
   return (
     <div className="manage">
       <div className="manage-title">
-        <h1>{item ? 'Edit listing' : 'Add listing'}</h1>
-        <Button onClick={cancel}>Cancel</Button>
+        <h1>{item ? t('Edit listing') : t('Add listing')}</h1>
+        <Button onClick={cancel}>{t("Cancel")}</Button>
       </div>
       <form onSubmit={submit} className="listing-form">
         <section className="sheet photos-panel">
           <h2>
-            Photos <small>{photos.length} / 6</small>
+            {t("Photos")} <small>{photos.length} / 6</small>
           </h2>
           <div className="photo-slots">
             {photos.map((photo, index) => (
               <div className="slot" key={typeof photo === 'string' ? photo : photo.name + index}>
-                <OwnerPhoto source={photo} alt={'Photo ' + (index + 1)} />
-                {index === 0 && <span>Cover</span>}
+                <OwnerPhoto source={photo} alt={t('Photo ') + (index + 1)} />
+                {index === 0 && <span>{t("Cover")}</span>}
                 <Button
                   variant="icon"
-                  aria-label={'Remove photo ' + (index + 1)}
+                  aria-label={t('Remove photo ') + (index + 1)}
                   onClick={() => setPhotos(photos.filter((_, i) => i !== index))}
                 >
                   <X />
@@ -58,7 +60,7 @@ export function ListingEditor({ item, done, cancel }: Props) {
             {photos.length < 6 && (
               <label className="slot choose">
                 <ImagePlus />
-                Add photos
+                {t("Add photos")}
                 <input
                   type="file"
                   multiple
@@ -71,23 +73,23 @@ export function ListingEditor({ item, done, cancel }: Props) {
               </label>
             )}
           </div>
-          <small>The first photo is the cover. JPEG or PNG, up to 5 MB each.</small>
+          <small>{t("The first photo is the cover. JPEG or PNG, up to 5 MB each.")}</small>
         </section>
         <div className="editor-fields">
           <section className="sheet">
-            <h2>Item details</h2>
+            <h2>{t("Item details")}</h2>
             <label>
-              Title
+              {t("Title")}
               <input required maxLength={160} name="title" defaultValue={item?.title} />
             </label>
             {loadError ? (
               <div role="alert">
-                {loadError} <Button onClick={reload}>Retry</Button>
+                {t(loadError)} <Button onClick={reload}>{t("Retry")}</Button>
               </div>
             ) : (
               categories && (
                 <label>
-                  Category
+                  {t("Category")}
                   <select
                     name="categoryId"
                     required
@@ -95,17 +97,17 @@ export function ListingEditor({ item, done, cancel }: Props) {
                     defaultValue={unavailable && draft ? '' : item?.categoryId ?? ''}
                   >
                     <option disabled value="">
-                      Choose a category
+                      {t("Choose a category")}
                     </option>
                     {unavailable && !draft && (
-                      <option value={item?.categoryId}>Unavailable category</option>
+                      <option value={item?.categoryId}>{t("Unavailable category")}</option>
                     )}
                     {orderedCategories(categories).map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.parentId
-                          ? categories.find((p) => p.id === c.parentId)?.name + ' / '
+                          ? t(categories.find((p) => p.id === c.parentId)?.name || '') + ' / '
                           : ''}
-                        {c.name}
+                        {t(c.name)}
                       </option>
                     ))}
                   </select>
@@ -114,20 +116,20 @@ export function ListingEditor({ item, done, cancel }: Props) {
             )}
             <div className="pair">
               <label>
-                Condition
+                {t("Condition")}
                 <select name="condition" required defaultValue={item?.condition ?? ''}>
                   <option disabled value="">
-                    Select condition
+                    {t("Select condition")}
                   </option>
                   {Object.entries(conditions).map(([key, name]) => (
                     <option key={key} value={key}>
-                      {name}
+                      {t(name)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                Price (RM)
+                {t("Price (RM)")}
                 <input
                   name="price"
                   required
@@ -140,7 +142,7 @@ export function ListingEditor({ item, done, cancel }: Props) {
               </label>
             </div>
             <label>
-              Description
+              {t("Description")}
               <textarea
                 name="description"
                 rows={4}
@@ -151,14 +153,14 @@ export function ListingEditor({ item, done, cancel }: Props) {
             </label>
           </section>
           <section className="sheet">
-            <h2>Location and delivery</h2>
+            <h2>{t("Location and delivery")}</h2>
             <div className="pair">
               <label>
-                City
+                {t("City")}
                 <input name="city" required maxLength={100} defaultValue={item?.city} />
               </label>
               <label>
-                State or region
+                {t("State or region")}
                 <input
                   required
                   name="stateRegion"
@@ -170,7 +172,7 @@ export function ListingEditor({ item, done, cancel }: Props) {
             <div className="pair">
               <label className="choice">
                 <MapPin />
-                Self-pickup
+                {t("Self-pickup")}
                 <input
                   type="checkbox"
                   checked={pickup}
@@ -179,7 +181,7 @@ export function ListingEditor({ item, done, cancel }: Props) {
               </label>
               <label className="choice">
                 <Truck />
-                Courier
+                {t("Courier")}
                 <input
                   type="checkbox"
                   checked={courier}
@@ -189,7 +191,7 @@ export function ListingEditor({ item, done, cancel }: Props) {
             </div>
             {courier && (
               <label>
-                Courier fee (RM)
+                {t("Courier fee (RM)")}
                 <input
                   name="fee"
                   type="number"
@@ -202,19 +204,19 @@ export function ListingEditor({ item, done, cancel }: Props) {
               </label>
             )}
           </section>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           {unavailable && !draft && (
-            <p role="alert">This category is unavailable. You can pause or remove this listing.</p>
+            <p role="alert">{t("This category is unavailable. You can pause or remove this listing.")}</p>
           )}
           <div className="manage-actions">
             {draft && (
               <Button type="submit" value="DRAFT" disabled={busy || !categories}>
-                Save draft
+                {t("Save draft")}
               </Button>
             )}
             {!draft && item?.status === 'INACTIVE' && (
               <Button type="submit" value="INACTIVE" disabled={busy}>
-                Save changes
+                {t("Save changes")}
               </Button>
             )}
             <Button
@@ -223,11 +225,11 @@ export function ListingEditor({ item, done, cancel }: Props) {
               value="ACTIVE"
               disabled={busy || !categories || (!draft && unavailable) || item?.hidden}
             >
-              {busy ? 'Saving…' : item?.status === 'ACTIVE' ? 'Save changes' : 'Publish'}
+              {busy ? t('Saving…') : item?.status === 'ACTIVE' ? t('Save changes') : t('Publish')}
             </Button>
             {item?.status === 'ACTIVE' && (
               <Button type="submit" value="INACTIVE" disabled={busy}>
-                Pause listing
+                {t("Pause listing")}
               </Button>
             )}
           </div>

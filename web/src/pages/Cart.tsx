@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { ArrowLeft, ShoppingCart, Store, Trash2 } from 'lucide-react'
 import { AddressBook } from '../components/AddressBook'
 import { Button } from '../components/Button'
@@ -11,6 +12,7 @@ import type { Profile } from '../types/user'
 import './Purchase.css'
 
 export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile }) {
+  const t = useT()
   const {
     cart,
     book,
@@ -42,24 +44,24 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
   if (cart.error)
     return (
       <div className="empty">
-        <p role="alert">{cart.error}</p>
-        <Button onClick={reload}>Retry</Button>
+        <p role="alert">{t(cart.error)}</p>
+        <Button onClick={reload}>{t("Retry")}</Button>
       </div>
     )
-  if (!cart.data) return <p role="status">Loading cart…</p>
+  if (!cart.data) return <p role="status">{t("Loading cart…")}</p>
 
   return (
     <div className="purchase">
       <div className="purchase-heading">
-        <h1>{review ? 'Checkout' : 'Shopping cart'}</h1>
-        <Button onClick={orders}>My orders</Button>
+        <h1>{review ? t('Checkout') : t('Shopping cart')}</h1>
+        <Button onClick={orders}>{t("My orders")}</Button>
       </div>
       {!items.length ? (
         <div className="empty">
           <ShoppingCart />
-          <h2>Your cart is empty</h2>
+          <h2>{t("Your cart is empty")}</h2>
           <Button variant="primary" onClick={explore}>
-            Explore listings
+            {t("Explore listings")}
           </Button>
         </div>
       ) : (
@@ -79,7 +81,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                       {!review && (
                         <input
                           type="checkbox"
-                          aria-label={'Select ' + i.title}
+                          aria-label={t('Select ') + i.title}
                           checked={i.available && !excluded.includes(i.listingId)}
                           disabled={!i.available || busy}
                           onChange={(e) =>
@@ -98,9 +100,9 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                         <strong>{i.title}</strong>
                         <small>
                           {!i.available
-                            ? 'Unavailable'
+                            ? t('Unavailable')
                             : i.offerId
-                            ? 'Agreed price'
+                            ? t('Agreed price')
                             : i.itemCondition.toLowerCase().replaceAll('_', ' ')}
                         </small>
                       </div>
@@ -109,7 +111,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                         <Button
                           variant="icon"
                           disabled={busy}
-                          aria-label={'Remove ' + i.title}
+                          aria-label={t('Remove ') + i.title}
                           onClick={() => discard(i.listingId)}
                         >
                           <Trash2 />
@@ -127,7 +129,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                         manage={() => edit(true)}
                       />
                       <div className="purchase-total">
-                        <span>Seller total</span>
+                        <span>{t("Seller total")}</span>
                         <strong>{money(group.subtotal + group.shipping)}</strong>
                       </div>
                     </>
@@ -137,54 +139,53 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
             })}
           </div>
           <section className="purchase-card purchase-summary">
-            <h2>Order summary</h2>
+            <h2>{t("Order summary")}</h2>
             <div>
-              <span>Items ({lines.length})</span>
+              <span>{t("Items (")}{lines.length})</span>
               <span>{money(subtotal)}</span>
             </div>
             <div>
-              <span>Delivery</span>
-              <span>{review ? money(shipping) : 'At checkout'}</span>
+              <span>{t("Delivery")}</span>
+              <span>{review ? money(shipping) : t('At checkout')}</span>
             </div>
             <div className="purchase-total">
-              <strong>{review ? 'Total' : 'Subtotal'}</strong>
+              <strong>{review ? t('Total') : t('Subtotal')}</strong>
               <strong>{money(subtotal + (review ? shipping : 0))}</strong>
             </div>
             {review ? (
               <>
-                <p>Only the highest courier fee per seller applies. Pickup is free.</p>
+                <p>{t("Only the highest courier fee per seller applies. Pickup is free.")}</p>
                 <p>
-                  Items are reserved for 15 minutes. Simulate payment separately for each order in
-                  My orders.
+                  {t("Items are reserved for 15 minutes. Simulate payment separately for each order in My orders.")}
                 </p>
               </>
             ) : (
-              <p>Adding items to your cart doesn’t reserve them.</p>
+              <p>{t("Adding items to your cart doesn’t reserve them.")}</p>
             )}
-            {overLimit && <p role="alert">Select up to 50 items per checkout.</p>}
+            {overLimit && <p role="alert">{t("Select up to 50 items per checkout.")}</p>}
             {review && book.error && (
               <p role="alert">
-                {book.error}
-                <Button onClick={book.reload}>Retry</Button>
+                {t(book.error)}
+                <Button onClick={book.reload}>{t("Retry")}</Button>
               </p>
             )}
             {error && (
               <p role="alert">
-                {error} <Button onClick={reload}>Refresh cart</Button>
+                {t(error)} <Button onClick={reload}>{t("Refresh cart")}</Button>
               </p>
             )}
             {review ? (
               <>
                 <Button variant="primary" disabled={!ready || busy} onClick={checkout}>
                   {busy
-                    ? 'Placing orders…'
+                    ? t('Placing orders…')
                     : selected.length === 1
-                    ? 'Place order'
-                    : 'Place ' + selected.length + ' orders'}
+                    ? t('Place order')
+                    : t('Place ') + selected.length + t(' orders')}
                 </Button>
                 <Button variant="plain" disabled={busy} onClick={() => setReview(false)}>
                   <ArrowLeft />
-                  Back to cart
+                  {t("Back to cart")}
                 </Button>
               </>
             ) : (
@@ -197,10 +198,10 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                     window.scrollTo(0, 0)
                   }}
                 >
-                  Checkout
+                  {t("Checkout")}
                 </Button>
                 <Button variant="plain" onClick={explore}>
-                  Continue shopping
+                  {t("Continue shopping")}
                 </Button>
               </>
             )}
@@ -209,7 +210,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
       )}
       {editing && (
         <Modal
-          title="Delivery addresses"
+          title={t("Delivery addresses")}
           kind="personal"
           close={() => {
             edit(false)

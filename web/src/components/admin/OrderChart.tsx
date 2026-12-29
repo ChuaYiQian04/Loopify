@@ -1,18 +1,20 @@
+import { locale, useT } from '../../i18n'
 import { useState } from 'react'
 import type { Overview } from '../../services/admin'
 import { money } from '../../utils/format'
 
 function label(date: string) {
-  return new Date(date + 'T00:00:00').toLocaleDateString('en-MY', {
+  return new Date(date + 'T00:00:00').toLocaleDateString(locale(), {
     day: 'numeric',
     month: 'short',
   })
 }
 
 export function OrderChart({ days }: Pick<Overview, 'days'>) {
+  const t = useT()
   const [metric, setMetric] = useState<'orders' | 'paid'>('orders')
   const [picked, pick] = useState(days.length - 1)
-  if (!days.length) return <div className="admin-panel">No daily data available.</div>
+  if (!days.length) return <div className="admin-panel">{t("No daily data available.")}</div>
   const orders = days.reduce((n, day) => n + day.orders, 0)
   const paid = days.reduce((n, day) => n + day.paid, 0)
   const selected = days[picked]
@@ -25,26 +27,26 @@ export function OrderChart({ days }: Pick<Overview, 'days'>) {
   return (
     <section className="admin-panel admin-volume">
       <div className="panel-heading">
-        <h2>Order trends</h2>
-        <div className="chart-switch" role="group" aria-label="Chart metric">
+        <h2>{t("Order trends")}</h2>
+        <div className="chart-switch" role="group" aria-label={t("Chart metric")}>
           <button aria-pressed={metric === 'orders'} onClick={() => setMetric('orders')}>
-            Volume
+            {t("Volume")}
           </button>
           <button aria-pressed={metric === 'paid'} onClick={() => setMetric('paid')}>
-            Paid (RM)
+            {t("Paid (RM)")}
           </button>
         </div>
       </div>
       <p>
         <strong>
-          {orders.toLocaleString('en-MY')} {orders === 1 ? 'order' : 'orders'}
+          {orders.toLocaleString(locale())} {orders === 1 ? t('order') : t('orders')}
         </strong>
-        <span>{money(paid)} paid</span>
+        <span>{money(paid)} {t("paid")}</span>
       </p>
       <div className="chart-plot">
         <div className="chart-scale" aria-hidden="true">
           {axis.map((n) => (
-            <span key={n}>{(step * n).toLocaleString('en-MY', { notation: 'compact' })}</span>
+            <span key={n}>{(step * n).toLocaleString(locale(), { notation: 'compact' })}</span>
           ))}
         </div>
         <div className="chart-lines">
@@ -85,7 +87,7 @@ export function OrderChart({ days }: Pick<Overview, 'days'>) {
             )
           })}
           <input
-            aria-label="Inspect daily orders and payments"
+            aria-label={t("Inspect daily orders and payments")}
             type="range"
             min="0"
             max={days.length - 1}
@@ -107,11 +109,11 @@ export function OrderChart({ days }: Pick<Overview, 'days'>) {
         </div>
       </div>
       <output>
-        {label(selected.date)} · {selected.orders} {selected.orders === 1 ? 'order' : 'orders'} ·{' '}
-        {money(selected.paid)} paid
+        {label(selected.date)} · {selected.orders} {selected.orders === 1 ? t('order') : t('orders')} ·{' '}
+        {money(selected.paid)} {t("paid")}
       </output>
       <small>
-        Malaysian order dates. Simulated payments exclude pending and completed refunds.
+        {t("Malaysian order dates. Simulated payments exclude pending and completed refunds.")}
       </small>
     </section>
   )

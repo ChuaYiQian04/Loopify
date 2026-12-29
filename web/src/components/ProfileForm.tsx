@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Camera } from 'lucide-react'
 import { useProfileForm } from '../hooks/useProfileForm'
 import type { Profile } from '../types/user'
@@ -13,6 +14,7 @@ export function ProfileForm({
   saved: (profile: Profile) => void
   cancel: () => void
 }) {
+  const t = useT()
   const { original, upload, setUpload, remove, setRemove, busy, error, select, submit } =
     useProfileForm({ user, saved })
   return (
@@ -27,7 +29,7 @@ export function ProfileForm({
           <div className="photo-tools">
             <label className="button photo-picker">
               <Camera />
-              Change photo
+              {t("Change photo")}
               <input
                 type="file"
                 accept="image/jpeg,image/png"
@@ -45,15 +47,15 @@ export function ProfileForm({
                   setRemove(true)
                 }}
               >
-                Remove photo
+                {t("Remove photo")}
               </Button>
             )}
           </div>
-          <small>JPEG or PNG, up to 5 MB</small>
+          <small>{t("JPEG or PNG, up to 5 MB")}</small>
         </div>
       </div>
       <label>
-        Display name
+        {t("Display name")}
         <input
           name="displayName"
           required
@@ -63,12 +65,12 @@ export function ProfileForm({
         />
       </label>
       <label>
-        Bio
+        {t("Bio")}
         <textarea name="bio" maxLength={500} rows={3} defaultValue={original.bio ?? ''} />
       </label>
-      <small>Your name, photo and bio appear on your seller profile.</small>
+      <small>{t("Your name, photo and bio appear on your seller profile.")}</small>
       <label>
-        Phone number (private)
+        {t("Phone number (private)")}
         <input
           name="phone"
           type="tel"
@@ -77,13 +79,13 @@ export function ProfileForm({
           defaultValue={original.phone ?? ''}
         />
       </label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <div className="manage-actions">
         <Button onClick={cancel} disabled={busy}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? 'Saving…' : 'Save changes'}
+          {busy ? t('Saving…') : t('Save changes')}
         </Button>
       </div>
     </form>

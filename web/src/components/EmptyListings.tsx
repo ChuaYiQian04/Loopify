@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Clock3, Heart, SearchX } from 'lucide-react'
 import { Button } from './Button'
 
@@ -30,16 +31,17 @@ const states = {
 }
 
 export function EmptyListings({ state, browse }: { state: keyof typeof states; browse: () => void }) {
+  const t = useT()
   const { icon: Icon, title, hint } = states[state]
   return (
     <div className="empty">
       <div className="empty-icon">
         <Icon />
       </div>
-      <h2>{title}</h2>
-      <p>{hint}</p>
+      <h2>{t(title)}</h2>
+      <p>{t(hint)}</p>
       <Button variant="primary" onClick={browse}>
-        {state === 'market' ? 'Refresh' : state === 'login' ? 'Log in' : 'Explore all listings'}
+        {state === 'market' ? t('Refresh') : state === 'login' ? t('Log in') : t('Explore all listings')}
       </Button>
     </div>
   )

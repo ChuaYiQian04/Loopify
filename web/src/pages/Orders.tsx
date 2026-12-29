@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { ReceiptText, RefreshCw } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
@@ -15,6 +16,7 @@ export function Orders({
   sales,
   target,
 }: PurchaseProps & { sales: boolean; target: number }) {
+  const t = useT()
   const {
     data,
     error,
@@ -32,45 +34,45 @@ export function Orders({
   return (
     <div className="purchase orders">
       <div className="purchase-heading">
-        <h1>My orders</h1>
+        <h1>{t("My orders")}</h1>
         <div className="order-tools">
-          <Button variant="icon" aria-label="Refresh orders" onClick={reload}>
+          <Button variant="icon" aria-label={t("Refresh orders")} onClick={reload}>
             <RefreshCw />
           </Button>
           {sales ? (
-            <Button onClick={() => browse({ section: 'My listings' })}>My listings</Button>
+            <Button onClick={() => browse({ section: 'My listings' })}>{t("My listings")}</Button>
           ) : (
-            <Button onClick={() => browse({ section: 'Cart' })}>View cart</Button>
+            <Button onClick={() => browse({ section: 'Cart' })}>{t("View cart")}</Button>
           )}
         </div>
       </div>
-      <div className="order-views" role="group" aria-label="Order view">
+      <div className="order-views" role="group" aria-label={t("Order view")}>
         <Button variant="plain" aria-pressed={!sales} onClick={() => browse({ section: 'Orders' })}>
-          Purchases
+          {t("Purchases")}
         </Button>
         <Button
           variant="plain"
           aria-pressed={sales}
           onClick={() => browse({ section: 'Orders', view: 'sales' })}
         >
-          Sales
+          {t("Sales")}
         </Button>
       </div>
       {error ? (
         <p role="alert">
-          {error}
-          <Button onClick={reload}>Retry</Button>
+          {t(error)}
+          <Button onClick={reload}>{t("Retry")}</Button>
         </p>
       ) : !data ? (
-        <p role="status">Loading orders…</p>
+        <p role="status">{t("Loading orders…")}</p>
       ) : !data.length ? (
         <div className="empty">
           <ReceiptText />
-          <h2>{sales ? 'No paid sales yet' : 'No orders yet'}</h2>
+          <h2>{sales ? t('No paid sales yet') : t('No orders yet')}</h2>
           {sales ? (
-            <Button onClick={() => browse({ section: 'Sell' })}>List an item</Button>
+            <Button onClick={() => browse({ section: 'Sell' })}>{t("List an item")}</Button>
           ) : (
-            <Button onClick={() => browse({ section: 'Explore' })}>Explore listings</Button>
+            <Button onClick={() => browse({ section: 'Explore' })}>{t("Explore listings")}</Button>
           )}
         </div>
       ) : (
@@ -91,12 +93,12 @@ export function Orders({
                   </h2>
                   <strong>
                     {pending
-                      ? 'Pending payment'
-                      : order.status.charAt(0) +
-                        order.status.slice(1).toLowerCase().replaceAll('_', ' ')}
+                      ? t('Pending payment')
+                      : t(order.status.charAt(0) +
+                        order.status.slice(1).toLowerCase().replaceAll('_', ' '))}
                   </strong>
                 </div>
-                <small>Placed {stamp(order.placedAt)}</small>
+                <small>{t("Placed")} {stamp(order.placedAt)}</small>
                 {order.items.map((item, i) => (
                   <div key={i} className="order-line">
                     <span>{item.title}</span>
@@ -105,13 +107,13 @@ export function Orders({
                 ))}
                 <div className="order-line">
                   <span>
-                    {order.method === 'COURIER' ? 'Courier' : 'Self-pickup'}{' '}
+                    {order.method === 'COURIER' ? t('Courier') : t('Self-pickup')}{' '}
                     {order.destination && ' · ' + order.destination}
                   </span>
                   <span>{money(order.shipping)}</span>
                 </div>
                 <div className="purchase-total">
-                  <strong>Total</strong>
+                  <strong>{t("Total")}</strong>
                   <strong>{money(order.total)}</strong>
                 </div>
                 <OrderDelivery order={order} sales={sales} reload={reload} />
@@ -122,14 +124,14 @@ export function Orders({
                   <div className="order-line order-actions">
                     {pending && (
                       <>
-                        <p>Reserved until {stamp(order.due)}.</p>
+                        <p>{t("Reserved until")} {stamp(order.due)}.</p>
                         <Button
                           onClick={() => {
                             fail('')
                             setCancel(order)
                           }}
                         >
-                          Cancel order
+                          {t("Cancel order")}
                         </Button>
                       </>
                     )}
@@ -140,10 +142,10 @@ export function Orders({
                       onClick={() => showPayment(order.id)}
                     >
                       {pending
-                        ? 'Pay now'
+                        ? t('Pay now')
                         : order.status === 'REFUND_PENDING'
-                        ? 'Review refund'
-                        : 'Payment details'}
+                        ? t('Review refund')
+                        : t('Payment details')}
                     </Button>
                   </div>
                 )}
@@ -165,19 +167,19 @@ export function Orders({
       )}
       {cancel && (
         <Modal
-          title={'Cancel order #' + cancel.id + '?'}
+          title={t('Cancel order #') + cancel.id + '?'}
           close={() => {
             if (!busy) setCancel(undefined)
           }}
         >
-          <p>This releases the items. Any agreed prices used for this order cannot be reused.</p>
-          {failure && <p role="alert">{failure}</p>}
+          <p>{t("This releases the items. Any agreed prices used for this order cannot be reused.")}</p>
+          {failure && <p role="alert">{t(failure)}</p>}
           <div className="delivery-choices">
             <Button disabled={busy} onClick={() => setCancel(undefined)}>
-              Keep order
+              {t("Keep order")}
             </Button>
             <Button variant="primary" disabled={busy} onClick={release}>
-              Confirm cancellation
+              {t("Confirm cancellation")}
             </Button>
           </div>
         </Modal>

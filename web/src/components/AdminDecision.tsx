@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useAdminDecision } from '../hooks/useAdminDecision'
 import { type Listing, type Member, readable } from '../services/admin'
 import { Button } from './Button'
@@ -13,6 +14,7 @@ export function AdminDecision({
   close: () => void
   changed: () => void
 }) {
+  const t = useT()
   const { busy, error, action, labels, explanation, submit } = useAdminDecision({
     row,
     changed,
@@ -20,7 +22,7 @@ export function AdminDecision({
   const member = 'admin' in row
   return (
     <Modal
-      title={labels[action]}
+      title={t(labels[action])}
       close={() => {
         if (!busy) close()
       }}
@@ -35,31 +37,31 @@ export function AdminDecision({
           <p>{row.description}</p>
         </>
       )}
-      <p>{explanation[action]}</p>
+      <p>{t(explanation[action])}</p>
       <form onSubmit={submit}>
         <label>
-          Reason
+          {t("Reason")}
           <select name="reason" required defaultValue="">
             <option value="" disabled>
-              Choose a reason
+              {t("Choose a reason")}
             </option>
             {(action === 'RESTORE' || action === 'REACTIVATE'
               ? ['APPEAL_APPROVED', 'CORRECTION']
               : ['SPAM', 'SCAM', 'HARASSMENT', 'POLICY_VIOLATION', 'CORRECTION']
             ).map((code) => (
               <option key={code} value={code}>
-                {readable(code)}
+                {t(readable(code))}
               </option>
             ))}
           </select>
         </label>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{t(error)}</p>}
         <div className="manage-actions">
           <Button disabled={busy} onClick={close}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" type="submit" disabled={busy}>
-            {labels[action]}
+            {t(labels[action])}
           </Button>
         </div>
       </form>

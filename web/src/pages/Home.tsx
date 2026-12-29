@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Button } from '../components/Button'
 import { CategoryIcon } from '../components/CategoryIcon'
@@ -11,6 +12,7 @@ import './Home.css'
 type Browse = (values: Record<string, string>) => void
 
 function MarketIntro({ browse }: { browse: Browse }) {
+  const t = useT()
   return (
     <section
       className="market-intro hero hero--photo"
@@ -21,17 +23,17 @@ function MarketIntro({ browse }: { browse: Browse }) {
       <div className="intro-inner">
         <div className="intro-copy">
           <h1 id="market-heading">
-            Preloved finds
+            {t("Preloved finds")}
             <br />
-            <em>in Malaysia.</em>
+            <em>{t("in Malaysia.")}</em>
           </h1>
-          <p>Buy from people nearby or list something you’re ready to pass on.</p>
+          <p>{t("Buy from people nearby or list something you’re ready to pass on.")}</p>
           <div className="intro-links">
             <Button variant="primary" onClick={() => browse({ section: 'Explore' })}>
-              Explore listings <ArrowRight />
+              {t("Explore listings")} <ArrowRight />
             </Button>
             <Button variant="plain" onClick={() => browse({ section: 'Help', topic: 'buy' })}>
-              How it works
+              {t("How it works")}
             </Button>
           </div>
         </div>
@@ -42,16 +44,17 @@ function MarketIntro({ browse }: { browse: Browse }) {
 
 type Root = Pick<Category, 'name' | 'slug'>
 function Categories({ roots, browse }: { roots: Root[]; browse: Browse }) {
+  const t = useT()
   return (
-    <section aria-label="Shop by category" className="category-shelf wrap">
+    <section aria-label={t("Shop by category")} className="category-shelf wrap">
       <div className="section-heading">
-        <h2>Shop by category</h2>
+        <h2>{t("Shop by category")}</h2>
         <Button
           className="view-all"
           variant="plain"
           onClick={() => browse({ section: 'Explore', sort: 'popular' })}
         >
-          Most viewed <ArrowUpRight />
+          {t("Most viewed")} <ArrowUpRight />
         </Button>
       </div>
       <div className="categories">
@@ -60,7 +63,7 @@ function Categories({ roots, browse }: { roots: Root[]; browse: Browse }) {
             <span data-category={slug}>
               <CategoryIcon slug={slug} />
             </span>
-            {name}
+            {t(name)}
           </Button>
         ))}
       </div>
@@ -69,14 +72,15 @@ function Categories({ roots, browse }: { roots: Root[]; browse: Browse }) {
 }
 
 function SellPrompt({ browse }: { browse: Browse }) {
+  const t = useT()
   return (
     <section className="sell-prompt" data-moment="word-highlight">
       <div className="wrap">
         <div className="sell-content">
           <div>
-            <WordHighlight text="That camera you hardly use could take someone else’s first roll of film." />
+            <WordHighlight text={t("That camera you hardly use could take someone else’s first roll of film.")} />
             <Button variant="primary" onClick={() => browse({ section: 'Sell' })}>
-              List an item <ArrowUpRight />
+              {t("List an item")} <ArrowUpRight />
             </Button>
           </div>
           <img src="/market.webp" alt="" loading="lazy" />
@@ -102,6 +106,7 @@ export function Home({
   browse: Browse
   refresh: () => void
 }) {
+  const t = useT()
   const collections = categories.filter((c) => c.cover)
   return (
     <>
@@ -110,18 +115,18 @@ export function Home({
       {status ? (
         <div className="wrap home-status">{status}</div>
       ) : (
-        <section className="shelves" aria-label="Marketplace listings">
+        <section className="shelves" aria-label={t("Marketplace listings")}>
           <div className="wrap">
             {items.length ? (
               <section aria-labelledby="recent-heading">
                 <div className="section-heading">
-                  <h2 id="recent-heading">Recently listed</h2>
+                  <h2 id="recent-heading">{t("Recently listed")}</h2>
                   <Button
                     variant="plain"
                     className="view-all"
                     onClick={() => browse({ section: 'Explore' })}
                   >
-                    View all
+                    {t("View all")}
                     <ChevronRight />
                   </Button>
                 </div>

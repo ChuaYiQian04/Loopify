@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import { request } from '../api/client'
 
 export type Overview = {
@@ -77,7 +78,7 @@ export function adminPath(section: Section) {
 }
 
 export function adminDate(value: string) {
-  return new Date(value).toLocaleString('en-MY', {
+  return new Date(value).toLocaleString(locale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Asia/Kuala_Lumpur',

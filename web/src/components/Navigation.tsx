@@ -1,3 +1,5 @@
+import { LanguagePicker } from './LanguagePicker'
+import { useT } from '../i18n'
 import {
   ChevronRight,
   CircleHelp,
@@ -47,6 +49,7 @@ export function MarketplaceNav({
   close: () => void
   categories: Pick<Category, 'name' | 'slug'>[]
 }) {
+  const t = useT()
   return (
     <>
       {drawer && (
@@ -55,94 +58,95 @@ export function MarketplaceNav({
             <Logo />
           </Link>
 
-          <Button variant="icon" className="mobile" aria-label="Close menu" onClick={close}>
+          <Button variant="icon" className="mobile" aria-label={t("Close menu")} onClick={close}>
             <X />
           </Button>
         </div>
       )}
-      <nav className={drawer ? 'drawer-links' : 'market-nav'} aria-label="Marketplace">
+      <nav className={drawer ? 'drawer-links' : 'market-nav'} aria-label={t("Marketplace")}>
         {Object.entries(sections).map(([label, Icon]) => (
           <Button
             variant="plain"
             key={label}
-            title={label}
+            title={t(label)}
             aria-current={section === label ? 'page' : undefined}
             onClick={() => browse(destination(label))}
           >
             <Icon />
-            <span>{label}</span>
+            <span>{t(label)}</span>
             {label === 'Favourites' && savedCount > 0 && <small>{savedCount}</small>}
           </Button>
         ))}
         {user && (
           <Button
             variant="plain"
-            title="Messages"
+            title={t("Messages")}
             aria-current={section === 'Messages' ? 'page' : undefined}
             onClick={() => browse({ section: 'Messages' })}
           >
             <MessageCircle />
-            <span>Messages</span>
+            <span>{t("Messages")}</span>
             {unread > 0 && <small>{unread}</small>}
           </Button>
         )}
         {user && (
           <Button
             variant="plain"
-            title="My orders"
+            title={t("My orders")}
             aria-current={section === 'Orders' ? 'page' : undefined}
             onClick={() => browse({ section: 'Orders' })}
           >
             <ReceiptText />
-            <span>My orders</span>
+            <span>{t("My orders")}</span>
           </Button>
         )}
         {!user && (
-          <Button variant="plain" title="Sell" onClick={() => browse({ section: 'Sell' })}>
+          <Button variant="plain" title={t("Sell")} onClick={() => browse({ section: 'Sell' })}>
             <Plus />
-            <span>Sell</span>
+            <span>{t("Sell")}</span>
           </Button>
         )}
         {user && (
           <Button
             variant="plain"
-            title="My listings"
+            title={t("My listings")}
             aria-current={section === 'My listings' ? 'page' : undefined}
             onClick={() => browse({ section: 'My listings' })}
           >
             <Package />
-            <span>My listings</span>
+            <span>{t("My listings")}</span>
           </Button>
         )}
         <Button
           variant="plain"
-          title="Help Centre"
+          title={t("Help Centre")}
           aria-current={section === 'Help' ? 'page' : undefined}
           onClick={() => browse({ section: 'Help' })}
         >
           <CircleHelp />
-          <span>Help</span>
+          <span>{t("Help")}</span>
         </Button>
-        {drawer && !!categories.length && <strong className="nav-label">Categories</strong>}
+        <LanguagePicker />
+        {drawer && !!categories.length && <strong className="nav-label">{t("Categories")}</strong>}
         {drawer &&
           categories.map(({ name, slug }) => (
             <Button
               variant="plain"
               key={slug}
-              title={name}
+              title={t(name)}
               aria-current={category === slug ? 'page' : undefined}
               onClick={() => browse({ category: slug })}
             >
               <CategoryIcon slug={slug} />
-              <span>{name}</span>
+              <span>{t(name)}</span>
             </Button>
           ))}
       </nav>
       {drawer && (
         <div className="bottom">
-          <Link title="My account" to={(user ? '/account' : '/login') + search} onClick={close}>
+          <Link title={t("My account")} to={(user ? '/account' : '/login') + search} onClick={close}>
             <CircleUserRound />
-            <span>{user?.displayName || 'My account'}</span>
+            <span>{user?.displayName || t('My account')}</span>
             <ChevronRight />
           </Link>
         </div>
@@ -151,8 +155,9 @@ export function MarketplaceNav({
   )
 }
 export function MobileTabs({ unread, section, user, search, browse }: NavigationProps) {
+  const t = useT()
   return (
-    <nav className="tabs" aria-label="Mobile navigation">
+    <nav className="tabs" aria-label={t("Mobile navigation")}>
       {Object.entries(sections).map(([label, Icon]) => (
         <Button
           variant="plain"
@@ -161,7 +166,7 @@ export function MobileTabs({ unread, section, user, search, browse }: Navigation
           onClick={() => browse(destination(label))}
         >
           <Icon />
-          {label === 'Recently viewed' ? 'Recent' : label}
+          {label === 'Recently viewed' ? t('Recent') : t(label)}
         </Button>
       ))}
       {user && (
@@ -172,12 +177,12 @@ export function MobileTabs({ unread, section, user, search, browse }: Navigation
           onClick={() => browse({ section: 'Messages' })}
         >
           <MessageCircle />
-          Inbox{unread > 0 && <b>{unread}</b>}
+          {t("Inbox")}{unread > 0 && <b>{unread}</b>}
         </Button>
       )}
       <Link to={(user ? '/account' : '/login') + search}>
         <CircleUserRound />
-        Account
+        {t("Account")}
       </Link>
     </nav>
   )

@@ -1,3 +1,4 @@
+import { locale, useT } from '../i18n'
 import { useState } from 'react'
 import { usePhotos } from '../hooks/useMarketplace'
 import { RelatedListings } from './RelatedListings'
@@ -27,7 +28,7 @@ function Seller({ item }: { item: Listing }) {
       <span className="seller-name">{item.seller}</span>
       <span>·</span>
       <time dateTime={item.createdAt}>
-        {new Date(item.createdAt).toLocaleDateString('en-MY', {
+        {new Date(item.createdAt).toLocaleDateString(locale(), {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
@@ -37,20 +38,22 @@ function Seller({ item }: { item: Listing }) {
   )
 }
 function Info({ item }: { item: Listing }) {
+  const t = useT()
   return (
     <div className="item-info">
       <h3>{item.title}</h3>
       <div className="item-price">
         <strong>
-          RM {item.price.toLocaleString('en-MY', { minimumFractionDigits: item.price % 1 ? 2 : 0 })}
+          RM {item.price.toLocaleString(locale(), { minimumFractionDigits: item.price % 1 ? 2 : 0 })}
         </strong>
-        <span>{item.condition}</span>
+        <span>{t(item.condition)}</span>
       </div>
       <Seller item={item} />
     </div>
   )
 }
 export function ListingCard({ item, toggle, open }: Props) {
+  const t = useT()
   return (
     <article className="listing">
       <Photo item={item} />
@@ -64,13 +67,13 @@ export function ListingCard({ item, toggle, open }: Props) {
       <Button
         variant="plain"
         className="open-item"
-        aria-label={'View ' + item.title}
+        aria-label={t('View ') + item.title}
         onClick={open}
       />
       <Button
         variant="icon"
         className="heart"
-        aria-label={'Favourite ' + item.title}
+        aria-label={t('Favourite ') + item.title}
         aria-pressed={item.saved}
         onClick={toggle}
       >
@@ -97,6 +100,7 @@ export function Details({
   chat: () => Promise<void>
   cart: () => Promise<void>
 }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function start(action: 'chat' | 'cart') {
@@ -116,7 +120,7 @@ export function Details({
   const { data: images } = usePhotos(item.id)
   const [active, setActive] = useState(0)
   return (
-    <Modal title="Listing details" kind="detail" close={open}>
+    <Modal title={t("Listing details")} kind="detail" close={open}>
       <div>
         <Photo item={{ ...item, image: images?.[active] ?? item.image }} />
         {images && images.length > 1 && (
@@ -126,7 +130,7 @@ export function Details({
                 key={image}
                 variant="plain"
                 className="thumb"
-                aria-label={'Photo ' + (index + 1)}
+                aria-label={t('Photo ') + (index + 1)}
                 aria-pressed={active === index}
                 onClick={() => setActive(index)}
               >
@@ -148,11 +152,11 @@ export function Details({
           <p className="place">
             <Truck />
             {[
-              item.pickup && 'Self-pickup',
+              item.pickup && t('Self-pickup'),
               item.courier &&
                 (item.courierFee
-                  ? 'Courier RM ' + item.courierFee.toFixed(2)
-                  : 'Free courier delivery'),
+                  ? t('Courier RM ') + item.courierFee.toFixed(2)
+                  : t('Free courier delivery')),
             ]
               .filter(Boolean)
               .join(' / ')}
@@ -160,18 +164,18 @@ export function Details({
         )}
         <p>{item.details}</p>
         <p className="availability">
-          Available{' '}
+          {t("Available")}{' '}
           {item.views > 0 && (
             <span>
               {' '}
-              · {item.views} {item.views === 1 ? 'view' : 'views'} by signed-in shoppers
+              · {item.views} {item.views === 1 ? t('view') : t('views')} {t("by signed-in shoppers")}
             </span>
           )}
         </p>
         <Button variant="plain" className="visit-seller" onClick={visit}>
-          View seller profile
+          {t("View seller profile")}
         </Button>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{t(error)}</p>}
         {!owner && (
           <>
             <Button
@@ -181,17 +185,17 @@ export function Details({
               onClick={() => start('cart')}
             >
               <ShoppingCart />
-              Add to cart
+              {t("Add to cart")}
             </Button>
             <Button className="contact-seller" disabled={busy} onClick={() => start('chat')}>
               <MessageCircle />
-              Chat with seller
+              {t("Chat with seller")}
             </Button>
           </>
         )}
         <Button onClick={toggle} aria-pressed={item.saved}>
           <Heart />
-          {item.saved ? 'Remove favourite' : 'Add to favourites'}
+          {item.saved ? t('Remove favourite') : t('Add to favourites')}
         </Button>
         {signedIn && !owner && <ReportButton target="listing" id={item.id} name={item.title} />}
       </div>

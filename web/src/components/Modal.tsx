@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Button } from './Button'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -17,6 +18,7 @@ export function Modal({
   heading?: ReactNode
   initialFocus?: string
 }) {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -37,7 +39,7 @@ export function Modal({
       <div className="modal-body">
         <div className="modal-head">
           <h2>{heading ?? title}</h2>
-          <Button variant="icon" aria-label="Close" onClick={close}>
+          <Button variant="icon" aria-label={t("Close")} onClick={close}>
             <X />
           </Button>
         </div>

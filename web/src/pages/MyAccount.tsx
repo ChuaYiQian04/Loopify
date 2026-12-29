@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useLogout } from '../hooks/useLogout'
 import { LogOut, MapPin, Pencil, ShieldCheck, UserRound } from 'lucide-react'
 import { useState } from 'react'
@@ -15,6 +16,7 @@ import './MyAccount.css'
 
 type Props = { user: Profile; onChange: (profile: Profile | null) => void; close: () => void }
 export function MyAccount({ user, onChange, close }: Props) {
+  const t = useT()
   const { state } = useLocation()
   const [safety, setSafety] = useState(Boolean(state?.reports))
   const [tab, setTab] = useState<'profile' | 'addresses' | 'edit' | 'security'>('profile')
@@ -23,7 +25,7 @@ export function MyAccount({ user, onChange, close }: Props) {
     close()
   })
   return (
-    <Modal title={tab === 'edit' ? 'Edit profile' : 'My account'} close={close} kind="personal">
+    <Modal title={tab === 'edit' ? t('Edit profile') : t('My account')} close={close} kind="personal">
       {tab === 'edit' ? (
         <ProfileForm
           user={user}
@@ -42,7 +44,7 @@ export function MyAccount({ user, onChange, close }: Props) {
               onClick={() => setTab('profile')}
             >
               <UserRound />
-              Profile
+              {t("Profile")}
             </Button>
             <Button
               variant="plain"
@@ -50,7 +52,7 @@ export function MyAccount({ user, onChange, close }: Props) {
               onClick={() => setTab('addresses')}
             >
               <MapPin />
-              Addresses
+              {t("Addresses")}
             </Button>
             <Button
               variant="plain"
@@ -58,7 +60,7 @@ export function MyAccount({ user, onChange, close }: Props) {
               onClick={() => setTab('security')}
             >
               <ShieldCheck />
-              Security
+              {t("Security")}
             </Button>
           </div>
           {tab === 'security' ? (
@@ -76,29 +78,29 @@ export function MyAccount({ user, onChange, close }: Props) {
                 <h3>{user.displayName}</h3>
                 <Button onClick={() => setTab('edit')}>
                   <Pencil />
-                  Edit profile
+                  {t("Edit profile")}
                 </Button>
               </div>
               {user.bio && <p className="profile-bio">{user.bio}</p>}
               <UserReviews userId={user.id} />
               <dl>
-                <dt>Email</dt>
+                <dt>{t("Email")}</dt>
                 <dd>{user.email}</dd>
-                <dt>Phone</dt>
-                <dd>{user.phone || 'Not added'}</dd>
+                <dt>{t("Phone")}</dt>
+                <dd>{user.phone || t('Not added')}</dd>
               </dl>
               <Button
                 className="safety-toggle"
                 aria-expanded={safety}
                 onClick={() => setSafety(!safety)}
               >
-                Reports and blocks
+                {t("Reports and blocks")}
               </Button>
               {safety && <AccountSafety />}
-              {error && <p role="alert">{error}</p>}
+              {error && <p role="alert">{t(error)}</p>}
               <Button disabled={busy} onClick={signOut}>
                 <LogOut />
-                Log out
+                {t("Log out")}
               </Button>
             </>
           )}

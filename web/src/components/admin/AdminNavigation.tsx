@@ -1,3 +1,4 @@
+import { useT } from '../../i18n'
 import {
   Boxes,
   ClipboardList,
@@ -29,19 +30,20 @@ const icons = {
 }
 
 export function AdminNavigation({ current, close }: { current: Section; close?: () => void }) {
+  const t = useT()
   const navigate = useNavigate()
   return (
-    <nav aria-label="Administration" className="admin-nav">
+    <nav aria-label={t("Administration")} className="admin-nav">
       {groups.map(({ title, items }) => (
         <div key={title}>
-          {title && <p>{title}</p>}
+          {title && <p>{t(title)}</p>}
           {items.map((key) => {
             const Icon = icons[key]
             return (
               <button
                 key={key}
-                title={sections[key]}
-                aria-label={sections[key]}
+                title={t(sections[key])}
+                aria-label={t(sections[key])}
                 aria-current={current === key ? 'page' : undefined}
                 onClick={() => {
                   close?.()
@@ -49,7 +51,7 @@ export function AdminNavigation({ current, close }: { current: Section; close?: 
                 }}
               >
                 <Icon aria-hidden="true" />
-                <span>{sections[key]}</span>
+                <span>{t(sections[key])}</span>
               </button>
             )
           })}

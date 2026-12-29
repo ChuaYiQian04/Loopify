@@ -1,3 +1,5 @@
+import { LanguagePicker } from './components/LanguagePicker'
+import { useT } from './i18n'
 import { useLogout } from './hooks/useLogout'
 import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -16,6 +18,7 @@ import type { Profile } from './types/user'
 const railKey = 'loopify.admin.collapsed'
 
 export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: () => void }) {
+  const t = useT()
   const { pathname } = useLocation()
   const current = (Object.keys(sections) as Section[]).find(
     (key) => adminPath(key) === pathname.replace(/\/$/, '')
@@ -26,9 +29,9 @@ export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: 
   const { busy, error, signOut: logout } = useLogout(onLogout)
   useEffect(() => {
     if (!current) return
-    document.title = sections[current] + ' | Loopify Admin'
+    document.title = t(sections[current]) + ' | Loopify Admin'
     window.scrollTo(0, 0)
-  }, [current])
+  }, [current, t])
 
   if (!current) return <Navigate to="/admin" replace />
   const toggle = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
@@ -36,9 +39,9 @@ export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: 
     <Button
       className="admin-identity"
       variant="plain"
-      aria-label="Open administrator profile"
+      aria-label={t("Open administrator profile")}
       aria-haspopup="dialog"
-      title="My account"
+      title={t("My account")}
       onClick={() => {
         showMenu(false)
         showAccount(true)
@@ -47,14 +50,14 @@ export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: 
       <Avatar source={user.avatar} name={user.displayName} size={32} />
       <span className="admin-identity-name">
         <strong>{user.displayName}</strong>
-        <small>Administrator</small>
+        <small>{t("Administrator")}</small>
       </span>
     </Button>
   )
   return (
     <div className="admin-shell" data-collapsed={collapsed}>
       <a className="skip" href="#admin-content">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <aside className="admin-rail">
         <div className="admin-brand">
@@ -68,8 +71,8 @@ export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: 
           <Button
             className="rail-toggle"
             variant="icon"
-            title={toggle}
-            aria-label={toggle}
+            title={t(toggle)}
+            aria-label={t(toggle)}
             aria-expanded={!collapsed}
             onClick={() => {
               localStorage.setItem(railKey, collapsed ? '0' : '1')
@@ -81,26 +84,27 @@ export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: 
           <Button
             className="rail-open"
             variant="icon"
-            aria-label="Open navigation"
+            aria-label={t("Open navigation")}
             aria-expanded={menu}
             onClick={() => showMenu(true)}
           >
             <Menu />
           </Button>
           <div className="admin-crumb">
-            <span>Administration</span>
+            <span>{t("Administration")}</span>
             <ChevronRight />
-            {sections[current]}
+            {t(sections[current])}
           </div>
+          <LanguagePicker />
           <Button onClick={logout} disabled={busy}>
             <LogOut />
-            Log out
+            {t("Log out")}
           </Button>
         </header>
         {menu && (
           <Modal
             kind="admin-drawer"
-            title="Administration"
+            title={t("Administration")}
             heading={<Logo />}
             close={() => showMenu(false)}
           >
@@ -112,7 +116,7 @@ export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: 
           <AdminAccount user={user} close={() => showAccount(false)} signedOut={onLogout} />
         )}
         <main className="admin-content" id="admin-content" tabIndex={-1}>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <Administration key={current} section={current} />
         </main>
       </div>

@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Handshake, Tag } from 'lucide-react'
 import { useOffer } from '../hooks/useOffer'
 import { money, stamp } from '../utils/format'
@@ -21,6 +22,7 @@ export function OfferPanel({
   userId: number
   refresh: () => void
 }) {
+  const t = useT()
   const { c, offer, action, select, busy, error, pricing, close, cart, submit } = useOffer({
     thread,
     refresh,
@@ -36,27 +38,27 @@ export function OfferPanel({
           <div>
             <Handshake />
             <strong>
-              {accepted ? 'Agreed price' : mine ? 'Your offer' : 'Their offer'} ·{' '}
+              {accepted ? t('Agreed price') : mine ? t('Your offer') : t('Their offer')} ·{' '}
               {money(offer.amount)}
             </strong>
           </div>
           <small>
-            {accepted ? 'Valid until ' : 'Expires '}
+            {accepted ? t('Valid until ') : t('Expires ')}
             {stamp(offer.expiresAt)}
-            {accepted ? ' · Item not reserved' : ''}
+            {accepted ? t(' · Item not reserved') : ''}
           </small>
           {accepted && userId === c.buyerId && c.available && (
             <div className="offer-controls">
               <Button disabled={busy} variant="primary" onClick={cart}>
-                Add to cart
+                {t("Add to cart")}
               </Button>
             </div>
           )}
-          {accepted && error && <p role="alert">{error}</p>}
+          {accepted && error && <p role="alert">{t(error)}</p>}
           {!accepted && (
             <div className="offer-controls">
               {mine ? (
-                <Button onClick={() => select('WITHDRAW')}>Withdraw</Button>
+                <Button onClick={() => select('WITHDRAW')}>{t("Withdraw")}</Button>
               ) : (
                 <>
                   <Button
@@ -64,13 +66,13 @@ export function OfferPanel({
                     disabled={!c.available}
                     onClick={() => select('ACCEPT')}
                   >
-                    Accept
+                    {t("Accept")}
                   </Button>
                   <Button disabled={!c.available} onClick={() => select('COUNTER')}>
-                    Counter
+                    {t("Counter")}
                   </Button>
                   <Button variant="plain" onClick={() => select('REJECT')}>
-                    Reject
+                    {t("Reject")}
                   </Button>
                 </>
               )}
@@ -80,21 +82,21 @@ export function OfferPanel({
       ) : (
         <Button className="offer-start" onClick={() => select('PROPOSE')}>
           <Tag />
-          Make offer
+          {t("Make offer")}
         </Button>
       )}
       {action && (
         <Modal
-          title={labels[action] + ' · ' + c.title}
+          title={t(labels[action]) + ' · ' + c.title}
           close={close}
           initialFocus={pricing ? 'input' : undefined}
         >
           <form className="negotiation" onSubmit={submit}>
-            <span>Asking price · {money(c.price)}</span>
-            {offer && <strong>Current offer · {money(offer.amount)}</strong>}
+            <span>{t("Asking price ·")} {money(c.price)}</span>
+            {offer && <strong>{t("Current offer ·")} {money(offer.amount)}</strong>}
             {pricing && (
               <label>
-                Offer amount (RM)
+                {t("Offer amount (RM)")}
                 <input
                   name="amount"
                   inputMode="decimal"
@@ -107,22 +109,21 @@ export function OfferPanel({
               </label>
             )}
             <label>
-              Note (optional)
+              {t("Note (optional)")}
               <input name="note" maxLength={500} />
             </label>
             {(pricing || action === 'ACCEPT') && (
               <small>
-                {pricing ? 'The other person has 24 hours to respond. ' : ''}An accepted price is
-                valid for 24 hours. The item stays available to other buyers.
+                {pricing ? t('The other person has 24 hours to respond. ') : ''}{t("An accepted price is valid for 24 hours. The item stays available to other buyers.")}
               </small>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{t(error)}</p>}
             <div className="manage-actions">
               <Button disabled={busy} onClick={close}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button type="submit" variant="primary" disabled={busy}>
-                {pricing ? 'Send offer' : 'Confirm ' + labels[action].toLowerCase()}
+                {pricing ? t('Send offer') : t('Confirm ') + labels[action].toLowerCase()}
               </Button>
             </div>
           </form>

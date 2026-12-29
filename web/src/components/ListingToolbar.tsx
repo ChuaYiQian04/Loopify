@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { OptionPicker } from './OptionPicker'
 import { ArrowDownUp, LayoutGrid, List, SlidersHorizontal } from 'lucide-react'
 import { Button } from './Button'
@@ -23,15 +24,16 @@ export function ListingToolbar({
   onFilter,
   onSort,
 }: Props) {
+  const t = useT()
   return (
     <div className="toolbar">
       <h1>{title}</h1>
       <Button className="filter" onClick={onFilter}>
         <SlidersHorizontal />
-        Filters{filters > 0 ? ' (' + filters + ')' : ''}
+        {t("Filters")}{filters > 0 ? ' (' + filters + ')' : ''}
       </Button>
       <OptionPicker
-        label="Sort listings"
+        label={t("Sort listings")}
         variant="sort"
         icon={ArrowDownUp}
         value={sort}
@@ -42,13 +44,13 @@ export function ListingToolbar({
       <div className="switch">
         <Button
           variant="plain"
-          aria-label="Grid view"
+          aria-label={t("Grid view")}
           aria-pressed={!list}
           onClick={() => setList(false)}
         >
           <LayoutGrid />
         </Button>
-        <Button variant="plain" aria-label="List view" aria-pressed={list} onClick={() => setList(true)}>
+        <Button variant="plain" aria-label={t("List view")} aria-pressed={list} onClick={() => setList(true)}>
           <List />
         </Button>
       </div>

@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Flag } from 'lucide-react'
 import { type Props, useReport } from '../hooks/useReport'
 import { reasons } from '../services/moderation'
@@ -6,6 +7,7 @@ import { Modal } from './Modal'
 import './Reports.css'
 
 export function ReportButton({ target, id, name, compact }: Props) {
+  const t = useT()
   const { open, show, busy, message, setMessage, error, setError, title, submit } = useReport({
     target,
     id,
@@ -15,8 +17,8 @@ export function ReportButton({ target, id, name, compact }: Props) {
       <Button
         variant="plain"
         className="report-link"
-        aria-label={title}
-        title={title}
+        aria-label={t(title)}
+        title={t(title)}
         onClick={() => {
           show(true)
           setMessage('')
@@ -24,12 +26,12 @@ export function ReportButton({ target, id, name, compact }: Props) {
         }}
       >
         <Flag />
-        {!compact && title}
+        {!compact && t(title)}
       </Button>
       {open && (
         <Modal
           kind="report-dialog"
-          title={title}
+          title={t(title)}
           close={() => {
             if (!busy) show(false)
           }}
@@ -37,35 +39,35 @@ export function ReportButton({ target, id, name, compact }: Props) {
           <strong>{name}</strong>
           {message ? (
             <>
-              <p role="status">{message}</p>
-              <Button onClick={() => show(false)}>Done</Button>
+              <p role="status">{t(message)}</p>
+              <Button onClick={() => show(false)}>{t("Done")}</Button>
             </>
           ) : (
             <>
-              <p>Only moderators can see what you submit. Leave out contact and payment details.</p>
+              <p>{t("Only moderators can see what you submit. Leave out contact and payment details.")}</p>
               <form className="report-form" onSubmit={submit}>
                 <label>
-                  Reason
+                  {t("Reason")}
                   <select name="reason" defaultValue="" required>
                     <option disabled value="">
-                      Select a reason
+                      {t("Select a reason")}
                     </option>
                     {Object.entries(reasons)
                       .filter(([key]) => target === 'listing' || key !== 'PROHIBITED_ITEM')
                       .map(([key, label]) => (
                         <option key={key} value={key}>
-                          {label}
+                          {t(label)}
                         </option>
                       ))}
                   </select>
                 </label>
                 <label>
-                  What happened?
+                  {t("What happened?")}
                   <textarea name="details" rows={4} required maxLength={2000} />
                 </label>
-                {error && <p role="alert">{error}</p>}
+                {error && <p role="alert">{t(error)}</p>}
                 <Button type="submit" variant="primary" disabled={busy}>
-                  Submit report
+                  {t("Submit report")}
                 </Button>
               </form>
             </>

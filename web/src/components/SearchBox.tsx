@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, Search, X, ArrowUpLeft } from 'lucide-react'
 import { Button } from './Button'
@@ -21,6 +22,7 @@ export function SearchBox({
   suggestions: string[]
   account?: number
 }) {
+  const t = useT()
   const input = useRef<HTMLInputElement>(null)
   const key = 'loopify.search.' + (account ?? 'guest')
   const [history, update] = useState(() => recent(key))
@@ -75,19 +77,19 @@ export function SearchBox({
       }}
     >
       <label htmlFor="listing-search">
-        <Search /> Search
+        <Search /> {t("Search")}
       </label>
       <input
         ref={input}
         id="listing-search"
         role="combobox"
         autoComplete="off"
-        aria-label="Search listings"
+        aria-label={t("Search listings")}
         aria-expanded={visible}
         aria-controls={visible ? 'matches' : undefined}
         aria-autocomplete="list"
         aria-activedescendant={visible && options[index] ? 'match-' + index : undefined}
-        placeholder="What are you looking for?"
+        placeholder={t("What are you looking for?")}
         value={query}
         onFocus={() => expand(true)}
         onClick={() => expand(true)}
@@ -122,7 +124,7 @@ export function SearchBox({
       {query ? (
         <Button
           variant="icon"
-          aria-label="Clear search"
+          aria-label={t("Clear search")}
           onClick={() => {
             onSearch('')
             expand(true)
@@ -138,7 +140,7 @@ export function SearchBox({
       {visible && (
         <div className="suggest" onMouseDown={(e) => e.preventDefault()}>
           <div>
-            <span>{term ? 'Suggestions' : 'Recent searches'}</span>
+            <span>{term ? t('Suggestions') : t('Recent searches')}</span>
             {!term && (
               <Button
                 variant="plain"
@@ -147,11 +149,11 @@ export function SearchBox({
                   input.current?.focus()
                 }}
               >
-                Clear history
+                {t("Clear history")}
               </Button>
             )}
           </div>
-          <ul role="listbox" id="matches" aria-label="Listing suggestions">
+          <ul role="listbox" id="matches" aria-label={t("Listing suggestions")}>
             {options.map((s, i) => (
               <li
                 key={s}

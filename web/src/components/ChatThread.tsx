@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { ArrowLeft, Send } from 'lucide-react'
 import { type Props, useConversation } from '../hooks/useConversation'
 import { money } from '../utils/format'
@@ -9,12 +10,13 @@ import { OfferPanel } from './OfferPanel'
 import { ReportButton } from './ReportButton'
 
 export function ChatThread({ id, userId, refresh, back }: Props) {
+  const t = useT()
   const { thread, failed, prepend, error, draft, write, busy, c, send } = useConversation({
     id,
     refresh,
   })
   const goBack = (
-    <Button variant="icon" className="chat-back" aria-label="Back to inbox" onClick={back}>
+    <Button variant="icon" className="chat-back" aria-label={t("Back to inbox")} onClick={back}>
       <ArrowLeft />
     </Button>
   )
@@ -24,11 +26,11 @@ export function ChatThread({ id, userId, refresh, back }: Props) {
         {goBack}
         {failed ? (
           <>
-            <p role="alert">Conversation unavailable</p>
-            <Button onClick={refresh}>Retry</Button>
+            <p role="alert">{t("Conversation unavailable")}</p>
+            <Button onClick={refresh}>{t("Retry")}</Button>
           </>
         ) : (
-          'Loading conversation…'
+          t('Loading conversation…')
         )}
       </div>
     )
@@ -59,7 +61,7 @@ export function ChatThread({ id, userId, refresh, back }: Props) {
           <h3>{c.title}</h3>
           <small>
             {money(c.price)}
-            {!c.available && ' · Unavailable'}
+            {!c.available && t(' · Unavailable')}
           </small>
         </div>
         {!thread.offer && (
@@ -77,24 +79,24 @@ export function ChatThread({ id, userId, refresh, back }: Props) {
       )}
       {(failed || error) && (
         <p className="chat-warning" role="alert">
-          {error || 'Could not refresh this conversation.'}{' '}
+          {error || t('Could not refresh this conversation.')}{' '}
           <Button variant="plain" onClick={refresh}>
-            Refresh
+            {t("Refresh")}
           </Button>
         </p>
       )}
       {blocked ? (
         <p className="chat-locked">
           {c.blockedByMe
-            ? 'You blocked this user. Unblock to resume messaging.'
-            : 'Messaging is unavailable.'}
+            ? t('You blocked this user. Unblock to resume messaging.')
+            : t('Messaging is unavailable.')}
         </p>
       ) : (
         <form className="composer" onSubmit={send}>
           <textarea
-            aria-label="Message"
+            aria-label={t("Message")}
             rows={1}
-            placeholder="Write a message"
+            placeholder={t("Write a message")}
             maxLength={5000}
             value={draft}
             readOnly={busy}
@@ -108,7 +110,7 @@ export function ChatThread({ id, userId, refresh, back }: Props) {
           />
           <Button
             type="submit"
-            aria-label="Send message"
+            aria-label={t("Send message")}
             variant="primary"
             disabled={!draft.trim() || busy}
           >

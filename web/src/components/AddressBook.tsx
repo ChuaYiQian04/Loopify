@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { MapPin, Plus, Trash2 } from 'lucide-react'
 import { useAddressBook } from '../hooks/useAddressBook'
 import { useAddressForm } from '../hooks/useAddressForm'
@@ -15,23 +16,24 @@ function AddressForm({
   done: () => void
   cancel: () => void
 }) {
+  const t = useT()
   const { error, busy, country, setCountry, save } = useAddressForm({ address, done })
   return (
     <form className="personal-form" onSubmit={save}>
-      <h3>{address ? 'Edit address' : 'Add address'}</h3>
+      <h3>{address ? t('Edit address') : t('Add address')}</h3>
       <label>
-        Label
+        {t("Label")}
         <input
           name="label"
           required
           maxLength={40}
-          placeholder="Home or work"
+          placeholder={t("Home or work")}
           defaultValue={address?.label}
         />
       </label>
       <div className="pair">
         <label>
-          Recipient name
+          {t("Recipient name")}
           <input
             name="recipientName"
             autoComplete="shipping name"
@@ -41,7 +43,7 @@ function AddressForm({
           />
         </label>
         <label>
-          Phone number
+          {t("Phone number")}
           <input
             name="phone"
             type="tel"
@@ -53,7 +55,7 @@ function AddressForm({
         </label>
       </div>
       <label>
-        Street address
+        {t("Street address")}
         <input
           name="line1"
           autoComplete="shipping address-line1"
@@ -63,7 +65,7 @@ function AddressForm({
         />
       </label>
       <label>
-        Unit, floor or building (optional)
+        {t("Unit, floor or building (optional)")}
         <input
           name="line2"
           autoComplete="shipping address-line2"
@@ -73,7 +75,7 @@ function AddressForm({
       </label>
       <div className="pair">
         <label>
-          City
+          {t("City")}
           <input
             name="city"
             autoComplete="shipping address-level2"
@@ -83,7 +85,7 @@ function AddressForm({
           />
         </label>
         <label>
-          State or region
+          {t("State or region")}
           <input
             name="stateRegion"
             autoComplete="shipping address-level1"
@@ -95,7 +97,7 @@ function AddressForm({
       </div>
       <div className="pair">
         <label>
-          Postcode
+          {t("Postcode")}
           <input
             name="postalCode"
             autoComplete="shipping postal-code"
@@ -103,12 +105,12 @@ function AddressForm({
             maxLength={20}
             inputMode={country === 'MY' ? 'numeric' : 'text'}
             pattern={country === 'MY' ? '[0-9]{5}' : undefined}
-            title={country === 'MY' ? 'Enter a five-digit postcode' : undefined}
+            title={country === 'MY' ? t('Enter a five-digit postcode') : undefined}
             defaultValue={address?.postalCode}
           />
         </label>
         <label>
-          Country code
+          {t("Country code")}
           <input
             name="countryCode"
             autoComplete="shipping country"
@@ -120,13 +122,13 @@ function AddressForm({
           />
         </label>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <div className="manage-actions">
         <Button disabled={busy} onClick={cancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" variant="primary" disabled={busy}>
-          Save address
+          {t("Save address")}
         </Button>
       </div>
     </form>
@@ -134,6 +136,7 @@ function AddressForm({
 }
 
 export function AddressBook({ user }: { user: Profile }) {
+  const t = useT()
   const { data, error, reload, editing, edit, deleting, remove, busy, issue, setIssue, confirm } =
     useAddressBook()
   if (editing !== undefined)
@@ -151,15 +154,15 @@ export function AddressBook({ user }: { user: Profile }) {
   if (deleting)
     return (
       <div>
-        <h3>Delete “{deleting.label}”?</h3>
-        <p>This will remove the address from your address book.</p>
-        {issue && <p role="alert">{issue}</p>}
+        <h3>{t("Delete “")}{deleting.label}”?</h3>
+        <p>{t("This will remove the address from your address book.")}</p>
+        {issue && <p role="alert">{t(issue)}</p>}
         <div className="manage-actions">
           <Button disabled={busy} onClick={() => remove(undefined)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button className="danger" disabled={busy} onClick={() => confirm(deleting)}>
-            Delete address
+            {t("Delete address")}
           </Button>
         </div>
       </div>
@@ -167,23 +170,23 @@ export function AddressBook({ user }: { user: Profile }) {
   if (error)
     return (
       <p role="alert">
-        {error} <Button onClick={reload}>Retry</Button>
+        {t(error)} <Button onClick={reload}>{t("Retry")}</Button>
       </p>
     )
-  if (!data) return <p>Loading addresses…</p>
+  if (!data) return <p>{t("Loading addresses…")}</p>
   return (
     <div className="address-book">
       <div className="account-row">
-        <h3>Delivery addresses</h3>
+        <h3>{t("Delivery addresses")}</h3>
         <Button variant="primary" onClick={() => edit(null)}>
           <Plus />
-          Add address
+          {t("Add address")}
         </Button>
       </div>
       {!data.length && (
         <div className="address-blank">
           <MapPin />
-          No saved addresses
+          {t("No saved addresses")}
         </div>
       )}
       {data.map((a) => (
@@ -191,12 +194,12 @@ export function AddressBook({ user }: { user: Profile }) {
           <div className="account-row">
             <h3>{a.label}</h3>
             <div>
-              <Button variant="plain" onClick={() => edit(a)} aria-label={'Edit ' + a.label}>
-                Edit
+              <Button variant="plain" onClick={() => edit(a)} aria-label={t('Edit ') + a.label}>
+                {t("Edit")}
               </Button>
               <Button
                 variant="icon"
-                aria-label={'Delete ' + a.label}
+                aria-label={t('Delete ') + a.label}
                 onClick={() => {
                   remove(a)
                   setIssue('')

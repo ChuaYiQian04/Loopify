@@ -1,10 +1,11 @@
+import { locale } from '../i18n'
 export function money(amount: number) {
   return (
-    'RM ' + amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    'RM ' + amount.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   )
 }
 export function stamp(time: string) {
-  return new Date(time).toLocaleString('en-MY', {
+  return new Date(time).toLocaleString(locale(), {
     day: 'numeric',
     month: 'short',
     hour: 'numeric',

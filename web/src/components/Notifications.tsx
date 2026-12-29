@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import {
   Bell,
   Check,
@@ -27,6 +28,7 @@ const icons = {
 }
 
 export function Notifications({ browse }: Props) {
+  const t = useT()
   const {
     open,
     setOpen,
@@ -47,7 +49,7 @@ export function Notifications({ browse }: Props) {
       <Button
         variant="icon"
         className="notification-bell"
-        aria-label={count ? 'Notifications, ' + count + ' unread' : 'Notifications'}
+        aria-label={count ? t('Notifications, ') + count + t(' unread') : t('Notifications')}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
@@ -55,26 +57,26 @@ export function Notifications({ browse }: Props) {
         {count > 0 && <span>{count > 99 ? '99+' : count}</span>}
       </Button>
       {open && (
-        <Modal title="Notifications" kind="notifications" close={close}>
+        <Modal title={t("Notifications")} kind="notifications" close={close}>
           <div className="notification-tools">
-            <span>{count} unread</span>
+            <span>{count} {t("unread")}</span>
             <Button variant="plain" disabled={!count || saving} onClick={() => read()}>
               <CheckCheck />
-              Mark all as read
+              {t("Mark all as read")}
             </Button>
           </div>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           {before && (
-            <Button onClick={() => turn(history.slice(0, -1))}>Newer notifications</Button>
+            <Button onClick={() => turn(history.slice(0, -1))}>{t("Newer notifications")}</Button>
           )}
           {failed ? (
             <p role="alert">
-              Could not load notifications. <Button onClick={reload}>Retry</Button>
+              {t("Could not load notifications.")} <Button onClick={reload}>{t("Retry")}</Button>
             </p>
           ) : !page ? (
-            <p role="status">Loading notifications…</p>
+            <p role="status">{t("Loading notifications…")}</p>
           ) : !page.items.length ? (
-            <p>No notifications yet.</p>
+            <p>{t("No notifications yet.")}</p>
           ) : (
             <ul key={before}>
               {page.items.map((item) => {
@@ -98,7 +100,7 @@ export function Notifications({ browse }: Props) {
                       <Button
                         variant="icon"
                         disabled={saving}
-                        aria-label={'Mark as read: ' + item.title}
+                        aria-label={t('Mark as read: ') + item.title}
                         onClick={() => read(item)}
                       >
                         <Check />
@@ -111,7 +113,7 @@ export function Notifications({ browse }: Props) {
           )}
           {page?.more && (
             <Button onClick={() => turn([...history, page.items[page.items.length - 1].id])}>
-              Older notifications
+              {t("Older notifications")}
             </Button>
           )}
         </Modal>

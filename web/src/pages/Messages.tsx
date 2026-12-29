@@ -1,3 +1,4 @@
+import { locale, useT } from '../i18n'
 import { MessageCircle } from 'lucide-react'
 import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
@@ -13,18 +14,19 @@ type Props = {
   select: (id?: number) => void
 }
 export function Messages({ inbox, userId, active, select }: Props) {
+  const t = useT()
   const { rows, error, refresh } = inbox
   return (
     <section className={'messages' + (active ? ' has-thread' : '')}>
       <div className="inbox">
-        <h1>Messages</h1>
+        <h1>{t("Messages")}</h1>
         {error ? (
           <div className="chat-blank">
-            <p role="alert">Could not load messages.</p>
-            <Button onClick={refresh}>Retry</Button>
+            <p role="alert">{t("Could not load messages.")}</p>
+            <Button onClick={refresh}>{t("Retry")}</Button>
           </div>
         ) : !rows ? (
-          <p className="chat-blank">Loading inbox…</p>
+          <p className="chat-blank">{t("Loading inbox…")}</p>
         ) : rows.length ? (
           <div className="inbox-list">
             {rows.map((row) => (
@@ -39,12 +41,12 @@ export function Messages({ inbox, userId, active, select }: Props) {
                 <span>
                   <strong>{row.name}</strong>
                   <span>{row.title}</span>
-                  <small>{row.preview || 'Start a conversation'}</small>
+                  <small>{row.preview || t('Start a conversation')}</small>
                 </span>
                 <span>
                   <time dateTime={row.updatedAt} title={stamp(row.updatedAt)}>
                     {new Date(row.updatedAt).toLocaleString(
-                      'en-MY',
+                      locale(),
                       new Date(row.updatedAt).toDateString() === new Date().toDateString()
                         ? { hour: 'numeric', minute: '2-digit' }
                         : { day: 'numeric', month: 'short' }
@@ -58,12 +60,12 @@ export function Messages({ inbox, userId, active, select }: Props) {
         ) : (
           <div className="chat-blank">
             <MessageCircle />
-            <h3>No messages yet</h3>
-            <p>Open a listing and choose Chat with seller.</p>
+            <h3>{t("No messages yet")}</h3>
+            <p>{t("Open a listing and choose Chat with seller.")}</p>
           </div>
         )}
       </div>
-      <section className="conversation" aria-label="Conversation">
+      <section className="conversation" aria-label={t("Conversation")}>
         {active ? (
           <ChatThread
             key={active}
@@ -75,7 +77,7 @@ export function Messages({ inbox, userId, active, select }: Props) {
         ) : (
           <div className="chat-blank">
             <MessageCircle />
-            <h2>Select a conversation</h2>
+            <h2>{t("Select a conversation")}</h2>
           </div>
         )}
       </section>
