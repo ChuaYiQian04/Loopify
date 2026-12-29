@@ -1,43 +1,15 @@
-import { useState, type FormEvent } from 'react'
 import { Flag } from 'lucide-react'
-import axios from 'axios'
+import { type Props, useReport } from '../hooks/useReport'
+import { reasons } from '../services/moderation'
 import { Button } from './Button'
 import { Modal } from './Modal'
-import { reasons, submitReport } from '../services/moderation'
-import { describeError } from '../records'
 import './Reports.css'
 
-type Props = { target: 'listing' | 'user'; id: number; name: string; compact?: boolean }
 export function ReportButton({ target, id, name, compact }: Props) {
-  const [open, show] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const title = target === 'user' ? 'Report user' : 'Report listing'
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy) return
-    const data = new FormData(event.currentTarget)
-    const details = String(data.get('details')).trim()
-    if (!details) {
-      setError('Describe what happened.')
-      return
-    }
-    setBusy(true)
-    setError('')
-    try {
-      await submitReport(target, id, String(data.get('reason')), details)
-      setMessage('Report submitted. Track its status in My account under Reports and blocks.')
-    } catch (e) {
-      if (axios.isAxiosError(e) && e.response?.status === 409)
-        setMessage(
-          'You have an open report for this ' + target + '. Check Reports and blocks in My account.',
-        )
-      else setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { open, show, busy, message, setMessage, error, setError, title, submit } = useReport({
+    target,
+    id,
+  })
   return (
     <>
       <Button

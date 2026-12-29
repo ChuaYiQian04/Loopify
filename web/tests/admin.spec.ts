@@ -13,7 +13,7 @@ const orders = users.map((buyer, i) => ({
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('loopify.session', 'test-session'))
-  await page.route('**/api/**', (route) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     const url = new URL(route.request().url())
     const key = url.pathname.split('/').at(-1)!
     const days = Number(url.searchParams.get('days')) || 7

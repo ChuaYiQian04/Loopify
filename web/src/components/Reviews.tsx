@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react'
-import { Star, ChevronDown } from 'lucide-react'
-import axios from 'axios'
-import { Button } from './Button'
-import { describeError } from '../records'
+import { useRatings } from '../hooks/useOrderReviews'
+import { ChevronDown, Star } from 'lucide-react'
+import { useOrderReviews } from '../hooks/useOrderReviews'
 import type { Order } from '../services/purchase'
-import { getRatings, submitReview, type Ratings, type Review } from '../services/reviews'
+import { type Review } from '../services/reviews'
+import { Button } from './Button'
 import './Reviews.css'
 
 function Feedback({ entry, author }: { entry: Review; author: string }) {
@@ -30,30 +29,10 @@ function Feedback({ entry, author }: { entry: Review; author: string }) {
 }
 
 export function UserReviews({ userId }: { userId: number }) {
-  const [ratings, setRatings] = useState<Ratings>()
-  const [failed, setFailed] = useState(false)
-  const [attempt, retry] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    getRatings(userId, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setRatings(result)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
-      })
-    return () => controller.abort()
-  }, [userId, attempt])
+  const { data: ratings, error: failed, reload } = useRatings(userId)
   if (failed)
     return (
-      <Button
-        variant="plain"
-        className="rating-retry"
-        onClick={() => {
-          setFailed(false)
-          retry((n) => n + 1)
-        }}
-      >
+      <Button variant="plain" className="rating-retry" onClick={reload}>
         Retry loading reviews
       </Button>
     )
@@ -88,31 +67,8 @@ export function OrderReviews({
   sales: boolean
   reload: () => void
 }) {
-  const [editing, edit] = useState(false)
-  const [rating, rate] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const role = sales ? 'buyer' : 'seller'
-  async function send(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!rating || busy) return
-    const comment = String(new FormData(event.currentTarget).get('comment') ?? '')
-    setBusy(true)
-    setError('')
-    try {
-      await submitReview(order.id, rating, comment)
-      setSubmitted(true)
-      reload()
-    } catch (e) {
-      if (axios.isAxiosError(e) && e.response?.status === 409) {
-        setError('This order is no longer eligible for a review.')
-        reload()
-      } else setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { editing, edit, rating, rate, busy, error, setError, submitted, role, send } =
+    useOrderReviews({ order, sales, reload })
   return (
     <div className="order-reviews">
       {order.receivedReview && (

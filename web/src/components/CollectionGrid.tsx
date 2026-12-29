@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import type { Category } from '../catalogue'
-import { ListingImage } from './ListingImage'
+import { useState } from 'react'
+import type { Category } from '../types/listing'
 import { Button } from './Button'
+import { ListingImage } from './ListingImage'
 
 export function CollectionGrid({
   collections,

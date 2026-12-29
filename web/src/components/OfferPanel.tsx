@@ -1,12 +1,9 @@
-import { useNavigate } from 'react-router-dom'
-import { addToCart } from '../services/purchase'
-import { useState, type FormEvent } from 'react'
 import { Handshake, Tag } from 'lucide-react'
+import { useOffer } from '../hooks/useOffer'
+import { money, stamp } from '../utils/format'
+import { type Thread } from '../services/chat'
 import { Button } from './Button'
 import { Modal } from './Modal'
-import { request } from '../session'
-import { describeError } from '../records'
-import { money, stamp, type Action, type Thread } from '../services/chat'
 
 const labels = {
   ACCEPT: 'Accept',
@@ -24,53 +21,10 @@ export function OfferPanel({
   userId: number
   refresh: () => void
 }) {
-  const navigate = useNavigate()
-  const { conversation: c, offer } = thread
-  const [action, select] = useState<Action>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const pricing = action === 'PROPOSE' || action === 'COUNTER'
-  function close() {
-    if (!busy) {
-      select(undefined)
-      setError('')
-    }
-  }
-  async function cart() {
-    setBusy(true)
-    setError('')
-    try {
-      await addToCart(c.listingId)
-      navigate('/?section=Cart')
-    } catch (e) {
-      setError(describeError(e))
-      refresh()
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const data = {
-      action,
-      amount: pricing ? Number(fields.get('amount')) : undefined,
-      note: fields.get('note'),
-      offerId: offer?.id,
-      version: offer?.version,
-    }
-    setBusy(true)
-    setError('')
-    try {
-      await request('/conversations/' + c.id + '/offers', 'POST', true, { data })
-      select(undefined)
-    } catch (e) {
-      setError(describeError(e))
-    } finally {
-      setBusy(false)
-      refresh()
-    }
-  }
+  const { c, offer, action, select, busy, error, pricing, close, cart, submit } = useOffer({
+    thread,
+    refresh,
+  })
   if (c.blockedByMe || c.blockedMe) return null
   if (!offer && (!c.available || userId !== c.buyerId)) return null
   const accepted = offer?.status === 'ACCEPTED'
@@ -82,7 +36,8 @@ export function OfferPanel({
           <div>
             <Handshake />
             <strong>
-              {accepted ? 'Agreed price' : mine ? 'Your offer' : 'Their offer'} · {money(offer.amount)}
+              {accepted ? 'Agreed price' : mine ? 'Your offer' : 'Their offer'} ·{' '}
+              {money(offer.amount)}
             </strong>
           </div>
           <small>
@@ -104,7 +59,11 @@ export function OfferPanel({
                 <Button onClick={() => select('WITHDRAW')}>Withdraw</Button>
               ) : (
                 <>
-                  <Button variant="primary" disabled={!c.available} onClick={() => select('ACCEPT')}>
+                  <Button
+                    variant="primary"
+                    disabled={!c.available}
+                    onClick={() => select('ACCEPT')}
+                  >
                     Accept
                   </Button>
                   <Button disabled={!c.available} onClick={() => select('COUNTER')}>
@@ -153,8 +112,8 @@ export function OfferPanel({
             </label>
             {(pricing || action === 'ACCEPT') && (
               <small>
-                {pricing ? 'The other person has 24 hours to respond. ' : ''}An accepted price is valid
-                for 24 hours. The item stays available to other buyers.
+                {pricing ? 'The other person has 24 hours to respond. ' : ''}An accepted price is
+                valid for 24 hours. The item stays available to other buyers.
               </small>
             )}
             {error && <p role="alert">{error}</p>}

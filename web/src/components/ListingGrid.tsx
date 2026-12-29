@@ -1,4 +1,4 @@
-import type { Listing } from '../catalogue'
+import type { Listing } from '../types/listing'
 import { ListingCard } from './ListingCard'
 
 export type ListingActions = {
@@ -15,7 +15,12 @@ export function ListingGrid({
   return (
     <div className={list ? 'products rows' : 'products'}>
       {items.map((item) => (
-        <ListingCard key={item.id} item={item} toggle={() => toggle(item)} open={() => open(item)} />
+        <ListingCard
+          key={item.id}
+          item={item}
+          toggle={() => toggle(item)}
+          open={() => open(item)}
+        />
       ))}
     </div>
   )

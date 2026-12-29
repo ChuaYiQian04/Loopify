@@ -1,23 +1,23 @@
-import { CategoryIcon } from './CategoryIcon'
-import { Logo } from './Logo'
-import { Button } from './Button'
-import { Link } from 'react-router-dom'
 import {
-  CircleHelp,
   ChevronRight,
-  Package,
-  ReceiptText,
-  Plus,
+  CircleHelp,
   CircleUserRound,
   Clock3,
   Compass,
   Heart,
   House,
   MessageCircle,
+  Package,
+  Plus,
+  ReceiptText,
   X,
 } from 'lucide-react'
-import type { Category } from '../catalogue'
-import type { Profile } from '../session'
+import { Link } from 'react-router-dom'
+import type { Category } from '../types/listing'
+import type { Profile } from '../types/user'
+import { Button } from './Button'
+import { CategoryIcon } from './CategoryIcon'
+import { Logo } from './Logo'
 const sections = { Home: House, Explore: Compass, Favourites: Heart, 'Recently viewed': Clock3 }
 type NavigationProps = {
   unread: number

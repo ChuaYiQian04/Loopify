@@ -1,15 +1,6 @@
 import axios from 'axios'
+import type { Profile } from '../types/user'
 
-export type Profile = {
-  id: number
-  displayName: string
-  email: string
-  roles: string[]
-  phone: string | null
-  bio: string | null
-  avatar: string | null
-  version: number
-}
 type Access = { accessToken: string; expiresIn: number }
 
 export const apiBase =
@@ -17,7 +8,7 @@ export const apiBase =
   (import.meta.env.DEV || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
     ? location.protocol + '//' + location.hostname + ':8082/api'
     : '/api')
-const api = axios.create({
+export const api = axios.create({
   baseURL: apiBase,
   timeout: 12000,
   withCredentials: true,
@@ -59,7 +50,7 @@ export async function request<T>(
   url: string,
   method = 'GET',
   authenticated = true,
-  options: { signal?: AbortSignal; data?: unknown; responseType?: 'blob' } = {},
+  options: { signal?: AbortSignal; data?: unknown; responseType?: 'blob' } = {}
 ) {
   if (!authenticated) return (await api.get<T>(url, options)).data
   if (!token || expires < Date.now() + 15000) await renew()
@@ -81,26 +72,7 @@ export async function request<T>(
   }
 }
 
-export async function register(email: string, password: string, displayName: string) {
-  await api.post('/auth/register', { email, password, displayName })
-}
-export function login(email: string, password: string) {
-  return signIn('/auth/web/login', { email, password })
-}
-export function googleLogin(credential: string) {
-  return signIn('/auth/web/google', { credential })
-}
-export async function googleClientId(signal: AbortSignal) {
-  const { data } = await api.get<{ googleClientId: string }>('/auth/web/providers', { signal })
-  return data.googleClientId
-}
-export async function forgotPassword(email: string) {
-  await api.post('/auth/forgot-password', { email })
-}
-export async function resetPassword(token: string, password: string) {
-  await api.post('/auth/reset-password', { token, password })
-}
-async function signIn(path: string, body: Record<string, string>) {
+export async function signIn(path: string, body: Record<string, string>) {
   await exclusive(async () => {
     const { data } = await api.post<Access>(path, body)
     accept(data)

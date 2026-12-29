@@ -1,9 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useAdminDecision } from '../hooks/useAdminDecision'
+import { type Listing, type Member, readable } from '../services/admin'
 import { Button } from './Button'
-import { Modal } from './Modal'
 import { ListingImage } from './ListingImage'
-import { moderate, readable, type Member, type Listing } from '../services/admin'
-import { describeError } from '../records'
+import { Modal } from './Modal'
 
 export function AdminDecision({
   row,
@@ -14,42 +13,11 @@ export function AdminDecision({
   close: () => void
   changed: () => void
 }) {
-  const [busy, setBusy] = useState(false)
-  const [error, fail] = useState('')
+  const { busy, error, action, labels, explanation, submit } = useAdminDecision({
+    row,
+    changed,
+  })
   const member = 'admin' in row
-  const action = member
-    ? row.status === 'ACTIVE'
-      ? 'SUSPEND'
-      : 'REACTIVATE'
-    : row.visibility === 'VISIBLE'
-      ? 'HIDE'
-      : 'RESTORE'
-  const labels = {
-    SUSPEND: 'Suspend account',
-    REACTIVATE: 'Reactivate account',
-    HIDE: 'Hide listing',
-    RESTORE: 'Restore listing',
-  }
-  const explanation = {
-    SUSPEND:
-      'This signs the user out on every device and hides their listings. Existing orders are unchanged.',
-    REACTIVATE: 'The user can sign in again. Previous sessions stay revoked.',
-    HIDE: 'This removes the listing from public browsing. The seller will be notified.',
-    RESTORE:
-      'The listing can appear again if it is active and the seller and category are eligible. The seller will be notified.',
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy) return
-    setBusy(true)
-    try {
-      await moderate(row, action, String(new FormData(event.currentTarget).get('reason')))
-      changed()
-    } catch (e) {
-      fail(describeError(e))
-      setBusy(false)
-    }
-  }
   return (
     <Modal
       title={labels[action]}

@@ -1,28 +1,10 @@
-import { useState } from 'react'
+import { useAccountSafety } from '../hooks/useAccountSafety'
+import { stamp } from '../utils/format'
 import { Button } from './Button'
 import { ReportSummary } from './ReportSummary'
-import { useRecords, describeError } from '../records'
-import { request } from '../session'
-import { stamp } from '../services/chat'
-import type { BlockedUser, Report } from '../services/moderation'
 
 export function AccountSafety() {
-  const reports = useRecords<Report>('/reports')
-  const blocks = useRecords<BlockedUser>('/users/me/blocks')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  async function unblock(id: number) {
-    setBusy(true)
-    setError('')
-    try {
-      await request('/users/me/blocks/' + id, 'DELETE')
-      blocks.reload()
-    } catch (e) {
-      setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { reports, blocks, busy, error, unblock } = useAccountSafety()
   return (
     <div className="safety">
       <h3>My reports</h3>

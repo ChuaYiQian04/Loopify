@@ -1,12 +1,9 @@
-import { useState, type FormEvent } from 'react'
-import { ImagePlus, X, Truck, MapPin } from 'lucide-react'
+import { ImagePlus, MapPin, Truck, X } from 'lucide-react'
 import { Button } from '../components/Button'
 import { OwnerPhoto } from '../components/OwnerPhoto'
-import { request } from '../session'
-import { describeError, useRecords } from '../records'
-import { orderedCategories, type CategoryEntry, type OwnedListing } from '../selling'
+import { type Props, useListingEditor } from '../hooks/useListingEditor'
+import { orderedCategories } from '../selling'
 
-type Props = { item?: OwnedListing; done: () => void; cancel: () => void }
 const conditions = {
   BRAND_NEW: 'Brand new',
   LIKE_NEW: 'Like new',
@@ -16,56 +13,23 @@ const conditions = {
 }
 
 export function ListingEditor({ item, done, cancel }: Props) {
-  const { data: categories, error: loadError, reload } = useRecords<CategoryEntry>('/categories', false)
-  const [photos, setPhotos] = useState<(File | string)[]>(item?.images ?? [])
-  const [courier, setCourier] = useState(item?.courier ?? false)
-  const [pickup, setPickup] = useState(item?.pickup ?? true)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const draft = !item || item.status === 'DRAFT'
-  const unavailable = item && categories && !categories.some((c) => c.id === item.categoryId)
-  function add(files: File[]) {
-    if (photos.length + files.length > 6) return setError('A listing can have up to six photos.')
-    if (files.some((f) => !['image/jpeg', 'image/png'].includes(f.type) || f.size > 5 * 1024 * 1024))
-      return setError('Use JPEG or PNG files up to 5 MB each.')
-    setError('')
-    setPhotos([...photos, ...files])
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
-    const status = button?.value || item?.status || 'DRAFT'
-    if (!pickup && !courier) return setError('Select at least one delivery method.')
-    if (status === 'ACTIVE' && !photos.length) return setError('Add a cover photo before publishing.')
-    const form = new FormData(event.currentTarget)
-    const fields = {
-      title: form.get('title'),
-      description: form.get('description'),
-      categoryId: draft ? Number(form.get('categoryId')) : item.categoryId,
-      condition: form.get('condition'),
-      price: Number(form.get('price')),
-      city: form.get('city'),
-      stateRegion: form.get('stateRegion'),
-      pickup,
-      courier,
-      courierFee: courier ? Number(form.get('fee')) : 0,
-      status,
-      version: item?.version ?? 0,
-      retained: photos.filter((photo) => typeof photo === 'string'),
-    }
-    const data = new FormData()
-    data.append('listing', new Blob([JSON.stringify(fields)], { type: 'application/json' }))
-    for (const photo of photos) if (photo instanceof File) data.append('photos', photo)
-    setError('')
-    setBusy(true)
-    try {
-      await request(item ? '/listings/' + item.id : '/listings', item ? 'PUT' : 'POST', true, { data })
-      done()
-    } catch (e) {
-      setBusy(false)
-      setError(describeError(e))
-    }
-  }
+  const {
+    categories,
+    loadError,
+    reload,
+    photos,
+    setPhotos,
+    courier,
+    setCourier,
+    pickup,
+    setPickup,
+    error,
+    busy,
+    draft,
+    unavailable,
+    add,
+    submit,
+  } = useListingEditor({ item, done })
   return (
     <div className="manage">
       <div className="manage-title">
@@ -128,17 +92,19 @@ export function ListingEditor({ item, done, cancel }: Props) {
                     name="categoryId"
                     required
                     disabled={!draft}
-                    defaultValue={unavailable && draft ? '' : (item?.categoryId ?? '')}
+                    defaultValue={unavailable && draft ? '' : item?.categoryId ?? ''}
                   >
                     <option disabled value="">
                       Choose a category
                     </option>
                     {unavailable && !draft && (
-                      <option value={item.categoryId}>Unavailable category</option>
+                      <option value={item?.categoryId}>Unavailable category</option>
                     )}
                     {orderedCategories(categories).map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.parentId ? categories.find((p) => p.id === c.parentId)?.name + ' / ' : ''}
+                        {c.parentId
+                          ? categories.find((p) => p.id === c.parentId)?.name + ' / '
+                          : ''}
                         {c.name}
                       </option>
                     ))}
@@ -193,14 +159,23 @@ export function ListingEditor({ item, done, cancel }: Props) {
               </label>
               <label>
                 State or region
-                <input required name="stateRegion" maxLength={100} defaultValue={item?.stateRegion} />
+                <input
+                  required
+                  name="stateRegion"
+                  maxLength={100}
+                  defaultValue={item?.stateRegion}
+                />
               </label>
             </div>
             <div className="pair">
               <label className="choice">
                 <MapPin />
                 Self-pickup
-                <input type="checkbox" checked={pickup} onChange={(e) => setPickup(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={pickup}
+                  onChange={(e) => setPickup(e.target.checked)}
+                />
               </label>
               <label className="choice">
                 <Truck />
@@ -237,7 +212,7 @@ export function ListingEditor({ item, done, cancel }: Props) {
                 Save draft
               </Button>
             )}
-            {!draft && item.status === 'INACTIVE' && (
+            {!draft && item?.status === 'INACTIVE' && (
               <Button type="submit" value="INACTIVE" disabled={busy}>
                 Save changes
               </Button>

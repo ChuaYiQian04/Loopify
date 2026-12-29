@@ -1,4 +1,4 @@
-import { request } from '../session'
+import { request } from '../api/client'
 
 export const methods = {
   SIMULATED_CARD: 'Card',
@@ -24,7 +24,13 @@ export function paymentPath(id: number) {
   return '/orders/' + id + '/payments'
 }
 
-export async function pay(id: number, method: Method, key: string, outcome: Outcome, pending?: Attempt) {
+export async function pay(
+  id: number,
+  method: Method,
+  key: string,
+  outcome: Outcome,
+  pending?: Attempt
+) {
   const path = paymentPath(id)
   const attempt = pending ?? (await request<Attempt>(path, 'POST', true, { data: { key, method } }))
   if (attempt.status !== 'INITIATED') return attempt
@@ -38,3 +44,6 @@ export async function refund(id: number, attempt: Attempt, outcome: Outcome) {
   if (attempt.refund === 'NONE') await request<Attempt>(path, 'POST')
   return request<Attempt>(path + '/result', 'POST', true, { data: { outcome } })
 }
+
+export const payments = (id: number, signal: AbortSignal) =>
+  request<Attempt[]>(paymentPath(id), 'GET', true, { signal })

@@ -1,14 +1,10 @@
-import { useState, type FormEvent } from 'react'
-import { CircleCheck, Truck, MapPin } from 'lucide-react'
+import { CircleCheck, MapPin, Truck } from 'lucide-react'
+import { type Props, useOrderDelivery } from '../hooks/useOrderDelivery'
+import { stamp } from '../utils/format'
 import { Button } from './Button'
 import { Modal } from './Modal'
-import { request } from '../session'
-import { stamp } from '../services/chat'
-import type { Order } from '../services/purchase'
-import { describeError } from '../records'
 import './OrderDelivery.css'
 
-type Props = { order: Order; sales: boolean; reload: () => void }
 const labels = {
   PREPARING: 'Preparing',
   SHIPPED: 'Shipped',
@@ -19,55 +15,29 @@ const labels = {
 }
 
 export function OrderDelivery({ order, sales, reload }: Props) {
-  const [open, show] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const d = order.delivery
+  const {
+    open,
+    show,
+    busy,
+    error,
+    setError,
+    d,
+    courier,
+    complete,
+    canDispatch,
+    canConfirm,
+    action,
+    button,
+    submit,
+  } = useOrderDelivery({ order, sales, reload })
   if (!d || d.status === 'CANCELLED') return null
-  const courier = order.method === 'COURIER'
-  const complete = order.status === 'COMPLETED'
-  const canDispatch = sales && order.status === 'PAID' && d.status === 'PREPARING'
-  const canConfirm =
-    !sales && order.status === 'FULFILLING' && d.status === (courier ? 'SHIPPED' : 'READY_FOR_PICKUP')
-  const action = sales ? (courier ? 'ship' : 'ready') : 'confirm'
-  const button = sales
-    ? courier
-      ? 'Ship order'
-      : 'Mark ready for pickup'
-    : courier
-      ? 'Confirm receipt'
-      : 'Confirm collection'
   const Icon = complete ? CircleCheck : courier ? Truck : MapPin
   const sent = d.shippedAt ?? d.readyAt
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (busy) return
-    const form = new FormData(e.currentTarget)
-    const data =
-      action === 'ship'
-        ? { courier: String(form.get('courier')).trim(), tracking: String(form.get('tracking')).trim() }
-        : undefined
-    if (data && (!data.courier || !data.tracking)) {
-      setError('Enter the courier name and tracking number.')
-      return
-    }
-    setBusy(true)
-    setError('')
-    try {
-      await request('/orders/' + order.id + '/' + action, 'POST', true, { data })
-      show(false)
-    } catch (err) {
-      setError(describeError(err))
-    } finally {
-      setBusy(false)
-      reload()
-    }
-  }
   return (
     <div className="delivery-progress">
       <div className="delivery-state">
         <Icon />
-        <strong>{labels[d.status]}</strong>
+        <strong>{labels[d?.status]}</strong>
       </div>
       {courier && sales && order.recipient && (
         <p>
@@ -79,7 +49,7 @@ export function OrderDelivery({ order, sales, reload }: Props) {
           {d.courier} · Tracking number <strong>{d.tracking}</strong>
         </p>
       )}
-      {d.status === 'PREPARING' && !sales && (
+      {d?.status === 'PREPARING' && !sales && (
         <p>
           {courier
             ? 'The seller will add tracking details when your order ships.'
@@ -104,7 +74,7 @@ export function OrderDelivery({ order, sales, reload }: Props) {
                   {label}
                   <time dateTime={at}>{stamp(at)}</time>
                 </li>
-              ),
+              )
           )}
         </ol>
       </details>
@@ -142,15 +112,16 @@ export function OrderDelivery({ order, sales, reload }: Props) {
                       <input name="tracking" required maxLength={100} />
                     </label>
                     <p>
-                      Check the tracking details before sending. They cannot be edited after dispatch.
+                      Check the tracking details before sending. They cannot be edited after
+                      dispatch.
                     </p>
                   </>
                 ) : action === 'ready' ? (
                   <p>Confirm the items are ready to collect at {order.destination}.</p>
                 ) : (
                   <p>
-                    Confirm you have {courier ? 'received' : 'collected'} every item in this order. This
-                    completes the order.
+                    Confirm you have {courier ? 'received' : 'collected'} every item in this order.
+                    This completes the order.
                   </p>
                 )}
                 {error && <p role="alert">{error}</p>}
@@ -162,10 +133,10 @@ export function OrderDelivery({ order, sales, reload }: Props) {
                     {busy
                       ? 'Saving…'
                       : action === 'ship'
-                        ? 'Confirm shipment'
-                        : action === 'ready'
-                          ? 'Confirm ready'
-                          : 'Complete order'}
+                      ? 'Confirm shipment'
+                      : action === 'ready'
+                      ? 'Confirm ready'
+                      : 'Complete order'}
                   </Button>
                 </div>
               </form>

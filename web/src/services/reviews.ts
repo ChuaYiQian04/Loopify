@@ -1,4 +1,4 @@
-import { request } from '../session'
+import { request } from '../api/client'
 
 export type Review = { rating: number; comment: string | null; createdAt: string }
 export type Ratings = {

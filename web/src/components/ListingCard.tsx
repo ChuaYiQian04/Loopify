@@ -1,13 +1,14 @@
+import { useState } from 'react'
+import { usePhotos } from '../hooks/useMarketplace'
 import { RelatedListings } from './RelatedListings'
-import { ShareLink } from './ShareLink'
 import { ReportButton } from './ReportButton'
 import { UserReviews } from './Reviews'
-import { useState } from 'react'
-import { useRecords } from '../records'
+import { ShareLink } from './ShareLink'
+
+import { Heart, MapPin, MessageCircle, ShoppingCart, Truck } from 'lucide-react'
+import type { Listing } from '../types/listing'
 import { Avatar } from './Avatar'
 import { Button } from './Button'
-import { ShoppingCart, MessageCircle, Heart, MapPin, Truck } from 'lucide-react'
-import type { Listing } from '../catalogue'
 import { ListingImage } from './ListingImage'
 import { Modal } from './Modal'
 
@@ -60,7 +61,12 @@ export function ListingCard({ item, toggle, open }: Props) {
           {item.city}
         </span>
       </div>
-      <Button variant="plain" className="open-item" aria-label={'View ' + item.title} onClick={open} />
+      <Button
+        variant="plain"
+        className="open-item"
+        aria-label={'View ' + item.title}
+        onClick={open}
+      />
       <Button
         variant="icon"
         className="heart"
@@ -102,12 +108,12 @@ export function Details({
       setError(
         action === 'cart'
           ? 'Unable to add this item. Check that it is still available.'
-          : 'Unable to start this conversation. Check the listing and try again.',
+          : 'Unable to start this conversation. Check the listing and try again.'
       )
       setBusy(false)
     }
   }
-  const { data: images } = useRecords<string>('/listings/' + item.id + '/photos', false)
+  const { data: images } = usePhotos(item.id)
   const [active, setActive] = useState(0)
   return (
     <Modal title="Listing details" kind="detail" close={open}>
@@ -144,7 +150,9 @@ export function Details({
             {[
               item.pickup && 'Self-pickup',
               item.courier &&
-                (item.courierFee ? 'Courier RM ' + item.courierFee.toFixed(2) : 'Free courier delivery'),
+                (item.courierFee
+                  ? 'Courier RM ' + item.courierFee.toFixed(2)
+                  : 'Free courier delivery'),
             ]
               .filter(Boolean)
               .join(' / ')}

@@ -117,7 +117,7 @@ test('mobile navigation, fields and password visibility', async ({ page }) => {
 test('account flow with simulated API responses, reload and logout', async ({ page }) => {
   const profile = { displayName: 'Test user', email: 'example@example.org', id: 4, roles: ['USER'] }
   const actions: string[] = []
-  await page.route('**/api/**', async (route) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     if (request.url().includes('/api/listings') || request.url().includes('/api/categories'))
       return route.fallback()
@@ -156,6 +156,52 @@ test('account flow with simulated API responses, reload and logout', async ({ pa
   await expect(page).toHaveURL('http://localhost:5173/')
   expect(actions).toContain('logout')
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('sample-access')
+})
+
+test('switching accounts clears private addresses before the next response', async ({ page }) => {
+  let id = 1
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => { release = resolve })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/web/login')
+      return route.fulfill({ json: { accessToken: 'test-' + id, expiresIn: 900 } })
+    if (path === '/api/auth/web/logout') return route.fulfill({ status: 204 })
+    if (path === '/api/users/me')
+      return route.fulfill({ json: { id, displayName: 'Member ' + id, email: id + '@example.org', roles: ['USER'] } })
+    if (path === '/api/users/me/addresses') {
+      if (id === 1) return route.fulfill({ json: [{ id: 1, label: 'Private address' }] })
+      await pending
+      return route.fulfill({ json: [] })
+    }
+    if (path === '/api/conversations') return route.fulfill({ json: [] })
+    if (path === '/api/notifications/unread') return route.fulfill({ json: 0 })
+    if (path === '/api/auth/web/providers') return route.fulfill({ json: { googleClientId: '' } })
+    return route.fallback()
+  })
+  const dialog = page.getByRole('dialog')
+  async function openAddresses() {
+    await page.locator('#email').fill(id + '@example.org')
+    await page.locator('#password').fill('test password')
+    await dialog.getByRole('button', { name: 'Log in' }).click()
+    await page.locator('header .profile-link').click()
+    await dialog.getByRole('button', { name: 'Addresses' }).click()
+  }
+  await page.goto('/login')
+  await openAddresses()
+  await expect(dialog.getByText('Private address')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Profile', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Log out' }).click()
+  id = 2
+  await page.getByRole('link', { name: 'Log in' }).first().click()
+  await openAddresses()
+  try {
+    await expect(dialog.getByText(/Loading addresses/)).toBeVisible()
+    await expect(dialog.getByText('Private address')).toHaveCount(0)
+  } finally {
+    release()
+  }
+  await expect(dialog.getByText('No saved addresses')).toBeVisible()
 })
 
 test('Home collections link to relevant listings and View all opens Explore', async ({ page }) => {
@@ -234,7 +280,7 @@ test('account switch preserves email, clears passwords and returns to the curren
 
 test('signed-in favourites survive refresh and can be removed', async ({ page }) => {
   let saved = false
-  await page.route('**/api/**', async (route) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const req = route.request()
     const url = new URL(req.url())
     if (url.pathname.endsWith('/categories')) return route.fallback()

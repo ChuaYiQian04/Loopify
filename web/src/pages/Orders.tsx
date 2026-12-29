@@ -1,14 +1,12 @@
-import { OrderReviews } from '../components/Reviews'
-import { OrderDelivery } from '../components/OrderDelivery'
-import { PaymentDialog } from '../components/PaymentDialog'
-import { useState, useEffect, useRef } from 'react'
 import { ReceiptText, RefreshCw } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
-import { money, stamp } from '../services/chat'
-import { useRecords, describeError } from '../records'
-import { request } from '../session'
-import type { Order, PurchaseProps } from '../services/purchase'
+import { OrderDelivery } from '../components/OrderDelivery'
+import { PaymentDialog } from '../components/PaymentDialog'
+import { OrderReviews } from '../components/Reviews'
+import { useOrders } from '../hooks/useOrders'
+import { money, stamp } from '../utils/format'
+import type { PurchaseProps } from '../services/purchase'
 import './Purchase.css'
 
 export function Orders({
@@ -17,46 +15,20 @@ export function Orders({
   sales,
   target,
 }: PurchaseProps & { sales: boolean; target: number }) {
-  const { data, error, reload } = useRecords<Order>(sales ? '/orders/sales' : '/orders')
-  const ready = !!data?.some((order) => order.id === target)
-  const focused = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (ready) {
-      focused.current?.focus({ preventScroll: true })
-      focused.current?.scrollIntoView({ block: 'start' })
-    }
-  }, [target, ready])
-  const [paymentId, showPayment] = useState<number>()
-  const selected = data?.find((o) => o.id === paymentId)
-  const [cancel, setCancel] = useState<Order>()
-  const [failure, fail] = useState('')
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    const due = Math.min(
-      ...(data ?? []).filter((o) => o.status === 'PENDING_PAYMENT').map((o) => Date.parse(o.due)),
-    )
-    if (!Number.isFinite(due)) return
-    const timer = setTimeout(reload, Math.max(2000, due - Date.now() + 500))
-    return () => clearTimeout(timer)
-  }, [data, reload])
-  useEffect(() => {
-    window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
-  }, [reload])
-  async function release() {
-    if (!cancel || busy) return
-    setBusy(true)
-    try {
-      await request('/orders/' + cancel.id + '/cancel', 'POST')
-      setCancel(undefined)
-      reload()
-      refresh()
-    } catch (e) {
-      fail(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    data,
+    error,
+    reload,
+    focused,
+    showPayment,
+    selected,
+    cancel,
+    setCancel,
+    failure,
+    fail,
+    busy,
+    release,
+  } = useOrders({ refresh, sales, target })
   return (
     <div className="purchase orders">
       <div className="purchase-heading">
@@ -162,14 +134,16 @@ export function Orders({
                       </>
                     )}
                     <Button
-                      variant={pending || order.status === 'REFUND_PENDING' ? 'primary' : 'secondary'}
+                      variant={
+                        pending || order.status === 'REFUND_PENDING' ? 'primary' : 'secondary'
+                      }
                       onClick={() => showPayment(order.id)}
                     >
                       {pending
                         ? 'Pay now'
                         : order.status === 'REFUND_PENDING'
-                          ? 'Review refund'
-                          : 'Payment details'}
+                        ? 'Review refund'
+                        : 'Payment details'}
                     </Button>
                   </div>
                 )}

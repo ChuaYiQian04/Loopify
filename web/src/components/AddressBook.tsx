@@ -1,23 +1,8 @@
-import { useState, type FormEvent } from 'react'
-import { Plus, MapPin, Trash2 } from 'lucide-react'
+import { MapPin, Plus, Trash2 } from 'lucide-react'
+import { useAddressBook } from '../hooks/useAddressBook'
+import { useAddressForm } from '../hooks/useAddressForm'
+import type { Address, Profile } from '../types/user'
 import { Button } from './Button'
-import { request, type Profile } from '../session'
-import { describeError, useRecords } from '../records'
-
-const path = '/users/me/addresses'
-export type Address = {
-  id: number
-  label: string
-  recipientName: string
-  phone: string
-  line1: string
-  line2: string | null
-  city: string
-  stateRegion: string
-  postalCode: string
-  countryCode: string
-  updatedAt: string
-}
 
 function AddressForm({
   address,
@@ -30,25 +15,7 @@ function AddressForm({
   done: () => void
   cancel: () => void
 }) {
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [country, setCountry] = useState(address?.countryCode ?? 'MY')
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = {
-      ...Object.fromEntries(new FormData(event.currentTarget)),
-      updatedAt: address?.updatedAt,
-    }
-    setBusy(true)
-    setError('')
-    try {
-      await request(address ? path + '/' + address.id : path, address ? 'PUT' : 'POST', true, { data })
-      done()
-    } catch (e) {
-      setError(describeError(e))
-      setBusy(false)
-    }
-  }
+  const { error, busy, country, setCountry, save } = useAddressForm({ address, done })
   return (
     <form className="personal-form" onSubmit={save}>
       <h3>{address ? 'Edit address' : 'Add address'}</h3>
@@ -167,26 +134,8 @@ function AddressForm({
 }
 
 export function AddressBook({ user }: { user: Profile }) {
-  const { data, error, reload } = useRecords<Address>(path)
-  const [editing, edit] = useState<Address | null>()
-  const [deleting, remove] = useState<Address>()
-  const [busy, setBusy] = useState(false)
-  const [issue, setIssue] = useState('')
-  async function confirm(address: Address) {
-    setBusy(true)
-    try {
-      await request(
-        path + '/' + address.id + '?updatedAt=' + encodeURIComponent(address.updatedAt),
-        'DELETE',
-      )
-      remove(undefined)
-      reload()
-    } catch (e) {
-      setIssue(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { data, error, reload, editing, edit, deleting, remove, busy, issue, setIssue, confirm } =
+    useAddressBook()
   if (editing !== undefined)
     return (
       <AddressForm

@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { ImageOff } from 'lucide-react'
-import { mediaUrl } from '../catalogue'
+import { useState } from 'react'
+import { mediaUrl } from '../utils/media'
 
 export function ListingImage({ image, alt }: { image: string | null; alt: string }) {
   const url = mediaUrl(image)

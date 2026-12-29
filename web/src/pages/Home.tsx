@@ -1,18 +1,22 @@
-import { ArrowUpRight, ArrowRight, ChevronRight } from 'lucide-react'
-import { WordHighlight } from '../components/WordHighlight'
-import { CollectionGrid } from '../components/CollectionGrid'
-import { ListingGrid, type ListingActions } from '../components/ListingGrid'
+import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Button } from '../components/Button'
 import { CategoryIcon } from '../components/CategoryIcon'
-import type { Listing, Category } from '../catalogue'
+import { CollectionGrid } from '../components/CollectionGrid'
 import { EmptyListings } from '../components/EmptyListings'
+import { type ListingActions, ListingGrid } from '../components/ListingGrid'
+import { WordHighlight } from '../components/WordHighlight'
+import type { Category, Listing } from '../types/listing'
 import './Home.css'
 
 type Browse = (values: Record<string, string>) => void
 
 function MarketIntro({ browse }: { browse: Browse }) {
   return (
-    <section className="market-intro hero hero--photo" data-enter="" aria-labelledby="market-heading">
+    <section
+      className="market-intro hero hero--photo"
+      data-enter=""
+      aria-labelledby="market-heading"
+    >
       <img className="hero__bg" src="/secondhand.webp" alt="" fetchPriority="high" />
       <div className="intro-inner">
         <div className="intro-copy">
@@ -129,7 +133,10 @@ export function Home({
               <EmptyListings state="market" browse={refresh} />
             )}
             {collections.length >= 2 && (
-              <CollectionGrid collections={collections} onSelect={(category) => browse({ category })} />
+              <CollectionGrid
+                collections={collections}
+                onSelect={(category) => browse({ category })}
+              />
             )}
           </div>
         </section>

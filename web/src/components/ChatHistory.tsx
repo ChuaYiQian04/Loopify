@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEarlierMessages } from '../hooks/useConversation'
 import { CheckCheck, Tag } from 'lucide-react'
-import { request } from '../session'
-import { money, stamp, type Thread } from '../services/chat'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { money, stamp } from '../utils/format'
+import { type Thread } from '../services/chat'
 import { Button } from './Button'
 
 // Keep microsecond precision for read receipts.
@@ -28,6 +29,7 @@ export function ChatHistory({
   prepend: (before: string, page: Thread) => void
 }) {
   const { conversation: c, events } = thread
+  const loadPage = useEarlierMessages(c.id)
   const list = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -45,9 +47,7 @@ export function ChatHistory({
     setLoading(true)
     setError(false)
     try {
-      const data = await request<Thread>(
-        '/conversations/' + c.id + '?before=' + encodeURIComponent(first),
-      )
+      const data = await loadPage(first)
       if (list.current) offset.current = list.current.scrollHeight - list.current.scrollTop
       prepend(first, data)
     } catch {

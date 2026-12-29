@@ -1,4 +1,4 @@
-import { request } from '../session'
+import { request } from '../api/client'
 
 export type Notice = {
   id: number
@@ -12,9 +12,14 @@ export type Notice = {
 }
 export type NotificationPage = { items: Notice[]; more: boolean; unread: number }
 export function notificationPage(before: number | undefined, signal: AbortSignal) {
-  return request<NotificationPage>('/notifications' + (before ? '?before=' + before : ''), 'GET', true, {
-    signal,
-  })
+  return request<NotificationPage>(
+    '/notifications' + (before ? '?before=' + before : ''),
+    'GET',
+    true,
+    {
+      signal,
+    }
+  )
 }
 export function unreadCount(signal: AbortSignal) {
   return request<number>('/notifications/unread', 'GET', true, { signal })

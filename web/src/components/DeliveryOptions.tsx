@@ -1,9 +1,9 @@
-import { Truck, MapPin } from 'lucide-react'
+import { MapPin, Truck } from 'lucide-react'
+import { money } from '../utils/format'
+import type { Delivery, SellerGroup } from '../services/purchase'
+import type { Address } from '../types/user'
 import { Button } from './Button'
 import { OptionPicker } from './OptionPicker'
-import type { Address } from './AddressBook'
-import { money } from '../services/chat'
-import type { SellerGroup, Delivery } from '../services/purchase'
 
 type Props = {
   group: SellerGroup
@@ -43,13 +43,21 @@ export function DeliveryOptions({ group, addresses, choice, update, manage }: Pr
             <>
               <OptionPicker
                 label="Deliver to"
-                choices={addresses.map((a) => a.label + ' · ' + a.recipientName + ' · ' + a.postalCode)}
+                choices={addresses.map(
+                  (a) => a.label + ' · ' + a.recipientName + ' · ' + a.postalCode
+                )}
                 values={addresses.map((a) => String(a.id))}
                 value={String(address.id)}
                 onChange={(id) => update({ addressId: Number(id) })}
               />
               <p>
-                {[address.line1, address.line2, address.postalCode, address.city, address.stateRegion]
+                {[
+                  address.line1,
+                  address.line2,
+                  address.postalCode,
+                  address.city,
+                  address.stateRegion,
+                ]
                   .filter(Boolean)
                   .join(', ')}
               </p>

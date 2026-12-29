@@ -1,5 +1,3 @@
-import { useNavigate, useLocation } from 'react-router-dom'
-import { useEffect, useState, useRef } from 'react'
 import {
   Bell,
   Check,
@@ -12,17 +10,10 @@ import {
   Tag,
   Truck,
 } from 'lucide-react'
+import { type Props, useNotifications } from '../hooks/useNotifications'
+import { stamp } from '../utils/format'
 import { Button } from './Button'
 import { Modal } from './Modal'
-import { stamp } from '../services/chat'
-import {
-  destination,
-  notificationPage,
-  markRead,
-  unreadCount,
-  type NotificationPage,
-  type Notice,
-} from '../services/notifications'
 import './Notifications.css'
 
 const icons = {
@@ -35,86 +26,22 @@ const icons = {
   ADMIN: Shield,
 }
 
-type Props = { revision: number; browse: (values: Record<string, string>) => void }
-
-export function Notifications({ revision, browse }: Props) {
-  const go = useNavigate()
-  const { search } = useLocation()
-  const [open, setOpen] = useState(false)
-  const [count, setCount] = useState(0)
-  const [page, setPage] = useState<NotificationPage>()
-  const [history, setHistory] = useState<number[]>([])
-  const before = history.at(-1)
-  const [version, reload] = useState(0)
-  const [failed, setFailed] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const session = useRef(0)
-  useEffect(
-    () => () => {
-      session.current++
-    },
-    [],
-  )
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function load() {
-      try {
-        if (open) {
-          const next = await notificationPage(before, controller.signal)
-          if (controller.signal.aborted) return
-          setPage(next)
-          setCount(next.unread)
-        } else {
-          const unread = await unreadCount(controller.signal)
-          if (controller.signal.aborted) return
-          if (Number.isInteger(unread)) setCount(unread)
-        }
-        setFailed(false)
-      } catch {
-        if (!controller.signal.aborted) setFailed(true)
-      }
-    }
-    void load()
-    return () => controller.abort()
-  }, [open, before, revision, version])
-
-  function close() {
-    session.current++
-    setOpen(false)
-    setHistory([])
-    setPage(undefined)
-    setError('')
-  }
-  async function read(item?: Notice, navigate = false) {
-    if (saving) return
-    const active = session.current
-    const target = item && navigate ? destination(item) : undefined
-    setSaving(true)
-    setError('')
-    try {
-      if (!item?.readAt) await markRead(item?.id)
-      if (active !== session.current) return
-      if (navigate && item?.destination === 'REPORTS') {
-        close()
-        go('/account' + search, { state: { reports: true } })
-      } else if (target) {
-        close()
-        browse(target)
-      } else reload((n) => n + 1)
-    } catch {
-      if (active === session.current) setError('Could not update notifications. Please try again.')
-    } finally {
-      setSaving(false)
-    }
-  }
-  function turn(cursors: number[]) {
-    setPage(undefined)
-    setHistory(cursors)
-    setError('')
-  }
+export function Notifications({ browse }: Props) {
+  const {
+    open,
+    setOpen,
+    history,
+    before,
+    page,
+    failed,
+    reload,
+    count,
+    saving,
+    error,
+    close,
+    read,
+    turn,
+  } = useNotifications({ browse })
   return (
     <>
       <Button
@@ -137,10 +64,12 @@ export function Notifications({ revision, browse }: Props) {
             </Button>
           </div>
           {error && <p role="alert">{error}</p>}
-          {before && <Button onClick={() => turn(history.slice(0, -1))}>Newer notifications</Button>}
+          {before && (
+            <Button onClick={() => turn(history.slice(0, -1))}>Newer notifications</Button>
+          )}
           {failed ? (
             <p role="alert">
-              Could not load notifications. <Button onClick={() => reload((n) => n + 1)}>Retry</Button>
+              Could not load notifications. <Button onClick={reload}>Retry</Button>
             </p>
           ) : !page ? (
             <p role="status">Loading notifications…</p>

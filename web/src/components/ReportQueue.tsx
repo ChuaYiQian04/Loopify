@@ -1,39 +1,15 @@
-import { useState, type FormEvent } from 'react'
-import { Button } from './Button'
-import { ReportSummary } from './ReportSummary'
-import { decide, statuses, type Report } from '../services/moderation'
-import { useRecords, describeError } from '../records'
 import { RefreshCw } from 'lucide-react'
+import { useState } from 'react'
+import { useAdminData } from '../hooks/useAdminData'
+import { useReportDecision } from '../hooks/useReportDecision'
+import { type Report, statuses } from '../services/moderation'
+import { Button } from './Button'
 import './Reports.css'
+import { ReportSummary } from './ReportSummary'
 
 function Decision({ report, reload }: { report: Report; reload: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const info = report.admin
+  const { busy, error, info, act, submit } = useReportDecision({ report, reload })
   if (!info) return null
-  async function act(action: string, note?: string) {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    try {
-      await decide(report, action, note)
-      reload()
-    } catch (e) {
-      setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const note = String(data.get('note')).trim()
-    if (!note) {
-      setError('Enter a private decision note.')
-      return
-    }
-    void act(String(data.get('action')), note)
-  }
   return (
     <article className="case">
       <ReportSummary report={report} />
@@ -82,7 +58,7 @@ function Decision({ report, reload }: { report: Report; reload: () => void }) {
   )
 }
 export function ReportQueue() {
-  const { data, error, reload } = useRecords<Report>('/admin/reports')
+  const { data, error, reload } = useAdminData<Report[]>('reports')
   const [search, find] = useState('')
   const [feedback, notify] = useState('')
   const [status, setStatus] = useState('pending')

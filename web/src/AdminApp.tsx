@@ -1,60 +1,34 @@
+import { useLogout } from './hooks/useLogout'
+import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import {
-  ChevronRight,
-  LogOut,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from 'lucide-react'
+import './AdminApp.css'
+import { AdminAccount } from './components/admin/AdminAccount'
 import { AdminNavigation } from './components/admin/AdminNavigation'
 import { Avatar } from './components/Avatar'
-import { AdminAccount } from './components/admin/AdminAccount'
-import { Modal } from './components/Modal'
 import { Button } from './components/Button'
 import { Logo } from './components/Logo'
+import { Modal } from './components/Modal'
 import { Administration } from './pages/Administration'
-import { adminPath, sections, type Section } from './services/admin'
-import * as session from './session'
-import './AdminApp.css'
+import { adminPath, type Section, sections } from './services/admin'
+import type { Profile } from './types/user'
 
 const railKey = 'loopify.admin.collapsed'
 
-export default function AdminApp({
-  user,
-  onLogout,
-}: {
-  user: session.Profile
-  onLogout: () => void
-}) {
+export default function AdminApp({ user, onLogout }: { user: Profile; onLogout: () => void }) {
   const { pathname } = useLocation()
   const current = (Object.keys(sections) as Section[]).find(
-    (key) => adminPath(key) === pathname.replace(/\/$/, ''),
+    (key) => adminPath(key) === pathname.replace(/\/$/, '')
   )
   const [collapsed, collapse] = useState(() => localStorage.getItem(railKey) === '1')
   const [menu, showMenu] = useState(false)
   const [account, showAccount] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
+  const { busy, error, signOut: logout } = useLogout(onLogout)
   useEffect(() => {
     if (!current) return
     document.title = sections[current] + ' | Loopify Admin'
     window.scrollTo(0, 0)
   }, [current])
-
-  async function logout() {
-    setBusy(true)
-    setError('')
-    try {
-      await session.logout()
-      onLogout()
-    } catch {
-      setError('Could not log out. Please try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
 
   if (!current) return <Navigate to="/admin" replace />
   const toggle = collapsed ? 'Expand sidebar' : 'Collapse sidebar'

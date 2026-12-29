@@ -2,7 +2,8 @@ import { MessageCircle } from 'lucide-react'
 import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
 import { ChatThread } from '../components/ChatThread'
-import { stamp, type useInbox } from '../services/chat'
+import type { useInbox } from '../hooks/useInbox'
+import { stamp } from '../utils/format'
 import './Messages.css'
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
   select: (id?: number) => void
 }
 export function Messages({ inbox, userId, active, select }: Props) {
-  const { rows, error, refresh, revision } = inbox
+  const { rows, error, refresh } = inbox
   return (
     <section className={'messages' + (active ? ' has-thread' : '')}>
       <div className="inbox">
@@ -46,7 +47,7 @@ export function Messages({ inbox, userId, active, select }: Props) {
                       'en-MY',
                       new Date(row.updatedAt).toDateString() === new Date().toDateString()
                         ? { hour: 'numeric', minute: '2-digit' }
-                        : { day: 'numeric', month: 'short' },
+                        : { day: 'numeric', month: 'short' }
                     )}
                   </time>
                   {row.unread > 0 && <b>{row.unread}</b>}
@@ -68,7 +69,6 @@ export function Messages({ inbox, userId, active, select }: Props) {
             key={active}
             userId={userId}
             id={active}
-            revision={revision}
             refresh={refresh}
             back={() => select()}
           />

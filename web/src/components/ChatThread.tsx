@@ -1,87 +1,18 @@
-import { ReportButton } from './ReportButton'
-import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { ArrowLeft, Send } from 'lucide-react'
+import { type Props, useConversation } from '../hooks/useConversation'
+import { money } from '../utils/format'
+import { Avatar } from './Avatar'
 import { BlockButton } from './BlockButton'
 import { Button } from './Button'
-import { Avatar } from './Avatar'
 import { ChatHistory } from './ChatHistory'
 import { OfferPanel } from './OfferPanel'
-import { request } from '../session'
-import { describeError } from '../records'
-import { money, type Thread } from '../services/chat'
+import { ReportButton } from './ReportButton'
 
-// Keep earlier pages when a live update moves the newest 50-event window.
-function mergeLatest(previous: Thread | undefined, latest: Thread) {
-  if (!previous || !latest.more) return latest
-  const overlap = previous.events.findIndex((event) => event.at === latest.events[0]?.at)
-  if (overlap < 0) return latest
-  return {
-    ...latest,
-    more: previous.more,
-    events: [...previous.events.slice(0, overlap), ...latest.events],
-  }
-}
-
-type Props = { id: number; userId: number; revision: number; refresh: () => void; back: () => void }
-export function ChatThread({ id, userId, revision, refresh, back }: Props) {
-  const [thread, setThread] = useState<Thread>()
-  const [failed, fail] = useState(false)
-  const [error, setError] = useState('')
-  const [draft, write] = useState('')
-  const retry = useRef<{ key: string; body: string } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const path = '/conversations/' + id
-  useEffect(() => {
-    const ctrl = new AbortController()
-    request<Thread>(path, 'GET', true, { signal: ctrl.signal })
-      .then((data) => {
-        if (!ctrl.signal.aborted) {
-          setThread((previous) => mergeLatest(previous, data))
-          fail(false)
-        }
-      })
-      .catch(() => {
-        if (!ctrl.signal.aborted) fail(true)
-      })
-    return () => ctrl.abort()
-  }, [path, revision])
-  const c = thread?.conversation
-  useEffect(() => {
-    if (!c || !c.unread || document.hidden || document.querySelector('dialog[open]')) return
-    let live = true
-    request(path + '/read', 'PUT', true, { data: { through: c.updatedAt } })
-      .then(() => {
-        if (live) refresh()
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [path, c, refresh])
-  const expires = thread?.offer?.expiresAt
-  useEffect(() => {
-    if (!expires) return
-    const timer = setTimeout(refresh, Math.max(1000, Date.parse(expires) - Date.now() + 250))
-    return () => clearTimeout(timer)
-  }, [expires, refresh])
-  async function send(event: FormEvent) {
-    event.preventDefault()
-    if (!draft.trim() || busy) return
-    const body = draft.trim()
-    if (retry.current?.body !== body) retry.current = { body, key: crypto.randomUUID() }
-    setBusy(true)
-    setError('')
-    try {
-      await request(path + '/messages', 'POST', true, { data: retry.current })
-      write('')
-      retry.current = null
-      refresh()
-    } catch (e) {
-      setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+export function ChatThread({ id, userId, refresh, back }: Props) {
+  const { thread, failed, prepend, error, draft, write, busy, c, send } = useConversation({
+    id,
+    refresh,
+  })
   const goBack = (
     <Button variant="icon" className="chat-back" aria-label="Back to inbox" onClick={back}>
       <ArrowLeft />
@@ -108,8 +39,14 @@ export function ChatThread({ id, userId, revision, refresh, back }: Props) {
         {goBack}
         <Avatar source={c.avatar} name={c.name} size={34} />
         <h2>{c.name}</h2>
-        <BlockButton key={String(c.blockedByMe)} chat disabled={busy} path={path + '/block'}
-          name={c.name} blocked={c.blockedByMe} refresh={refresh} />
+        <BlockButton
+          key={String(c.blockedByMe)}
+          chat
+          disabled={busy}
+          target={{ conversationId: id }}
+          name={c.name}
+          blocked={c.blockedByMe}
+        />
         <ReportButton
           target="user"
           name={c.name}
@@ -125,19 +62,11 @@ export function ChatThread({ id, userId, revision, refresh, back }: Props) {
             {!c.available && ' · Unavailable'}
           </small>
         </div>
-        {!thread.offer && <OfferPanel key="new" thread={thread} userId={userId} refresh={refresh} />}
+        {!thread.offer && (
+          <OfferPanel key="new" thread={thread} userId={userId} refresh={refresh} />
+        )}
       </div>
-      <ChatHistory
-        thread={thread}
-        userId={userId}
-        prepend={(before, page) =>
-          setThread((current) =>
-            current?.events[0]?.at === before
-              ? { ...current, more: page.more, events: [...page.events, ...current.events] }
-              : current,
-          )
-        }
-      />
+      <ChatHistory thread={thread} userId={userId} prepend={prepend} />
       {thread.offer && (
         <OfferPanel
           key={thread.offer.id + '-' + thread.offer.version}

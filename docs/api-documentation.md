@@ -222,7 +222,7 @@ Reuse the payment key for a network retry. Use a new one after a decline. Succes
 | POST | `/notifications/{id}/read` | Mark one notification read. |
 | POST | `/notifications/read-all` | Mark all notifications read. |
 
-Connect to `ws://localhost:8082/api/ws` with STOMP. Include `Authorization: Bearer <accessToken>` in the CONNECT frame. Subscribe to `/user/queue/inbox` and `/user/queue/notifications` for private refresh signals. Send mutations over HTTP. The [web client](../web/src/services/chat.ts) fetches updated data after events and on reconnect.
+Connect to `ws://localhost:8082/api/ws` with STOMP. Include `Authorization: Bearer <accessToken>` in the CONNECT frame. Subscribe to `/user/queue/inbox` and `/user/queue/notifications` for private refresh signals. Send mutations over HTTP. The [web client](../web/src/hooks/useInbox.ts) fetches updated data after events and on reconnect.
 
 ## Reporting and administration
 

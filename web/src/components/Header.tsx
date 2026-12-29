@@ -1,11 +1,11 @@
+import { MapPin, Menu, Plus, ShoppingCart } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import type { Profile } from '../types/user'
 import { Avatar } from './Avatar'
+import { Button } from './Button'
 import { Logo } from './Logo'
 import { OptionPicker } from './OptionPicker'
-import { Button } from './Button'
 import { SearchBox } from './SearchBox'
-import { Link } from 'react-router-dom'
-import { ShoppingCart, Plus, Menu, MapPin } from 'lucide-react'
-import type { Profile } from '../session'
 type Props = {
   notifications: React.ReactNode
   navigation: React.ReactNode
@@ -76,14 +76,23 @@ export function Header({
           ) : user ? (
             <>
               {notifications}
-              <Button variant="icon" aria-label="Shopping cart" title="Shopping cart" onClick={cart}>
+              <Button
+                variant="icon"
+                aria-label="Shopping cart"
+                title="Shopping cart"
+                onClick={cart}
+              >
                 <ShoppingCart />
               </Button>
               <Button className="sell-action" variant="primary" onClick={sell}>
                 <Plus />
                 Sell
               </Button>
-              <Link aria-label="My account" className="button profile-link" to={'/account' + search}>
+              <Link
+                aria-label="My account"
+                className="button profile-link"
+                to={'/account' + search}
+              >
                 <Avatar name={user.displayName} source={user.avatar} size={24} />
                 <span>{user.displayName}</span>
               </Link>

@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react'
 import { Camera } from 'lucide-react'
-import { request, type Profile } from '../session'
-import { describeError } from '../records'
+import { useProfileForm } from '../hooks/useProfileForm'
+import type { Profile } from '../types/user'
 import { Avatar } from './Avatar'
 import { Button } from './Button'
 
@@ -14,47 +13,14 @@ export function ProfileForm({
   saved: (profile: Profile) => void
   cancel: () => void
 }) {
-  const [original] = useState(user)
-  const [upload, setUpload] = useState<File>()
-  const [remove, setRemove] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  function select(file?: File) {
-    if (!file) return
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024)
-      return setError('Choose a JPEG or PNG up to 5 MB.')
-    setUpload(file)
-    setRemove(false)
-    setError('')
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const profile = {
-      displayName: fields.get('displayName'),
-      phone: fields.get('phone'),
-      bio: fields.get('bio'),
-      removeAvatar: remove,
-      version: original.version,
-    }
-    const data = new FormData()
-    data.append('profile', new Blob([JSON.stringify(profile)], { type: 'application/json' }))
-    if (upload) data.append('avatar', upload)
-    setBusy(true)
-    setError('')
-    try {
-      saved(await request<Profile>('/users/me', 'PUT', true, { data }))
-    } catch (e) {
-      setError(describeError(e))
-      setBusy(false)
-    }
-  }
+  const { original, upload, setUpload, remove, setRemove, busy, error, select, submit } =
+    useProfileForm({ user, saved })
   return (
     <form className="personal-form" onSubmit={submit}>
       <div className="photo-edit">
         <Avatar
           name={original.displayName}
-          source={remove ? null : (upload ?? original.avatar)}
+          source={remove ? null : upload ?? original.avatar}
           size={64}
         />
         <div>

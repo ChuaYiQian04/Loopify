@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import { ShieldCheck, UserRound } from 'lucide-react'
-import type { Profile } from '../../session'
+import { useState } from 'react'
+import '../../pages/MyAccount.css'
+import type { Profile } from '../../types/user'
 import { Avatar } from '../Avatar'
 import { Button } from '../Button'
 import { LoginMethods } from '../LoginMethods'
 import { Modal } from '../Modal'
-import '../../pages/MyAccount.css'
 
 type Props = { user: Profile; close: () => void; signedOut: () => void }
 

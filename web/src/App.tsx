@@ -1,48 +1,62 @@
-import { Help, Footer } from './pages/Help'
-import { ShareLink } from './components/ShareLink'
-import { ReportButton } from './components/ReportButton'
+import { QueryProvider } from './api/QueryProvider'
 import { ProfileBlock } from './components/BlockButton'
+import { ReportButton } from './components/ReportButton'
 import { UserReviews } from './components/Reviews'
-import { addToCart } from './services/purchase'
-import { Cart } from './pages/Cart'
-import { Orders } from './pages/Orders'
-import { Messages } from './pages/Messages'
-import { useInbox } from './services/chat'
+import { ShareLink } from './components/ShareLink'
+import { useCatalogue } from './hooks/useCatalogue'
+import { useInbox } from './hooks/useInbox'
+import { useCategories, useListingActions } from './hooks/useMarketplace'
+import { useSession } from './hooks/useSession'
+import { Footer, Help } from './pages/Help'
+import type { Profile } from './types/user'
+
+import { X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
+import './App.css'
 import { Avatar } from './components/Avatar'
 import { Button } from './components/Button'
-import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
-import { BrowserRouter, Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { X } from 'lucide-react'
 import { EmptyListings } from './components/EmptyListings'
-import { Pagination } from './components/Pagination'
-import { ListingToolbar } from './components/ListingToolbar'
-import axios from 'axios'
-import { useCatalogue, type Listing } from './catalogue'
-import { Account } from './pages/Account'
+import { Filters } from './components/Filters'
+import { Header } from './components/Header'
 import { Details } from './components/ListingCard'
 import { ListingGrid } from './components/ListingGrid'
-import { Notifications } from './components/Notifications'
-import { Header } from './components/Header'
-import { MarketplaceNav, MobileTabs } from './components/Navigation'
-import { Filters } from './components/Filters'
-import { Home } from './pages/Home'
+import { ListingToolbar } from './components/ListingToolbar'
 import { Modal } from './components/Modal'
-import * as session from './session'
-import './App.css'
-import './Storefront.css'
+import { MarketplaceNav, MobileTabs } from './components/Navigation'
+import { Notifications } from './components/Notifications'
+import { Pagination } from './components/Pagination'
+import { Account } from './pages/Account'
+import { Home } from './pages/Home'
 import './pages/Management.css'
-import { MyListings } from './pages/MyListings'
-import { ListingEditor } from './pages/ListingEditor'
-import { useRecords } from './records'
-import { type CategoryEntry } from './selling'
+import './Storefront.css'
+import { type Listing } from './types/listing'
 
 type Params = Record<string, string>
 
+const Cart = lazy(() => import('./pages/Cart').then(({ Cart }) => ({ default: Cart })))
+const Messages = lazy(() => import('./pages/Messages').then(({ Messages }) => ({ default: Messages })))
+const Orders = lazy(() => import('./pages/Orders').then(({ Orders }) => ({ default: Orders })))
+const ListingEditor = lazy(() => import('./pages/ListingEditor').then(({ ListingEditor }) => ({ default: ListingEditor })))
+const MyListings = lazy(() => import('./pages/MyListings').then(({ MyListings }) => ({ default: MyListings })))
 const AdminApp = lazy(() => import('./AdminApp'))
 
-function Marketplace({ user, setUser, restoring, offline, retry }: {
-  user: session.Profile | null
-  setUser: (profile: session.Profile | null) => void
+function Marketplace({
+  user,
+  setUser,
+  restoring,
+  offline,
+  retry,
+}: {
+  user: Profile | null
+  setUser: (profile: Profile | null) => void
   restoring: boolean
   offline: boolean
   retry: () => void
@@ -50,6 +64,7 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
   const [params, setParams] = useSearchParams()
   const { pathname, search, key: routeKey } = useLocation()
   const navigate = useNavigate()
+  const { addToCart, startChat } = useListingActions()
   const inbox = useInbox(user?.id)
   const [menu, setMenu] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
@@ -62,7 +77,7 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
   const { data, loading, refresh, favourite, remember, warning } = useCatalogue(
     search,
     user?.id,
-    restoring,
+    restoring
   )
   const {
     items = [],
@@ -89,19 +104,16 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
   const section = home ? 'Home' : get('section') || 'Explore'
   const help = section === 'Help'
   const category = get('category')
-  const management = [
-    'Sell',
-    'My listings',
-    'Messages',
-    'Cart',
-    'Orders',
-  ].includes(section)
-  const { data: tree } = useRecords<CategoryEntry>('/categories', false)
+  const management = ['Sell', 'My listings', 'Messages', 'Cart', 'Orders'].includes(section)
+  const { data: tree } = useCategories()
   const roots = tree?.filter((c) => !c.parentId) ?? categories
   const selected = tree?.find((c) => c.slug === category)
   const parentSlug = tree?.find((c) => c.id === selected?.parentId)?.slug
-  const children = selected ? tree?.filter((c) => c.parentId === (selected.parentId ?? selected.id)) : []
-  const categoryName = selected?.name || categories.find((c) => c.slug === category)?.name || category
+  const children = selected
+    ? tree?.filter((c) => c.parentId === (selected.parentId ?? selected.id))
+    : []
+  const categoryName =
+    selected?.name || categories.find((c) => c.slug === category)?.name || category
   const seller = get('seller')
   const profile = seller && !loading ? data?.sellerProfile : undefined
   const linked = get('listing')
@@ -109,8 +121,8 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
     showAccount || missing
       ? undefined
       : linked
-        ? items.find((item) => String(item.id) === linked)
-        : selectedItem
+      ? items.find((item) => String(item.id) === linked)
+      : selectedItem
   const directId = linked ? detail?.id : undefined
   const recordVisit = useEffectEvent((id: number) => {
     void remember(id)
@@ -122,10 +134,10 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
   const title = missing
     ? 'Page not found'
     : help
-      ? 'Help Centre'
-      : query.trim()
-        ? 'Search results'
-        : categoryName || (seller ? 'Seller listings' : section)
+    ? 'Help Centre'
+    : query.trim()
+    ? 'Search results'
+    : categoryName || (seller ? 'Seller listings' : section)
   const city = get('city')
   const condition = get('condition')
   const min = get('min'),
@@ -138,10 +150,10 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
     const description = detail
       ? detail.title + ' in ' + detail.city + ' · RM ' + detail.price
       : help
-        ? 'Help with buying, selling, shipping and refunds on Loopify.'
-        : home
-          ? 'Buy and sell preloved items across Malaysia on Loopify.'
-          : (profile?.name || title) + ' on Loopify, a secondhand marketplace in Malaysia.'
+      ? 'Help with buying, selling, shipping and refunds on Loopify.'
+      : home
+      ? 'Buy and sell preloved items across Malaysia on Loopify.'
+      : (profile?.name || title) + ' on Loopify, a secondhand marketplace in Malaysia.'
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
   }, [title, detail, profile?.name, help, home])
   // Reset before individual views focus a linked order or conversation.
@@ -170,7 +182,7 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
       setSelection((current) =>
         current?.item.id === item.id
           ? { ...current, item: { ...current.item, saved: !item.saved } }
-          : current,
+          : current
       )
   }
   function open(item: Listing) {
@@ -293,9 +305,7 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
 
       <Header
         navigation={nav()}
-        notifications={
-          user && <Notifications key={user.id} revision={inbox.notifications} browse={browse} />
-        }
+        notifications={user && <Notifications key={user.id} browse={browse} />}
         menuOpen={menu}
         cart={() => browse({ section: 'Cart' })}
         sell={sell}
@@ -334,7 +344,9 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
         ) : help ? (
           <Help key={routeKey} topic={get('topic')} />
         ) : management ? (
-          managementPage()
+          <Suspense fallback={<p role="status">Loading {section}...</p>}>
+            {managementPage()}
+          </Suspense>
         ) : home ? (
           <Home
             status={status}
@@ -367,7 +379,9 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
                         year: 'numeric',
                         timeZone: 'Asia/Kuala_Lumpur',
                       })}
-                      <span className="seller-counts">{profile.active} active · {profile.sold} sold</span>
+                      <span className="seller-counts">
+                        {profile.active} active · {profile.sold} sold
+                      </span>
                     </p>
                   </div>
                   <div className="seller-feedback">
@@ -375,8 +389,11 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
                     {user && user.id !== profile.id && (
                       <div className="seller-safety">
                         <ReportButton target="user" id={profile.id} name={profile.name} />
-                        <ProfileBlock key={user.id + '-' + profile.id} id={profile.id} name={profile.name}
-                          revision={inbox.revision} refresh={inbox.refresh} />
+                        <ProfileBlock
+                          key={user.id + '-' + profile.id}
+                          id={profile.id}
+                          name={profile.name}
+                        />
                       </div>
                     )}
                   </div>
@@ -421,7 +438,7 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
                       change({
                         category:
                           c.id === selected?.id
-                            ? (tree?.find((p) => p.id === c.parentId)?.slug ?? '')
+                            ? tree?.find((p) => p.id === c.parentId)?.slug ?? ''
                             : c.slug,
                       })
                     }
@@ -436,7 +453,9 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
                 {!!(filters || city || query) && (
                   <div className="applied">
                     {total} {total === 1 ? 'listing' : 'listings'}{' '}
-                    {query && (category || section !== 'Explore') && 'in ' + (categoryName || section)}
+                    {query &&
+                      (category || section !== 'Explore') &&
+                      'in ' + (categoryName || section)}
                     {condition && (
                       <Button variant="plain" onClick={() => change({ condition: '' })}>
                         {condition}
@@ -498,7 +517,7 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
               navigate('/login' + search)
               return
             }
-            const id = await session.request<number>('/listings/' + detail.id + '/conversation', 'POST')
+            const id = await startChat(detail.id)
             show(undefined)
             inbox.refresh()
             browse({ section: 'Messages', chat: String(id) })
@@ -545,60 +564,15 @@ function Marketplace({ user, setUser, restoring, offline, retry }: {
 
 function SessionRouter() {
   const { pathname } = useLocation()
-  const [user, setUser] = useState<session.Profile | null>(null)
-  const [restoring, setRestoring] = useState(session.hasSession)
-  const [offline, setOffline] = useState(false)
-
-  useEffect(() => {
-    window.addEventListener('storage', session.listenForSessionChanges)
-    return () => {
-      window.removeEventListener('storage', session.listenForSessionChanges)
-    }
-  }, [])
-  useEffect(() => {
-    if (!session.hasSession()) return
-    let live = true
-    async function check() {
-      try {
-        const profile = await session.profile()
-        if (live) {
-          setUser((current) =>
-            current?.id === profile.id && current.version > profile.version ? current : profile,
-          )
-          setOffline(false)
-        }
-      } catch (e) {
-        if (!live) return
-        if (axios.isAxiosError(e) && e.response?.status === 401) {
-          session.forget()
-          setUser(null)
-          setOffline(false)
-        } else setOffline(true)
-      } finally {
-        if (live) setRestoring(false)
-      }
-    }
-    if (restoring || pathname === '/account') void check()
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void check()
-    }, 60000)
-    const resume = () => {
-      if (!document.hidden) void check()
-    }
-    document.addEventListener('visibilitychange', resume)
-    return () => {
-      live = false
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', resume)
-    }
-  }, [restoring, pathname, user?.id])
-
+  const { user, setUser, restoring, setRestoring, offline } = useSession(pathname)
   const dashboard = pathname === '/admin' || pathname.startsWith('/admin/')
   if (user?.roles.includes('ADMIN')) {
     if (!dashboard) return <Navigate to="/admin" replace />
     return (
       <Suspense fallback={<p role="status">Loading dashboard...</p>}>
-        <AdminApp user={user} onLogout={() => setUser(null)} />
+        <QueryProvider key={user.id}>
+          <AdminApp user={user} onLogout={() => setUser(null)} />
+        </QueryProvider>
       </Suspense>
     )
   }
@@ -608,13 +582,15 @@ function SessionRouter() {
     return <Navigate to={user ? '/' : '/login'} replace />
   }
   return (
-    <Marketplace
-      user={user}
-      setUser={setUser}
-      restoring={restoring}
-      offline={offline}
-      retry={() => setRestoring(true)}
-    />
+    <QueryProvider key={user?.id ?? 'guest'}>
+      <Marketplace
+        user={user}
+        setUser={setUser}
+        restoring={restoring}
+        offline={offline}
+        retry={() => setRestoring(true)}
+      />
+    </QueryProvider>
   )
 }
 

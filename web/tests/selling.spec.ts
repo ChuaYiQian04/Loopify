@@ -10,7 +10,7 @@ const category = {
   version: 0,
 }
 async function signIn(page: Page, admin = false) {
-  await page.route('**/api/**', (route) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     const url = new URL(route.request().url())
     switch (url.pathname) {
       case '/api/auth/web/login':

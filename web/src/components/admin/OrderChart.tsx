@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Overview } from '../../services/admin'
-import { money } from '../../services/chat'
+import { money } from '../../utils/format'
 
 function label(date: string) {
   return new Date(date + 'T00:00:00').toLocaleDateString('en-MY', {
@@ -99,8 +99,8 @@ export function OrderChart({ days }: Pick<Overview, 'days'>) {
               const box = e.currentTarget.getBoundingClientRect()
               pick(
                 Math.round(
-                  Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * (days.length - 1),
-                ),
+                  Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * (days.length - 1)
+                )
               )
             }}
           />

@@ -1,94 +1,43 @@
-import { useState, useRef } from 'react'
-import axios from 'axios'
-import { ShoppingCart, Trash2, Store, ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ShoppingCart, Store, Trash2 } from 'lucide-react'
+import { AddressBook } from '../components/AddressBook'
 import { Button } from '../components/Button'
+import { DeliveryOptions } from '../components/DeliveryOptions'
 import { ListingImage } from '../components/ListingImage'
 import { Modal } from '../components/Modal'
-import { AddressBook, type Address } from '../components/AddressBook'
-import { DeliveryOptions } from '../components/DeliveryOptions'
-import { useRecords, describeError } from '../records'
-import { request, type Profile } from '../session'
-import { money } from '../services/chat'
-import { sellerGroup, type CartItem, type Delivery, type PurchaseProps } from '../services/purchase'
+import { useCart } from '../hooks/useCart'
+import { money } from '../utils/format'
+import { type PurchaseProps } from '../services/purchase'
+import type { Profile } from '../types/user'
 import './Purchase.css'
 
 export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile }) {
-  const cart = useRecords<CartItem>('/cart')
-  const book = useRecords<Address>('/users/me/addresses')
-  const [editing, edit] = useState(false)
-  const [removed, remove] = useState<number[]>([])
-  const [review, setReview] = useState(false)
-  const [excluded, exclude] = useState<number[]>([])
-  const [choices, choose] = useState<Record<number, Delivery>>({})
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const retry = useRef<{ payload: string; key: string } | null>(null)
-  const orders = () => browse({ section: 'Orders' })
-  const explore = () => browse({ section: 'Explore' })
-  const addresses = book.data ?? []
-  const items = (cart.data ?? []).filter((i) => !removed.includes(i.listingId))
-  const sellers = new Map<number, CartItem[]>()
-  for (const i of items) {
-    if (!sellers.has(i.sellerId)) sellers.set(i.sellerId, [])
-    sellers.get(i.sellerId)!.push(i)
-  }
-  const groups = Array.from(sellers, ([id, items]) =>
-    sellerGroup(items, excluded, choices[id] ?? {}, addresses),
-  )
-  const selected = groups.filter((g) => g.selected.length)
-  const lines = selected.flatMap((g) => g.selected)
-  const subtotal = selected.reduce((n, g) => n + g.subtotal, 0)
-  const shipping = selected.reduce((n, g) => n + g.shipping, 0)
-  const ready = lines.length > 0 && selected.every((g) => g.ready)
-  const reload = () => {
-    setReview(false)
-    setError('')
-    cart.reload()
-    book.reload()
-  }
-  async function discard(id: number) {
-    setBusy(true)
-    setError('')
-    try {
-      await request('/cart/' + id, 'DELETE')
-      remove((old) => [...old, id])
-    } catch (e) {
-      setError(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function checkout() {
-    if (!ready || busy) return
-    const body = {
-      items: lines.map(({ listingId, version, price, offerId }) => ({
-        listingId,
-        version,
-        price,
-        offerId,
-      })),
-      deliveries: selected.map((g) => g.delivery),
-    }
-    const payload = JSON.stringify(body)
-    if (retry.current?.payload !== payload) retry.current = { payload, key: crypto.randomUUID() }
-    setBusy(true)
-    setError('')
-    try {
-      await request('/checkout', 'POST', true, { data: { ...body, key: retry.current.key } })
-      refresh()
-      orders()
-    } catch (e) {
-      setError(
-        axios.isAxiosError(e) && e.response?.status === 409
-          ? e.response.data?.code === 'CART_CHANGED'
-            ? e.response.data.message
-            : 'Your cart or address has changed. Refresh and review it before placing orders.'
-          : describeError(e),
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    cart,
+    book,
+    editing,
+    edit,
+    review,
+    setReview,
+    excluded,
+    exclude,
+    choices,
+    choose,
+    busy,
+    error,
+    orders,
+    explore,
+    addresses,
+    items,
+    groups,
+    selected,
+    lines,
+    subtotal,
+    shipping,
+    ready,
+    reload,
+    discard,
+    checkout,
+  } = useCart({ browse, refresh })
   if (cart.error)
     return (
       <div className="empty">
@@ -97,6 +46,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
       </div>
     )
   if (!cart.data) return <p role="status">Loading cart…</p>
+
   return (
     <div className="purchase">
       <div className="purchase-heading">
@@ -135,7 +85,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                             exclude(
                               e.target.checked
                                 ? excluded.filter((id) => id !== i.listingId)
-                                : [...excluded, i.listingId],
+                                : [...excluded, i.listingId]
                             )
                           }
                         />
@@ -149,8 +99,8 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                           {!i.available
                             ? 'Unavailable'
                             : i.offerId
-                              ? 'Agreed price'
-                              : i.itemCondition.toLowerCase().replaceAll('_', ' ')}
+                            ? 'Agreed price'
+                            : i.itemCondition.toLowerCase().replaceAll('_', ' ')}
                         </small>
                       </div>
                       <strong>{money(i.price)}</strong>
@@ -203,8 +153,8 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
               <>
                 <p>Only the highest courier fee per seller applies. Pickup is free.</p>
                 <p>
-                  Items are reserved for 15 minutes. Simulate payment separately for each order in My
-                  orders.
+                  Items are reserved for 15 minutes. Simulate payment separately for each order in
+                  My orders.
                 </p>
               </>
             ) : (
@@ -227,8 +177,8 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
                   {busy
                     ? 'Placing orders…'
                     : selected.length === 1
-                      ? 'Place order'
-                      : 'Place ' + selected.length + ' orders'}
+                    ? 'Place order'
+                    : 'Place ' + selected.length + ' orders'}
                 </Button>
                 <Button variant="plain" disabled={busy} onClick={() => setReview(false)}>
                   <ArrowLeft />

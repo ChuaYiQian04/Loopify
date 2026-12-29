@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function openSecurity(page: Page, hasPassword: boolean) {
   await page.addInitScript(() => localStorage.setItem('loopify.session', 'session'))
-  await page.route('**/api/**', route => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, route => {
     const path = new URL(route.request().url()).pathname
     if (path === '/api/auth/web/refresh')
       return route.fulfill({ json: { accessToken: 'test', expiresIn: 900 } })

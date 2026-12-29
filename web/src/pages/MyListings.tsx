@@ -1,11 +1,8 @@
-import { useState } from 'react'
-import { Plus, Trash2, Package } from 'lucide-react'
+import { Package, Plus, Trash2 } from 'lucide-react'
 import { Button } from '../components/Button'
-import { OwnerPhoto } from '../components/OwnerPhoto'
 import { Modal } from '../components/Modal'
-import { request } from '../session'
-import { describeError, useRecords } from '../records'
-import { type OwnedListing } from '../selling'
+import { OwnerPhoto } from '../components/OwnerPhoto'
+import { useMyListings } from '../hooks/useMyListings'
 import { ListingEditor } from './ListingEditor'
 
 const labels = {
@@ -16,29 +13,20 @@ const labels = {
   RESERVED: 'Reserved',
 }
 export function MyListings({ sell, refresh }: { sell: () => void; refresh: () => void }) {
-  const { data, error, reload } = useRecords<OwnedListing>('/users/me/listings')
-  const [editing, edit] = useState<OwnedListing>()
-  const [deleting, remove] = useState<OwnedListing>()
-  const [busy, setBusy] = useState(false)
-  const [issue, setIssue] = useState('')
-  function done() {
-    edit(undefined)
-    remove(undefined)
-    reload()
-    refresh()
-  }
-  async function confirm() {
-    if (!deleting) return
-    setBusy(true)
-    try {
-      await request('/listings/' + deleting.id + '?version=' + deleting.version, 'DELETE')
-      done()
-    } catch (e) {
-      setIssue(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    data,
+    error,
+    reload,
+    editing,
+    edit,
+    deleting,
+    remove,
+    busy,
+    issue,
+    setIssue,
+    done,
+    confirm,
+  } = useMyListings({ refresh })
   if (editing) return <ListingEditor item={editing} cancel={() => edit(undefined)} done={done} />
   return (
     <div className="manage">

@@ -1,58 +1,24 @@
-import { useState, type FormEvent } from 'react'
-import { CornerDownRight, Plus, Folder } from 'lucide-react'
+import { CornerDownRight, Folder, Plus } from 'lucide-react'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
-import { request } from '../session'
-import { describeError, useRecords } from '../records'
-import { orderedCategories, type CategoryEntry } from '../selling'
+import { useCategories } from '../hooks/useCategories'
 
 export function Categories() {
-  const { data, error, reload } = useRecords<CategoryEntry>('/admin/categories')
-  const [search, find] = useState('')
-  const [message, announce] = useState('')
-  const rows = orderedCategories(data ?? []).filter((c) =>
-    c.name.toLowerCase().includes(search.trim().toLowerCase()),
-  )
-  const [current, setCurrent] = useState<CategoryEntry | null>()
-  const [busy, setBusy] = useState(false)
-  const [issue, setIssue] = useState('')
-  function open(row: CategoryEntry | null) {
-    announce('')
-    setCurrent(row)
-    setIssue('')
-  }
-  function close() {
-    if (!busy) setCurrent(undefined)
-  }
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (busy) return
-    const form = new FormData(e.currentTarget)
-    const data = {
-      name: String(form.get('name')).trim(),
-      parentId: current ? current.parentId : Number(form.get('parent')) || null,
-      version: current?.version ?? 0,
-      active: form.has('active'),
-    }
-    if (!data.name) return setIssue('Enter a category name.')
-    setBusy(true)
-    setIssue('')
-    try {
-      await request(
-        current ? '/admin/categories/' + current.id : '/admin/categories',
-        current ? 'PUT' : 'POST',
-        true,
-        { data },
-      )
-      announce(current ? 'Category updated.' : 'Category created.')
-      setCurrent(undefined)
-      reload()
-    } catch (e) {
-      setIssue(describeError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    data,
+    error,
+    reload,
+    search,
+    find,
+    message,
+    rows,
+    current,
+    busy,
+    issue,
+    open,
+    close,
+    save,
+  } = useCategories()
   return (
     <div className="manage">
       <div className="manage-title">

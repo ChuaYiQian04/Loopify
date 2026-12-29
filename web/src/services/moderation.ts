@@ -1,4 +1,4 @@
-import { request } from '../session'
+import { request } from '../api/client'
 
 export const reasons = {
   SPAM: 'Spam',
@@ -32,7 +32,12 @@ export type Report = {
   }
 }
 export type BlockedUser = { id: number; name: string; blockedAt: string }
-export function submitReport(target: 'listing' | 'user', id: number, reason: string, details: string) {
+export function submitReport(
+  target: 'listing' | 'user',
+  id: number,
+  reason: string,
+  details: string
+) {
   return request<void>('/reports', 'POST', true, { data: { [target + 'Id']: id, reason, details } })
 }
 export function decide(report: Report, action: string, note?: string) {
@@ -40,3 +45,17 @@ export function decide(report: Report, action: string, note?: string) {
     data: { action, note, version: report.version },
   })
 }
+
+export type BlockTarget = { userId: number } | { conversationId: number }
+const blockPath = (target: BlockTarget) =>
+  'userId' in target
+    ? '/users/me/blocks/' + target.userId
+    : '/conversations/' + target.conversationId + '/block'
+export const setBlock = (target: BlockTarget, block: boolean) =>
+  request(blockPath(target), block ? 'PUT' : 'DELETE')
+export const blocked = (userId: number, signal: AbortSignal) =>
+  request<boolean>(blockPath({ userId }), 'GET', true, { signal })
+export const blocks = (signal: AbortSignal) =>
+  request<BlockedUser[]>('/users/me/blocks', 'GET', true, { signal })
+export const reports = (signal: AbortSignal) =>
+  request<Report[]>('/reports', 'GET', true, { signal })

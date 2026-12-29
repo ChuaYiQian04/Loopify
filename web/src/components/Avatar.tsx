@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { apiBase } from '../session'
+import { apiBase } from '../api/client'
 import { OwnerPhoto } from './OwnerPhoto'
 
 export function Avatar({

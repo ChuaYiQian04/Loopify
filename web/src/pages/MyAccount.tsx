@@ -1,15 +1,16 @@
-import { LoginMethods } from '../components/LoginMethods'
-import { AccountSafety } from '../components/AccountSafety'
-import { useLocation } from 'react-router-dom'
-import { UserReviews } from '../components/Reviews'
-import { useState } from 'react'
+import { useLogout } from '../hooks/useLogout'
 import { LogOut, MapPin, Pencil, ShieldCheck, UserRound } from 'lucide-react'
-import { Modal } from '../components/Modal'
-import { Avatar } from '../components/Avatar'
-import { ProfileForm } from '../components/ProfileForm'
+import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { AccountSafety } from '../components/AccountSafety'
 import { AddressBook } from '../components/AddressBook'
+import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
-import { logout, type Profile } from '../session'
+import { LoginMethods } from '../components/LoginMethods'
+import { Modal } from '../components/Modal'
+import { ProfileForm } from '../components/ProfileForm'
+import { UserReviews } from '../components/Reviews'
+import type { Profile } from '../types/user'
 import './MyAccount.css'
 
 type Props = { user: Profile; onChange: (profile: Profile | null) => void; close: () => void }
@@ -17,19 +18,10 @@ export function MyAccount({ user, onChange, close }: Props) {
   const { state } = useLocation()
   const [safety, setSafety] = useState(Boolean(state?.reports))
   const [tab, setTab] = useState<'profile' | 'addresses' | 'edit' | 'security'>('profile')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  async function signOut() {
-    setBusy(true)
-    try {
-      await logout()
-      onChange(null)
-      close()
-    } catch {
-      setError('Could not log out. Check your connection and try again.')
-      setBusy(false)
-    }
-  }
+  const { busy, error, signOut } = useLogout(() => {
+    onChange(null)
+    close()
+  })
   return (
     <Modal title={tab === 'edit' ? 'Edit profile' : 'My account'} close={close} kind="personal">
       {tab === 'edit' ? (
@@ -44,7 +36,11 @@ export function MyAccount({ user, onChange, close }: Props) {
       ) : (
         <>
           <div className="account-switch">
-            <Button variant="plain" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>
+            <Button
+              variant="plain"
+              aria-pressed={tab === 'profile'}
+              onClick={() => setTab('profile')}
+            >
               <UserRound />
               Profile
             </Button>
@@ -56,13 +52,21 @@ export function MyAccount({ user, onChange, close }: Props) {
               <MapPin />
               Addresses
             </Button>
-            <Button variant="plain" aria-pressed={tab === 'security'} onClick={() => setTab('security')}>
+            <Button
+              variant="plain"
+              aria-pressed={tab === 'security'}
+              onClick={() => setTab('security')}
+            >
               <ShieldCheck />
               Security
             </Button>
           </div>
           {tab === 'security' ? (
-            <LoginMethods allowDeletion={!user.roles.includes('ADMIN')} email={user.email} signedOut={() => onChange(null)} />
+            <LoginMethods
+              allowDeletion={!user.roles.includes('ADMIN')}
+              email={user.email}
+              signedOut={() => onChange(null)}
+            />
           ) : tab === 'addresses' ? (
             <AddressBook user={user} />
           ) : (

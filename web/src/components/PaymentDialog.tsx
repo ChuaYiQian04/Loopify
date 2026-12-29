@@ -1,19 +1,10 @@
-import { useRef, useState } from 'react'
-import { CreditCard, Landmark, Wallet, CircleCheck, CircleAlert } from 'lucide-react'
-import { Modal } from './Modal'
+import { CircleAlert, CircleCheck, CreditCard, Landmark, Wallet } from 'lucide-react'
+import { type Props, usePayment } from '../hooks/usePayment'
 import { Button } from './Button'
-import { useRecords } from '../records'
-import { money, stamp } from '../services/chat'
-import type { Order } from '../services/purchase'
-import {
-  methods,
-  paymentPath,
-  pay,
-  refund,
-  type Method,
-  type Attempt,
-  type Outcome,
-} from '../services/payment'
+import { Modal } from './Modal'
+
+import { money, stamp } from '../utils/format'
+import { type Attempt, type Method, methods } from '../services/payment'
 import './PaymentDialog.css'
 
 const icons = { SIMULATED_CARD: CreditCard, SIMULATED_BANK: Landmark, SIMULATED_WALLET: Wallet }
@@ -23,7 +14,12 @@ const labels = {
   SUCCEEDED: 'Paid',
   CANCELLED: 'Cancelled',
 }
-const refunds = { NONE: '', FAILED: 'Refund failed', PENDING: 'Refund pending', SUCCEEDED: 'Refunded' }
+const refunds = {
+  NONE: '',
+  FAILED: 'Refund failed',
+  PENDING: 'Refund pending',
+  SUCCEEDED: 'Refunded',
+}
 
 function History({ attempts }: { attempts: Attempt[] }) {
   if (!attempts.length) return null
@@ -39,49 +35,34 @@ function History({ attempts }: { attempts: Attempt[] }) {
           <small>{stamp(a.processedAt ?? a.createdAt)}</small>
           {a.refund !== 'NONE' && <span>{refunds[a.refund]}</span>}
           <small className="payment-reference">{a.reference}</small>
-          {a.refundedAt && <small className="payment-reference">Refunded {stamp(a.refundedAt)}</small>}
+          {a.refundedAt && (
+            <small className="payment-reference">Refunded {stamp(a.refundedAt)}</small>
+          )}
         </div>
       ))}
     </section>
   )
 }
 
-type Props = { order: Order; close: () => void; changed: () => void }
 export function PaymentDialog({ order, close, changed }: Props) {
-  const history = useRecords<Attempt>(paymentPath(order.id))
-  const [method, select] = useState<Method>('SIMULATED_CARD')
-  const [busy, setBusy] = useState(false)
-  const [failed, fail] = useState(false)
-  const [confirm, setConfirm] = useState(false)
-  const [updated, setUpdated] = useState<Attempt[]>()
-  const key = useRef<string | null>(null)
-  const attempts = updated ?? history.data ?? []
-  const latest = attempts[0]
-  const pending = latest?.status === 'INITIATED' ? latest : undefined
-  const paid = latest?.status === 'SUCCEEDED'
-  const paying = order.status === 'PENDING_PAYMENT' && !paid && latest?.status !== 'CANCELLED'
-  const retryRefund = latest?.refund === 'FAILED' || latest?.refund === 'PENDING'
-  const canRefund = paid && latest.refund === 'NONE' && order.status === 'PAID'
-  const showingRefund = (confirm && canRefund) || retryRefund
-  const ready = !!history.data && !failed && !history.error
-  async function simulate(outcome: Outcome) {
-    if (busy) return
-    setBusy(true)
-    try {
-      key.current ??= crypto.randomUUID()
-      const response = showingRefund
-        ? await refund(order.id, latest, outcome)
-        : await pay(order.id, method, key.current, outcome, pending)
-      key.current = null
-      setUpdated([response, ...attempts.filter((a) => a.reference !== response.reference)])
-      setConfirm(false)
-    } catch {
-      fail(true)
-    } finally {
-      setBusy(false)
-      changed()
-    }
-  }
+  const {
+    history,
+    method,
+    select,
+    busy,
+    failed,
+    confirm,
+    setConfirm,
+    attempts,
+    latest,
+    pending,
+    paid,
+    paying,
+    canRefund,
+    showingRefund,
+    ready,
+    simulate,
+  } = usePayment({ order, changed })
   return (
     <Modal
       title={showingRefund ? 'Full refund' : paying ? 'Simulated payment' : 'Payment details'}
@@ -175,10 +156,10 @@ export function PaymentDialog({ order, close, changed }: Props) {
                 {busy
                   ? 'Processing…'
                   : showingRefund
-                    ? 'Simulate refund'
-                    : pending
-                      ? 'Resume payment'
-                      : 'Simulate payment'}
+                  ? 'Simulate refund'
+                  : pending
+                  ? 'Resume payment'
+                  : 'Simulate payment'}
               </Button>
               <Button disabled={busy} onClick={() => simulate('FAILED')}>
                 {showingRefund ? 'Simulate refund failure' : 'Simulate decline'}
@@ -191,7 +172,9 @@ export function PaymentDialog({ order, close, changed }: Props) {
             </div>
           )}
           <History attempts={attempts} />
-          {canRefund && !confirm && <Button onClick={() => setConfirm(true)}>Cancel and refund</Button>}
+          {canRefund && !confirm && (
+            <Button onClick={() => setConfirm(true)}>Cancel and refund</Button>
+          )}
           {!attempts.length && !paying && <p>No payments were attempted.</p>}
         </>
       )}

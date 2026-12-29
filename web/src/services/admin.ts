@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { request } from '../session'
-import { describeError } from '../records'
+import { request } from '../api/client'
 
 export type Overview = {
   activeUsers: number
@@ -133,22 +131,13 @@ export type Table = keyof typeof tables
 export function readable(value: string) {
   return value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ')
 }
-export function useAdminData<T>(path: string) {
-  const [revision, update] = useState(0)
-  const [result, setResult] = useState<{ path: string; data?: T; error?: string }>()
-  useEffect(() => {
-    const controller = new AbortController()
-    request<T>('/admin/' + path, 'GET', true, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setResult({ path, data })
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setResult({ path, error: describeError(e) })
-      })
-    return () => controller.abort()
-  }, [path, revision])
-  return { ...(result?.path === path ? result : {}), reload: () => update((n) => n + 1) }
-}
+export const adminData = <T>(path: string, signal: AbortSignal) =>
+  request<T>('/admin/' + path, 'GET', true, { signal })
+export const saveCategory = (
+  id: number | undefined,
+  data: { name: string; parentId: number | null; active: boolean; version: number }
+) =>
+  request(id ? '/admin/categories/' + id : '/admin/categories', id ? 'PUT' : 'POST', true, { data })
 export function moderate(row: Member | Listing, action: string, reason: string) {
   const section = 'admin' in row ? 'users' : 'listings'
   return request<void>('/admin/' + section + '/' + row.id, 'POST', true, {

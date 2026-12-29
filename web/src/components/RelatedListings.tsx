@@ -1,28 +1,11 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { request } from '../session'
-import type { Listing } from '../catalogue'
-import { ListingImage } from './ListingImage'
+import { useRelated } from '../hooks/useMarketplace'
+import type { Listing } from '../types/listing'
 import { Button } from './Button'
+import { ListingImage } from './ListingImage'
 
 export function RelatedListings({ item, similar }: { item: Listing; similar: () => void }) {
-  const [related, setRelated] = useState<Listing[]>([])
-  useEffect(() => {
-    const controller = new AbortController()
-    request<{ items: Listing[] }>(
-      '/listings?category=' + encodeURIComponent(item.categorySlug),
-      'GET',
-      false,
-      { signal: controller.signal },
-    )
-      .then(({ items }) => {
-        if (!controller.signal.aborted) setRelated(items.filter((i) => i.id !== item.id).slice(0, 4))
-      })
-      .catch(() => {
-        /* The category link remains usable if suggestions fail. */
-      })
-    return () => controller.abort()
-  }, [item.id, item.categorySlug])
+  const related = useRelated(item.categorySlug, item.id)
   return (
     <section className="related">
       <div className="section-heading">

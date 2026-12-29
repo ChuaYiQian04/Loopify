@@ -92,7 +92,7 @@ test('Google sign-up and subsequent login use Loopify web sessions', async ({ pa
 
 test('Google administrator sets a password after verifying Google again', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  await page.route('**/api/**', async route => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     const path = new URL(route.request().url()).pathname
     if (path === '/api/auth/web/providers') return route.fulfill({ json: { googleClientId: 'test-client' } })
     if (path === '/api/auth/web/google') return route.fulfill({ json: { accessToken: 'admin', expiresIn: 900 } })
