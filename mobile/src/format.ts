@@ -14,3 +14,8 @@ export function requestKey() {
     return (ch === 'x' ? n : 8 + (n % 4)).toString(16);
   });
 }
+
+export const money = (n: number) => 'RM ' + n.toFixed(2);
+export function validPhone(value: string) {
+  return /^[+]?[0-9 ()-]+$/.test(value.trim()) && /^\d{7,15}$/.test(value.replace(/\D/g, ''));
+}

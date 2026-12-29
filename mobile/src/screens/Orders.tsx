@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useOrders, useCancelOrder } from '../hooks/usePurchase';
+import { useState } from 'react';
 import { Text, View, RefreshControl, Pressable } from 'react-native';
 import { RefreshCw, ReceiptText } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
-import { money, request, problem } from '../api';
-import { useResource, useSession } from '../session';
+import { money } from '../format';
+import { useSession } from '../session';
 import { stamp } from '../format';
 import type { Order } from '../purchase';
 import { Button, IconButton, Page, Gate, s, State, Empty } from '../components/ui';
@@ -31,16 +32,8 @@ export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders
 function History({ placed, initialSales }: { placed: number[]; initialSales: boolean }) {
   const [sales, change] = useState(initialSales);
   const [opened, open] = useState<number | undefined>(placed.length === 1 ? placed[0] : undefined);
-  const { data, error, refresh, loading } = useResource<Order[]>(
-    sales ? '/orders/sales' : '/orders',
-  );
+  const { data, error, refresh, loading } = useOrders(sales);
   const pending = data?.filter((o) => o.status === 'PENDING_PAYMENT') ?? [];
-  const due = Math.min(...pending.map((o) => Date.parse(o.due)));
-  useEffect(() => {
-    if (!Number.isFinite(due)) return;
-    const timer = setTimeout(refresh, Math.max(2000, due - Date.now() + 500));
-    return () => clearTimeout(timer);
-  }, [due, refresh]);
   function switchView(value: boolean) {
     change(value);
     open(undefined);
@@ -120,10 +113,9 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
                   order={o}
                   delivery={o.delivery}
                   sales={sales}
-                  refresh={refresh}
                 />
               )}
-              {o.status === 'COMPLETED' && <OrderReview order={o} refresh={refresh} />}
+              {o.status === 'COMPLETED' && <OrderReview order={o} />}
               {!sales && (
                 <>
                   {o.status === 'PENDING_PAYMENT' && (
@@ -147,7 +139,7 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
                     }
                     onPress={() => open(opened === o.id ? undefined : o.id)}
                   />
-                  {opened === o.id && <OrderActions order={o} refresh={refresh} />}
+                  {opened === o.id && <OrderActions order={o} />}
                 </>
               )}
             </View>
@@ -158,22 +150,11 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
   );
 }
 
-function OrderActions({ order, refresh }: { order: Order; refresh: () => void }) {
+function OrderActions({ order }: { order: Order }) {
   const [confirm, ask] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, report] = useState('');
-  async function cancel() {
-    setBusy(true);
-    report('');
-    try {
-      await request('/orders/' + order.id + '/cancel', 'POST');
-      ask(false);
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      setBusy(false);
-      refresh();
-    }
+  const { busy, error, submit } = useCancelOrder();
+  function cancel() {
+    submit(order.id, { onSuccess: () => ask(false) });
   }
   if (order.status === 'PENDING_PAYMENT' && confirm)
     return (
@@ -184,5 +165,5 @@ function OrderActions({ order, refresh }: { order: Order; refresh: () => void })
         <Button label="Keep order" kind="plain" disabled={busy} onPress={() => ask(false)} />
       </View>
     );
-  return <PaymentPanel order={order} refresh={refresh} cancel={() => ask(true)} />;
+  return <PaymentPanel order={order} cancel={() => ask(true)} />;
 }

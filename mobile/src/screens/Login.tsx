@@ -1,69 +1,27 @@
-import { PasswordFields, useNewPassword, PasswordField } from '../components/PasswordFields';
-import { useState } from 'react';
+import { useLogin } from '../hooks/useLogin';
+import { PasswordFields, PasswordField } from '../components/PasswordFields';
 import { Text, View } from 'react-native';
 import { navigation } from '../navigation';
-import { isAxiosError } from 'axios';
-import { useSession } from '../session';
-import { problem, recover, register } from '../api';
 import { Page, s, Field, Button, Brand } from '../components/ui';
 import GoogleLogin from '../components/GoogleLogin';
 
-type Mode = 'Log in' | 'Create account' | 'Reset password';
 export default function Login() {
-  const { signIn } = useSession();
-  const [mode, change] = useState<Mode>('Log in');
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const values = useNewPassword();
-  const { password } = values;
-  const [error, report] = useState('');
-  const [message, notify] = useState('');
-  const [busy, setBusy] = useState(false);
-  function switchTo(next: Mode) {
-    report('');
-    notify('');
-    change(next);
-    values.clear();
-  }
-  async function submit() {
-    if (busy) return;
-    const address = email.trim();
-    report('');
-    notify('');
-    if (mode === 'Create account' && !name.trim()) return report('Enter your display name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return report('Enter a valid email address.');
-    if (mode === 'Create account') {
-      const issue = values.validate();
-      if (issue) return report(issue);
-    }
-    if (mode !== 'Reset password' && !password) return report('Enter your password.');
-    setBusy(true);
-    try {
-      if (mode === 'Reset password') {
-        await recover(address);
-        switchTo('Log in');
-        notify('If this email has a password account, check your inbox for a reset link.');
-      } else if (mode === 'Create account') {
-        await register(name.trim(), address, password);
-        switchTo('Log in');
-        notify('Account created. Log in with your new password.');
-      } else {
-        await signIn({ email: address, password });
-        navigation.goBack();
-      }
-    } catch (e) {
-      const status = isAxiosError(e) ? e.response?.status : 0;
-      report(
-        status === 409
-          ? 'This email is already registered.'
-          : status === 401
-          ? 'Check your email and password.'
-          : problem(e),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  const {
+    mode,
+    email,
+    setEmail,
+    name,
+    setName,
+    values,
+    password,
+    error,
+    report,
+    message,
+    busy,
+    setBusy,
+    switchTo,
+    submit,
+  } = useLogin(() => navigation.goBack());
   return (
     <Page back action={<Brand />}>
       <View style={[s.fieldGroup, s.ruleRow]}>

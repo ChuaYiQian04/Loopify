@@ -1,14 +1,12 @@
+import { useCatalogue } from '../hooks/useMarketplace';
 import { Text, View } from 'react-native';
-import { type Catalogue } from '../api';
 import { navigation } from '../navigation';
-import { useResource } from '../session';
+
 import { Products } from './Products';
 import { Button, State, s } from './ui';
 
 export function SimilarItems({ id, category }: { id: number; category: string }) {
-  const { data, error, refresh } = useResource<Catalogue>(
-    '/listings?category=' + encodeURIComponent(category),
-  );
+  const { data, error, refresh } = useCatalogue({ category });
   const items = data?.items.filter((item) => item.id !== id).slice(0, 4);
   if (items && !items.length) return null;
   return (
@@ -16,11 +14,7 @@ export function SimilarItems({ id, category }: { id: number; category: string })
       <Text accessibilityRole="header" style={s.heading}>
         Similar items
       </Text>
-      {items ? (
-        <Products items={items} refresh={refresh} />
-      ) : (
-        <State error={error} refresh={refresh} />
-      )}
+      {items ? <Products items={items} /> : <State error={error} refresh={refresh} />}
       <Button
         label="Browse similar items"
         kind="secondary"

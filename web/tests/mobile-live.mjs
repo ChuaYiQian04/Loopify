@@ -52,7 +52,9 @@ try {
     }
     await route.fulfill({ response })
   }
-  await page.route('**/api/**', routeApi)
+  // Only proxy backend routes. Vite also serves modules under /src/api/.
+  const apiRoutes = /^https?:\/\/[^/]+\/api\//
+  await page.route(apiRoutes, routeApi)
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const tab = (name) => page.getByRole('tab', { name, exact: true }).click()
   const visible = (text) =>
@@ -263,7 +265,7 @@ try {
   await isolateSocket(seller)
   seller.on('pageerror', (error) => errors.push(error.message))
   seller.setDefaultTimeout(12000)
-  await seller.route('**/api/**', routeApi)
+  await seller.route(apiRoutes, routeApi)
   const respond = (name) => seller.getByRole('button', { name, exact: true }).click()
   await seller.goto('http://localhost:4173')
   await seller.getByRole('tab', { name: 'Account' }).click()

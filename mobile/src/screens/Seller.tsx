@@ -1,35 +1,22 @@
+import { useSeller } from '../hooks/useMarketplace';
 import { ProfileBlock } from '../components/BlockButton';
 import { ShareLink } from '../components/ShareLink';
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
-import { media, type Catalogue } from '../api';
+import { media } from '../api/client';
 import { navigation } from '../navigation';
-import { useResource, useSession } from '../session';
-import type { Review } from '../purchase';
+import { useSession } from '../session';
 import { Button, Page, Initial, s, State } from '../components/ui';
 import { Products, Pagination } from '../components/Products';
 import { ReviewRow } from '../components/Reviews';
-
-type Profile = {
-  name: string;
-  avatar: string | null;
-  bio: string | null;
-  joined: string;
-  active: number;
-  sold: number;
-};
-type Ratings = { count: number; average: number | null; recent: (Review & { reviewer: string })[] };
 
 export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller'>) {
   const { user } = useSession();
   const { id } = route.params;
   const [page, change] = useState(1);
-  const { data, error, refresh } = useResource<Catalogue & { sellerProfile: Profile | null }>(
-    '/listings?seller=' + id + '&page=' + page,
-  );
-  const ratings = useResource<Ratings>('/reviews/' + id);
+  const { data, error, refresh, ratings } = useSeller(id, page);
   const profile = data?.sellerProfile;
   return (
     <Page back title="Seller profile">
@@ -77,7 +64,7 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
             <Text style={s.heading}>Active listings</Text>
           </View>
           {data.items.length ? (
-            <Products editorial={data.items.length === 1} items={data.items} refresh={refresh} />
+            <Products editorial={data.items.length === 1} items={data.items} />
           ) : (
             <Text style={s.muted}>No active listings.</Text>
           )}

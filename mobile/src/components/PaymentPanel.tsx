@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { usePayment } from '../hooks/usePayment';
 import { Text, View } from 'react-native';
-import { request, money } from '../api';
-import { useResource } from '../session';
-import { stamp, requestKey } from '../format';
-import { methods, type Order, type Attempt, type PaymentMethod } from '../purchase';
+import { money } from '../format';
+
+import { stamp } from '../format';
+import { methods, type Order, type PaymentMethod } from '../purchase';
 import { Button, State, s } from './ui';
 import { Option } from './PurchaseSummary';
 
@@ -13,83 +13,23 @@ const labels = {
   INITIATED: 'In progress',
   CANCELLED: 'Cancelled',
 };
-export function PaymentPanel({
-  order,
-  refresh,
-  cancel,
-}: {
-  order: Order;
-  refresh: () => void;
-  cancel: () => void;
-}) {
-  const path = '/orders/' + order.id + '/payments';
-  const history = useResource<Attempt[]>(path);
-  const [method, select] = useState<PaymentMethod>('SIMULATED_CARD');
-  const [confirmRefund, askRefund] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, report] = useState('');
-  const retry = useRef<{ key: string; method: PaymentMethod; previous?: string } | null>(null);
-  const latest = history.data?.[0];
-  const pending = latest?.status === 'INITIATED' ? latest : undefined;
-  const paying =
-    order.status === 'PENDING_PAYMENT' &&
-    latest?.status !== 'SUCCEEDED' &&
-    latest?.status !== 'CANCELLED' &&
-    Date.parse(order.due) > Date.now();
-  const canRefund =
-    order.status === 'PAID' &&
-    order.delivery?.status === 'PREPARING' &&
-    latest?.status === 'SUCCEEDED' &&
-    latest.refund === 'NONE';
-  const resumeRefund =
-    order.status === 'REFUND_PENDING' &&
-    latest?.status === 'SUCCEEDED' &&
-    (latest.refund === 'PENDING' || latest.refund === 'FAILED');
-  async function refund(outcome: 'SUCCEEDED' | 'FAILED') {
-    if (busy || history.loading || !latest || !(resumeRefund || (confirmRefund && canRefund)))
-      return;
-    setBusy(true);
-    report('');
-    const url = path + '/' + encodeURIComponent(latest.reference) + '/refund';
-    try {
-      if (canRefund) await request(url, 'POST');
-      await request(url + '/result', 'POST', { outcome });
-      askRefund(false);
-    } catch {
-      report('Could not verify the refund. Check the order status and payment history.');
-    } finally {
-      history.refresh();
-      refresh();
-      setBusy(false);
-    }
-  }
-  async function pay(outcome: 'SUCCEEDED' | 'FAILED') {
-    if (busy || !paying || history.loading) return;
-    setBusy(true);
-    report('');
-    try {
-      // A newly recorded decline ends the previous attempt even if its response was lost.
-      if (retry.current?.method !== method || retry.current.previous !== latest?.reference)
-        retry.current = { key: requestKey(), method, previous: latest?.reference };
-      const attempt =
-        pending ?? (await request<Attempt>(path, 'POST', { key: retry.current.key, method }));
-      if (attempt.status === 'INITIATED')
-        await request<Attempt>(
-          path + '/' + encodeURIComponent(attempt.reference) + '/result',
-          'POST',
-          { outcome },
-        );
-      retry.current = null;
-    } catch {
-      report(
-        'Could not confirm the payment. Check the latest payment history before trying again.',
-      );
-    } finally {
-      history.refresh();
-      refresh();
-      setBusy(false);
-    }
-  }
+export function PaymentPanel({ order, cancel }: { order: Order; cancel: () => void }) {
+  const {
+    history,
+    method,
+    select,
+    confirmRefund,
+    askRefund,
+    busy,
+    error,
+    latest,
+    pending,
+    paying,
+    canRefund,
+    resumeRefund,
+    refund,
+    pay,
+  } = usePayment(order);
   if (!history.data) return <State error={history.error} refresh={history.refresh} />;
   return (
     <View style={s.group}>

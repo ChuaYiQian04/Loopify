@@ -1,10 +1,11 @@
+import { useInbox } from '../hooks/useChat';
 import { stamp } from '../format';
 import { Pressable, Text, View, Image } from 'react-native';
 import { MessageCircle } from 'lucide-react-native';
 import { navigation } from '../navigation';
 import { useSession } from '../session';
-import { media } from '../api';
-import { useFeed, type Summary } from '../chat';
+import { media } from '../api/client';
+
 import { Page, s, State, Empty, Gate, color } from '../components/ui';
 
 export default function Inbox() {
@@ -16,7 +17,7 @@ export default function Inbox() {
   );
 }
 function Rows() {
-  const { data, error, refresh } = useFeed<Summary[]>('/conversations');
+  const { data, error, refresh } = useInbox();
   if (!data) return <State error={error} refresh={refresh} />;
   return (
     <>

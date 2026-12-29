@@ -1,5 +1,5 @@
-import type { Listing } from './api';
-import type { Address } from './screens/Addresses';
+import type { Listing } from './types/listing';
+import type { Address } from './types/user';
 
 export type Line = Pick<
   Listing,

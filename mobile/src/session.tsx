@@ -1,12 +1,15 @@
 import { LiveProvider } from './live';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import * as api from './api';
+import { useQueryClient } from '@tanstack/react-query';
+import { userService } from './services/userService';
+import { problem } from './utils/errors';
+import type { Profile, Login } from './types/user';
+import * as api from './api/client';
 
 type SessionState = {
-  user?: api.Profile;
-  signIn: (input: api.Login) => Promise<void>;
-  updateUser: (profile: api.Profile) => void;
+  user?: Profile;
+  signIn: (input: Login) => Promise<void>;
+  updateUser: (profile: Profile) => void;
   signOut: () => Promise<void>;
 };
 const Session = createContext<SessionState | null>(null);
@@ -22,7 +25,12 @@ export function SessionProvider({
   loading: ReactNode;
   failure: (message: string, retry: () => void, clear: () => void) => ReactNode;
 }) {
-  const [user, setUser] = useState<api.Profile>();
+  const client = useQueryClient();
+  const clear = useCallback(() => {
+    client.clear();
+    setUser(undefined);
+  }, [client]);
+  const [user, setUser] = useState<Profile>();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
@@ -30,30 +38,32 @@ export function SessionProvider({
     let here = true;
     async function start() {
       try {
-        const active = await api.restore(() => setUser(undefined));
-        const profile = active ? await api.request<api.Profile>('/users/me') : undefined;
+        const active = await api.restore(clear);
+        const profile = active ? await userService.profile() : undefined;
         if (here) {
           setUser(profile);
           setReady(true);
         }
       } catch (e) {
-        if (here) setError(api.problem(e));
+        if (here) setError(problem(e));
       }
     }
     start();
     return () => {
       here = false;
     };
-  }, [attempt]);
-  function updateUser(profile: api.Profile) {
+  }, [attempt, clear]);
+  function updateUser(profile: Profile) {
     setUser((current) =>
       current?.id === profile.id && current.version <= profile.version ? profile : current,
     );
   }
-  async function signIn(input: api.Login) {
+  async function signIn(input: Login) {
     await api.login(input);
     try {
-      setUser(await api.request<api.Profile>('/users/me'));
+      const profile = await userService.profile();
+      client.clear();
+      setUser(profile);
     } catch (e) {
       await api.logout().catch(() => {});
       throw e;
@@ -63,7 +73,7 @@ export function SessionProvider({
     try {
       await api.logout();
     } finally {
-      setUser(undefined);
+      clear();
     }
   }
   if (!ready)
@@ -87,42 +97,4 @@ export function SessionProvider({
       <LiveProvider userId={user?.id}>{children}</LiveProvider>
     </Session.Provider>
   );
-}
-
-// Refresh when returning from details or switching accounts. Never render another member's data.
-export function useResource<T>(path: string | null, signal = 0) {
-  const { user } = useSession();
-  const [localRevision, reload] = useState(0);
-  const revision = localRevision + signal;
-  const key = JSON.stringify([path, user?.id]);
-  const [result, set] = useState<{ key: string; revision: number; data?: T; error?: string }>();
-  const [loading, setLoading] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (!path) return;
-      let active = true;
-      setLoading(true);
-      api
-        .request<T>(path)
-        .then((data) => {
-          if (active) set({ key, revision, data });
-        })
-        .catch((e) => {
-          if (active) set({ key, revision, error: api.problem(e) });
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-      return () => {
-        active = false;
-      };
-    }, [key, path, revision]),
-  );
-  const current = result?.key === key ? result : undefined;
-  return {
-    data: current?.data,
-    error: current?.revision === revision ? current.error : undefined,
-    loading,
-    refresh: () => reload((n) => n + 1),
-  };
 }

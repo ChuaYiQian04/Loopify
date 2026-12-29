@@ -1,10 +1,12 @@
+import { useInventory, useRemoveListing } from '../hooks/useMarketplace';
 import { useState } from 'react';
 import { Text, View, RefreshControl } from 'react-native';
 import { Plus, Pencil, Trash2 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
-import { money, request, problem } from '../api';
-import { useSession, useResource } from '../session';
+import { money } from '../format';
+import { problem } from '../utils/errors';
+import { useSession } from '../session';
 import { Button, Gate, IconButton, Page, s, State } from '../components/ui';
 import { OwnerPhoto } from '../components/OwnerPhoto';
 import { statuses, type OwnedListing } from '../selling';
@@ -23,11 +25,10 @@ export default function MyListings({ route }: NativeStackScreenProps<Routes, 'My
 
 function Inventory({ create }: { create?: boolean }) {
   const [editor, edit] = useState<OwnedListing | 'new' | undefined>(create ? 'new' : undefined);
-  const { data, error, refresh, loading } = useResource<OwnedListing[]>(
-    editor ? null : '/users/me/listings',
-  );
+  const { data, error, refresh, loading } = useInventory(!editor);
+  const removeListing = useRemoveListing();
   const [confirm, ask] = useState<number>();
-  const [busy, setBusy] = useState(false);
+  const { busy } = removeListing;
   const [message, notify] = useState('');
   const [failure, report] = useState('');
   function open(item?: OwnedListing | 'new', notice = '') {
@@ -38,17 +39,14 @@ function Inventory({ create }: { create?: boolean }) {
   }
   async function remove(item: OwnedListing) {
     if (busy) return;
-    setBusy(true);
+
     try {
-      await request('/listings/' + item.id + '?version=' + item.version, 'DELETE');
+      await removeListing.run(item);
       open(undefined, 'Listing deleted.');
     } catch (e) {
       ask(undefined);
       notify('');
       report(problem(e));
-    } finally {
-      setBusy(false);
-      refresh();
     }
   }
   if (editor)

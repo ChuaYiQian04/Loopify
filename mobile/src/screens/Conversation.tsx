@@ -1,5 +1,6 @@
+import { useConversation } from '../hooks/useChat';
 import { BlockButton } from '../components/BlockButton';
-import { stamp, requestKey } from '../format';
+import { stamp } from '../format';
 import { useState, useRef } from 'react';
 import {
   FlatList,
@@ -18,16 +19,8 @@ import type {
 } from '@react-navigation/native-stack';
 import { ChevronLeft, Send } from 'lucide-react-native';
 import { useSession } from '../session';
-import { request, money, problem } from '../api';
-import {
-  useFeed,
-  mergeThread,
-  markRead,
-  instant,
-  verbs,
-  type Thread,
-  type Activity,
-} from '../chat';
+import { money } from '../format';
+import { instant, verbs, type Activity } from '../chat';
 import { Button, IconButton, s, color, Gate, Page, State } from '../components/ui';
 import { OfferPanel } from '../components/OfferPanel';
 import type { Routes } from '../navigation';
@@ -75,13 +68,17 @@ export default function Conversation({ route }: NativeStackScreenProps<Routes, '
 function Chat({ id, userId }: { id: number; userId: number }) {
   const navigation = useNavigation<NativeStackNavigationProp<Routes, 'Conversation'>>();
   const focused = useIsFocused();
-  const path = '/conversations/' + id;
-  const { data, error, refresh, set } = useFeed<Thread>(path, mergeThread, markRead);
+  const {
+    data,
+    error,
+    refresh,
+    busy,
+    older,
+    earlier,
+    failure,
+    send: sendMessage,
+  } = useConversation(id, userId);
   const [draft, write] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [older, loading] = useState(false);
-  const [failure, report] = useState('');
-  const retry = useRef<{ key: string; body: string } | null>(null);
   const list = useRef<FlatList<Activity>>(null);
   if (!data)
     return (
@@ -91,41 +88,11 @@ function Chat({ id, userId }: { id: number; userId: number }) {
     );
   const { conversation: c, offer, events } = data;
   const blocked = c.blockedByMe || c.blockedMe;
-  async function earlier() {
-    const before = events[0]?.at;
-    if (!before || older) return;
-    loading(true);
-    report('');
-    try {
-      const page = await request<Thread>(path + '?before=' + encodeURIComponent(before));
-      set((prev) =>
-        prev && prev.events[0]?.at === before
-          ? { ...prev, more: page.more, events: [...page.events, ...prev.events] }
-          : prev,
-      );
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      loading(false);
-    }
-  }
-  async function send() {
-    const body = draft.trim();
-    if (busy || !body) return;
-    if (retry.current?.body !== body) retry.current = { body, key: requestKey() };
-    setBusy(true);
-    report('');
-    try {
-      await request(path + '/messages', 'POST', retry.current);
-      retry.current = null;
+  function send() {
+    sendMessage(draft, () => {
       write('');
       list.current?.scrollToOffset({ offset: 0 });
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      setBusy(false);
-      refresh();
-    }
+    });
   }
   function bubble({ item }: { item: Activity }) {
     const own = item.actor === userId;
@@ -177,10 +144,9 @@ function Chat({ id, userId }: { id: number; userId: number }) {
           <BlockButton
             key={String(c.blockedByMe)}
             chat
-            path={path + '/block'}
+            target={{ conversationId: id }}
             name={c.name}
             blocked={c.blockedByMe}
-            refresh={refresh}
             disabled={busy}
           />
         </View>
@@ -214,7 +180,6 @@ function Chat({ id, userId }: { id: number; userId: number }) {
               key={offer ? offer.id + '-' + offer.version : 'new'}
               thread={data}
               userId={userId}
-              refresh={refresh}
               cart={() => {
                 if (navigation.isFocused()) navigation.popTo('Tabs', { screen: 'Cart' });
               }}

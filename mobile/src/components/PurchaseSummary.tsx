@@ -1,7 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { CheckCircle2, Circle, Square, SquareCheck } from 'lucide-react-native';
 import { s, color } from './ui';
-import { money } from '../api';
+import { money } from '../format';
 
 export function Summary({ subtotal, shipping }: { subtotal: number; shipping: number }) {
   return (

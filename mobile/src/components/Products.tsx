@@ -1,36 +1,19 @@
+import { useFavourite } from '../hooks/useMarketplace';
 import { StackActions } from '@react-navigation/native';
-import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { navigation } from '../navigation';
 import { Heart, MapPin } from 'lucide-react-native';
-import { request, problem, money, type Listing } from '../api';
+import { money } from '../format';
+import { type Listing } from '../types/listing';
 import { useSession } from '../session';
 import { Button, IconButton, Photo, s, color } from './ui';
 
-export function Favourite({
-  item,
-  refresh,
-  floating = false,
-}: {
-  floating?: boolean;
-  item: Listing;
-  refresh: () => void;
-}) {
+export function Favourite({ item, floating = false }: { floating?: boolean; item: Listing }) {
   const { user } = useSession();
-  const [busy, set] = useState(false);
-  const [error, report] = useState('');
-  async function toggle() {
+  const { busy, error, submit } = useFavourite();
+  function toggle() {
     if (!user) return navigation.navigate('Login');
-    set(true);
-    report('');
-    try {
-      await request('/listings/' + item.id + '/favourite', item.saved ? 'DELETE' : 'PUT');
-      refresh();
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      set(false);
-    }
+    submit({ id: item.id, saved: item.saved });
   }
   return (
     <View>
@@ -63,12 +46,10 @@ const styles = StyleSheet.create({
 });
 export function Products({
   items,
-  refresh,
   list = false,
   editorial = false,
 }: {
   items: Listing[];
-  refresh: () => void;
   list?: boolean;
   editorial?: boolean;
 }) {
@@ -114,7 +95,7 @@ export function Products({
               </View>
             </Pressable>
             <View style={!list && s.heart}>
-              <Favourite floating={!list} item={item} refresh={refresh} />
+              <Favourite floating={!list} item={item} />
             </View>
           </View>
         );

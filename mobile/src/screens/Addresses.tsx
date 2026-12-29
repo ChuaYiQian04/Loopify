@@ -1,42 +1,14 @@
+import { useAddressForm } from '../hooks/useAddressForm';
+import { useAddresses, useDeleteAddress } from '../hooks/useAccount';
+import type { Address } from '../types/user';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { MapPin, Plus } from 'lucide-react-native';
-import { request, type Profile } from '../api';
-import { useSession, useResource } from '../session';
+import { type Profile } from '../types/user';
+import { useSession } from '../session';
 import { Button, Page, Gate, State, Field, s, color } from '../components/ui';
-import { accountError, stale, validPhone } from '../account';
-
-const path = '/users/me/addresses';
-const fields = [
-  ['label', 'Address label', 40],
-  ['recipientName', 'Recipient name', 100],
-  ['phone', 'Phone', 32],
-  ['line1', 'Address line 1', 255],
-  ['line2', 'Address line 2 (optional)', 255],
-  ['city', 'City', 100],
-  ['stateRegion', 'State or region', 100],
-  ['postalCode', 'Postcode', 20],
-  ['countryCode', 'Country code', 2],
-] as const;
-type Draft = Record<(typeof fields)[number][0], string>;
-export type Address = Omit<Draft, 'line2'> & {
-  id: number;
-  updatedAt: string;
-  line2: string | null;
-};
-function empty(user: Profile): Draft {
-  return {
-    label: '',
-    recipientName: user.displayName,
-    phone: user.phone || '',
-    line1: '',
-    line2: '',
-    city: '',
-    stateRegion: '',
-    postalCode: '',
-    countryCode: 'MY',
-  };
-}
+import { accountError } from '../utils/errors';
+import { stale } from '../utils/errors';
 
 export default function Addresses() {
   const { user } = useSession();
@@ -49,10 +21,11 @@ export default function Addresses() {
   );
 }
 function Book({ user }: { user: Profile }) {
-  const { data, error, refresh, loading } = useResource<Address[]>(path);
+  const { data, error, refresh, loading } = useAddresses();
+  const deletion = useDeleteAddress();
   const [editing, edit] = useState<Address | 'new'>();
   const [pending, confirm] = useState<number>();
-  const [busy, setBusy] = useState(false);
+  const { busy } = deletion;
   const [issue, report] = useState('');
   const [notice, notify] = useState('');
   function reset() {
@@ -63,24 +36,17 @@ function Book({ user }: { user: Profile }) {
   }
   async function remove(address: Address) {
     if (busy) return;
-    setBusy(true);
+
     report('');
     try {
-      await request(
-        path + '/' + address.id + '?updatedAt=' + encodeURIComponent(address.updatedAt),
-        'DELETE',
-      );
+      await deletion.run(address);
       reset();
-      refresh();
       notify('Address deleted.');
     } catch (e) {
       if (stale(e)) {
         confirm(undefined);
-        refresh();
         report('The address changed. Check the latest details before deleting.');
       } else report(accountError(e));
-    } finally {
-      setBusy(false);
     }
   }
   if (editing)
@@ -91,7 +57,6 @@ function Book({ user }: { user: Profile }) {
         cancel={reset}
         finish={(message) => {
           reset();
-          refresh();
           notify(message);
         }}
       />
@@ -189,42 +154,11 @@ function AddressEditor({
   cancel: () => void;
   finish: (message: string) => void;
 }) {
-  const [draft, set] = useState<Draft>(() =>
-    address ? { ...address, line2: address.line2 || '' } : empty(user),
+  const { fields, draft, set, busy, error, conflict, submit } = useAddressForm(
+    user,
+    address,
+    finish,
   );
-  const [busy, setBusy] = useState(false);
-  const [error, report] = useState('');
-  const [conflict, setConflict] = useState(false);
-  async function submit() {
-    if (busy) return;
-    const input = empty(user);
-    for (const [key, label] of fields) {
-      input[key] = draft[key].trim();
-      if (!input[key] && key !== 'line2')
-        return report('Enter a value for ' + label.toLowerCase() + '.');
-    }
-    if (!validPhone(input.phone)) return report('Enter a phone number with 7 to 15 digits.');
-    input.countryCode = input.countryCode.toUpperCase();
-    if (!/^[A-Z]{2}$/.test(input.countryCode))
-      return report('Use a two-letter country code, such as MY.');
-    if (input.countryCode === 'MY' && !/^\d{5}$/.test(input.postalCode))
-      return report('Enter a five-digit Malaysian postcode.');
-    report('');
-    setBusy(true);
-    try {
-      if (address)
-        await request(path + '/' + address.id, 'PUT', { ...input, updatedAt: address.updatedAt });
-      else await request(path, 'POST', input);
-      finish('Address saved.');
-    } catch (e) {
-      if (stale(e)) {
-        setConflict(true);
-        report('This address changed elsewhere. Reload the list before editing again.');
-      } else report(accountError(e));
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <Page back onBack={cancel} title={address ? 'Edit address' : 'Add address'}>
       <Text style={s.heading}>Recipient</Text>

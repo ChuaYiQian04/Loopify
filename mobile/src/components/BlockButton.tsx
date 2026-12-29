@@ -1,9 +1,9 @@
+import { useBlockUser, useBlockStatus } from '../hooks/useBlockUser';
+import type { BlockTarget } from '../services/userService';
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ban, LockOpen } from 'lucide-react-native';
-import { request, problem } from '../api';
-import { useLive } from '../live';
-import { useResource } from '../session';
+
 import { Button, color, s } from './ui';
 
 const styles = StyleSheet.create({
@@ -26,36 +26,21 @@ const styles = StyleSheet.create({
 });
 
 type Props = {
-  path: string;
+  target: BlockTarget;
   name: string;
   blocked: boolean;
-  refresh: () => void;
+
   chat?: boolean;
   disabled?: boolean;
 };
-export function BlockButton({ path, name, blocked, refresh, chat, disabled }: Props) {
+export function BlockButton({ target, name, blocked, chat, disabled }: Props) {
   const [open, show] = useState(false);
-  const [busy, wait] = useState(false);
-  const [error, report] = useState('');
+  const { busy, error, confirm, reset } = useBlockUser(target, blocked);
   const action = blocked ? 'Unblock' : 'Block';
   function cancel() {
     if (!busy) {
       show(false);
-      report('');
-    }
-  }
-  async function confirm() {
-    if (busy) return;
-    wait(true);
-    report('');
-    try {
-      await request(path, blocked ? 'DELETE' : 'PUT');
-      show(false);
-      refresh();
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      wait(false);
+      reset();
     }
   }
   return (
@@ -89,7 +74,7 @@ export function BlockButton({ path, name, blocked, refresh, chat, disabled }: Pr
                   label={'Confirm ' + action.toLowerCase()}
                   disabled={busy}
                   kind={blocked ? 'primary' : 'danger'}
-                  onPress={confirm}
+                  onPress={() => confirm(() => show(false))}
                 />
                 <Button label="Cancel" kind="plain" disabled={busy} onPress={cancel} />
               </ScrollView>
@@ -102,12 +87,8 @@ export function BlockButton({ path, name, blocked, refresh, chat, disabled }: Pr
 }
 
 export function ProfileBlock({ id, name }: { id: number; name: string }) {
-  const path = '/users/me/blocks/' + id;
-  const { inbox } = useLive();
-  const { data, error, refresh } = useResource<boolean>(path, inbox);
+  const { data, error, refresh } = useBlockStatus(id);
   if (error) return <Button kind="plain" label="Retry block status" onPress={refresh} />;
   if (data === undefined) return <Text style={s.muted}>Checking block status…</Text>;
-  return (
-    <BlockButton key={String(data)} name={name} path={path} blocked={data} refresh={refresh} />
-  );
+  return <BlockButton key={String(data)} name={name} target={{ userId: id }} blocked={data} />;
 }

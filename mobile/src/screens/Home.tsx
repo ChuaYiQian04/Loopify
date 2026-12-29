@@ -1,11 +1,11 @@
+import { useCatalogue } from '../hooks/useMarketplace';
 import { hero } from '../images';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { navigation } from '../navigation';
 import { Plus, MessagesSquare, Bell, Search, ArrowRight } from 'lucide-react-native';
-import { type Catalogue } from '../api';
 import { useLive } from '../live';
-import { useResource, useSession } from '../session';
+import { useSession } from '../session';
 import { Page, s, color, Button, State, Brand, font, IconButton } from '../components/ui';
 import { Products } from '../components/Products';
 
@@ -74,7 +74,7 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const { user } = useSession();
   const { unread } = useLive();
-  const { data, error, loading, refresh } = useResource<Catalogue>('/listings');
+  const { data, error, loading, refresh } = useCatalogue();
   return (
     <Page refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}>
       <View style={styles.header}>
@@ -165,7 +165,7 @@ export default function Home() {
               </Pressable>
             </View>
             {data.items.length ? (
-              <Products editorial items={data.items} refresh={refresh} />
+              <Products editorial items={data.items} />
             ) : (
               <Text style={s.body}>No listings yet. Pull down to refresh.</Text>
             )}

@@ -1,4 +1,4 @@
-import type { Listing } from './api';
+import type { Listing } from './types/listing';
 export type Category = { id: number; parentId: number | null; name: string };
 export const conditions = {
   BRAND_NEW: 'Brand new',

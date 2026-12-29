@@ -15,7 +15,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { navigation } from '../navigation';
 import { ChevronLeft, UserRound, ImageOff, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { media } from '../api';
+import { media } from '../api/client';
 
 import { s, color } from './theme';
 import { logo } from '../images';

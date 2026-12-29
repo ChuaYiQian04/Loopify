@@ -1,9 +1,10 @@
+import { useOffer } from '../hooks/useChat';
 import { stamp } from '../format';
 import { useState } from 'react';
 import { Text, View, ScrollView, StyleSheet } from 'react-native';
 import { Tag } from 'lucide-react-native';
-import { request, money } from '../api';
-import { accountError } from '../account';
+import { money } from '../format';
+import { accountError } from '../utils/errors';
 import { type Thread } from '../chat';
 import { validAmount } from '../selling';
 import { Button, Field, s } from './ui';
@@ -20,13 +21,13 @@ const styles = StyleSheet.create({
   panel: { maxHeight: '65%' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
 });
-type Props = { thread: Thread; userId: number; refresh: () => void; cart: () => void };
-export function OfferPanel({ thread, userId, refresh, cart }: Props) {
+type Props = { thread: Thread; userId: number; cart: () => void };
+export function OfferPanel({ thread, userId, cart }: Props) {
   const { conversation: c, offer } = thread;
   const [action, select] = useState<Action>();
   const [amount, price] = useState('');
   const [note, write] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, send, addItem } = useOffer(c.id);
   const [error, report] = useState('');
   const pricing = action === 'PROPOSE' || action === 'COUNTER';
   const mine = offer?.proposer === userId;
@@ -38,10 +39,10 @@ export function OfferPanel({ thread, userId, refresh, cart }: Props) {
     if (busy || !action) return;
     if (pricing && (!validAmount(amount) || Number(amount) <= 0))
       return report('Enter a positive amount with up to two decimal places.');
-    setBusy(true);
+
     report('');
     try {
-      await request('/conversations/' + c.id + '/offers', 'POST', {
+      await send({
         action,
         amount: pricing ? Number(amount) : undefined,
         note: note.trim(),
@@ -51,22 +52,15 @@ export function OfferPanel({ thread, userId, refresh, cart }: Props) {
       select(undefined);
     } catch (e) {
       report(accountError(e));
-    } finally {
-      setBusy(false);
-      refresh();
     }
   }
   async function add() {
-    setBusy(true);
     report('');
     try {
-      await request('/cart/' + c.listingId, 'PUT');
+      await addItem(c.listingId);
       cart();
     } catch (e) {
       report(accountError(e));
-      refresh();
-    } finally {
-      setBusy(false);
     }
   }
   function option(key: Action) {

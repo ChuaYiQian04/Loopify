@@ -1,9 +1,3 @@
-import { useLive } from './live';
-import { useCallback, useState } from 'react';
-import { AppState } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { problem, request } from './api';
-
 export type Summary = {
   id: number;
   title: string;
@@ -65,55 +59,4 @@ export function mergeThread(previous: Thread | undefined, latest: Thread) {
     more: previous.more,
     events: [...previous.events.slice(0, overlap), ...latest.events],
   };
-}
-
-// Screens key the feed by account and conversation. Stop polling on blur or background.
-export function useFeed<T>(
-  path: string,
-  merge?: (prev: T | undefined, next: T) => T,
-  onVisible?: (data: T) => void,
-) {
-  const { inbox } = useLive();
-  const [data, set] = useState<T>();
-  const [error, report] = useState('');
-  const [revision, bump] = useState(0);
-  const refresh = useCallback(() => bump((n) => n + 1), []);
-  useFocusEffect(
-    useCallback(() => {
-      let generation = revision + inbox;
-      let timer: ReturnType<typeof setTimeout>;
-      async function load(current: number) {
-        try {
-          const next = await request<T>(path);
-          if (current !== generation) return;
-          set((prev) => (merge ? merge(prev, next) : next));
-          report('');
-          onVisible?.(next);
-        } catch (e) {
-          if (current === generation) report(problem(e));
-        } finally {
-          if (current === generation) timer = setTimeout(() => load(current), 5000);
-        }
-      }
-      function stop() {
-        generation++;
-        clearTimeout(timer);
-      }
-      const listener = AppState.addEventListener('change', (state) => {
-        stop();
-        if (state === 'active') load(generation);
-      });
-      if (!AppState.currentState || AppState.currentState === 'active') load(generation);
-      return () => {
-        stop();
-        listener.remove();
-      };
-    }, [path, merge, onVisible, revision, inbox]),
-  );
-  return { data, error, refresh, set };
-}
-
-export function markRead({ conversation: c }: Thread) {
-  if (c.unread)
-    request('/conversations/' + c.id + '/read', 'PUT', { through: c.updatedAt }).catch(() => {});
 }

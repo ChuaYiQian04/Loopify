@@ -1,13 +1,10 @@
-import { useState } from 'react';
+import { useListingForm } from '../hooks/useListingForm';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { ImagePlus, X, Check, ChevronDown } from 'lucide-react-native';
 import { Page, Button, Field, State, IconButton, s, color } from '../components/ui';
 import { OwnerPhoto } from '../components/OwnerPhoto';
-import { request } from '../api';
-import { accountError, stale } from '../account';
-import { useResource } from '../session';
-import { photoForm, pickPhotos, type Upload } from '../photos';
-import { conditions, validAmount, type OwnedListing, type Category } from '../selling';
+
+import { conditions, type OwnedListing } from '../selling';
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -45,87 +42,44 @@ function Choice({
 
 type Props = { item?: OwnedListing; done: (message?: string) => void };
 export default function ListingEditor({ item, done }: Props) {
-  const draft = !item || item.status === 'DRAFT';
-  const { data: categories, error: loadError, refresh } = useResource<Category[]>('/categories');
-  const [categoryId, select] = useState(item?.categoryId);
-  const [expanded, expand] = useState(false);
-  const [condition, setCondition] = useState(item?.condition ?? '');
-  const [title, setTitle] = useState(item?.title ?? '');
-  const [description, describe] = useState(item?.description ?? '');
-  const [price, setPrice] = useState(item?.price.toFixed(2) ?? '');
-  const [city, setCity] = useState(item?.city ?? '');
-  const [region, setRegion] = useState(item?.stateRegion ?? '');
-  const [pickup, setPickup] = useState(item?.pickup ?? true);
-  const [courier, setCourier] = useState(item?.courier ?? false);
-  const [fee, setFee] = useState(item?.courierFee.toFixed(2) ?? '0');
-  const [photos, setPhotos] = useState<(Upload | string)[]>(item?.images ?? []);
-  const [error, report] = useState('');
-  const [photoError, reportPhoto] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [conflict, setConflict] = useState(false);
-  const category = categories?.find((c) => c.id === categoryId);
-  const unavailable = !draft && !category;
-  async function addPhotos() {
-    reportPhoto('');
-    try {
-      const added = await pickPhotos(6 - photos.length, 1920);
-      if (added.length) setPhotos((current) => [...current, ...added].slice(0, 6));
-    } catch (e) {
-      reportPhoto(e instanceof Error ? e.message : 'Could not open your photos.');
-    }
-  }
-  async function submit(status: 'DRAFT' | 'ACTIVE' | 'INACTIVE') {
-    if (busy || conflict) return;
-    if (!title.trim() || !description.trim()) return report('Enter a title and description.');
-    if (!category && status !== 'INACTIVE') return report('Choose an available category.');
-    if (!condition) return report('Choose the item condition.');
-    if (!validAmount(price) || Number(price) <= 0)
-      return report('Enter a positive price with up to two decimal places.');
-    if (!city.trim() || !region.trim()) return report('Enter your city and state or region.');
-    if (!pickup && !courier) return report('Choose self-pickup, courier or both.');
-    if (courier && !validAmount(fee))
-      return report('Enter a courier fee of zero or more with up to two decimal places.');
-    if (status === 'ACTIVE' && !photos.length)
-      return report('Add a cover photo before publishing.');
-    setBusy(true);
-    report('');
-    try {
-      const form = await photoForm(
-        'listing',
-        {
-          title: title.trim(),
-          description: description.trim(),
-          categoryId,
-          condition,
-          price: Number(price),
-          city: city.trim(),
-          stateRegion: region.trim(),
-          pickup,
-          courier,
-          courierFee: courier ? Number(fee) : 0,
-          status,
-          version: item?.version ?? 0,
-          retained: photos.filter((p) => typeof p === 'string'),
-        },
-        photos.filter((p) => typeof p !== 'string'),
-      );
-      await request(item ? '/listings/' + item.id : '/listings', item ? 'PUT' : 'POST', form);
-      done(
-        status === 'DRAFT'
-          ? 'Draft saved.'
-          : status === 'ACTIVE' && item?.status !== 'ACTIVE'
-          ? 'Listing published.'
-          : status === 'INACTIVE' && item?.status === 'ACTIVE'
-          ? 'Listing paused.'
-          : 'Changes saved.',
-      );
-    } catch (e) {
-      report(accountError(e));
-      setConflict(stale(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const {
+    draft,
+    categories,
+    loadError,
+    refresh,
+    categoryId,
+    select,
+    expanded,
+    expand,
+    condition,
+    setCondition,
+    title,
+    setTitle,
+    description,
+    describe,
+    price,
+    setPrice,
+    city,
+    setCity,
+    region,
+    setRegion,
+    pickup,
+    setPickup,
+    courier,
+    setCourier,
+    fee,
+    setFee,
+    photos,
+    setPhotos,
+    error,
+    photoError,
+    busy,
+    conflict,
+    category,
+    unavailable,
+    addPhotos,
+    submit,
+  } = useListingForm(item, done);
   return (
     <Page
       back
@@ -293,7 +247,11 @@ export default function ListingEditor({ item, done }: Props) {
               <Button
                 kind="secondary"
                 label={
-                  draft ? 'Save draft' : item.status === 'ACTIVE' ? 'Pause listing' : 'Save changes'
+                  draft
+                    ? 'Save draft'
+                    : item?.status === 'ACTIVE'
+                    ? 'Pause listing'
+                    : 'Save changes'
                 }
                 disabled={busy}
                 onPress={() => submit(draft ? 'DRAFT' : 'INACTIVE')}

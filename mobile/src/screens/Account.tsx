@@ -1,6 +1,6 @@
+import { useAccountSession } from '../hooks/useAccountSession';
 import { MenuRow } from '../components/MenuRow';
 import { useLive } from '../live';
-import { useState } from 'react';
 import { Text, View, Image, StyleSheet } from 'react-native';
 import { navigation } from '../navigation';
 import {
@@ -17,35 +17,17 @@ import {
   MapPin,
   UserRoundPen,
 } from 'lucide-react-native';
-import { media } from '../api';
-import { useSession } from '../session';
+import { media } from '../api/client';
 import { Page, s, Initial, IconButton, Button, Gate, color } from '../components/ui';
 const styles = StyleSheet.create({
   group: { borderTopColor: color.line, borderTopWidth: 1 },
 });
 export default function Account() {
   const { unread } = useLive();
-  const { user, signOut } = useSession();
-  const [busy, set] = useState(false);
-  const [error, report] = useState('');
-  async function leave() {
-    set(true);
-    report('');
-    try {
-      await signOut();
-    } catch {
-      report('Could not confirm sign-out with the server.');
-    } finally {
-      set(false);
-    }
-  }
+  const { user, busy, error, leave } = useAccountSession();
   const resources = (
     <>
-      <MenuRow
-        icon={CircleHelp}
-        label="Help Centre"
-        onPress={() => navigation.navigate('Help')}
-      />
+      <MenuRow icon={CircleHelp} label="Help Centre" onPress={() => navigation.navigate('Help')} />
       <View style={s.line} />
       <MenuRow
         icon={BookOpen}

@@ -1,3 +1,4 @@
+import { useCatalogue } from '../hooks/useMarketplace';
 import { SearchOptions, type History } from './SearchOptions';
 import { useState } from 'react';
 import {
@@ -10,8 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Search, Heart, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react-native';
-import { type Catalogue } from '../api';
-import { useResource, useSession } from '../session';
+import { useSession } from '../session';
 import { Page, Empty, s, color, Button, State, Gate, Field, IconButton } from './ui';
 import { Pagination, Products } from './Products';
 type Options = Record<string, string>;
@@ -77,12 +77,7 @@ export function Browse({
   const [list, setList] = useState(false);
   const [page, go] = useState(1);
   const [expanded, toggle] = useState(false);
-  const args = new URLSearchParams({ page: String(page) });
-  if (saved) args.set('section', 'Favourites');
-  for (const [key, v] of Object.entries(filters)) if (v) args.set(key, v);
-  const { data, loading, refresh, error } = useResource<Catalogue>(
-    saved && !user ? null : '/listings?' + args.toString(),
-  );
+  const { data, loading, refresh, error } = useCatalogue({ ...filters, page }, saved);
   const [showOptions, show] = useState(false);
   function search(value: string, options = filters) {
     const q = value.trim();
@@ -255,7 +250,6 @@ export function Browse({
               list={list}
               key={user?.id}
               items={data.items}
-              refresh={refresh}
             />
           ) : (
             <Empty

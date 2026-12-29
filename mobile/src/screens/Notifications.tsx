@@ -1,23 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useNotifications } from '../hooks/useNotifications';
+import type { Notice } from '../types/notification';
 import { View, Text, Pressable } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
 import { navigation } from '../navigation';
 import { useSession } from '../session';
-import { useLive } from '../live';
-import { request, problem } from '../api';
 import { stamp } from '../format';
 import { Button, s, Page, Gate, State } from '../components/ui';
-
-type Notice = {
-  id: number;
-  title: string;
-  body: string;
-  destination: string | null;
-  target: number | null;
-  createdAt: string;
-  readAt: string | null;
-};
-type Result = { items: Notice[]; more: boolean; unread: number };
 
 export default function Notifications() {
   const { user } = useSession();
@@ -28,41 +15,9 @@ export default function Notifications() {
   );
 }
 function Centre() {
-  const { notifications, refresh } = useLive();
-  const [pages, set] = useState<number[]>([]);
-  const [data, show] = useState<Result>();
-  const [busy, wait] = useState(false);
-  const [error, report] = useState('');
-  const focused = useIsFocused();
-  const before = pages[pages.length - 1];
-  useEffect(() => {
-    if (!focused) return;
-    let active = true;
-    request<Result>('/notifications' + (before ? '?before=' + before : ''))
-      .then((result) => {
-        if (active) {
-          show(result);
-          report('');
-        }
-      })
-      .catch((e) => {
-        if (active) report(problem(e));
-      });
-    return () => {
-      active = false;
-    };
-  }, [notifications, before, focused]);
-  async function read(item?: Notice) {
-    if (busy) return;
-    wait(true);
-    report('');
-    try {
-      if (!item?.readAt)
-        await request(
-          item ? '/notifications/' + item.id + '/read' : '/notifications/read-all',
-          'POST',
-        );
-      refresh();
+  const { data, error, busy, refresh, hasNewer, newer, older, read: mark } = useNotifications();
+  function read(item?: Notice) {
+    mark(item, () => {
       if (!item) return;
       const { destination, target } = item;
       if (destination === 'CHAT' && target) navigation.navigate('Conversation', { id: target });
@@ -73,11 +28,7 @@ function Centre() {
           placed: target ? [target] : [],
           sales: destination === 'SALES',
         });
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      wait(false);
-    }
+    });
   }
   if (!data) return <State error={error} refresh={refresh} />;
   return (
@@ -110,26 +61,8 @@ function Centre() {
         </Pressable>
       ))}
       <View style={s.between}>
-        {!!pages.length && (
-          <Button
-            label="Newer"
-            kind="plain"
-            onPress={() => {
-              show(undefined);
-              set(pages.slice(0, -1));
-            }}
-          />
-        )}
-        {data.more && (
-          <Button
-            label="Older"
-            kind="plain"
-            onPress={() => {
-              show(undefined);
-              set([...pages, data.items[data.items.length - 1].id]);
-            }}
-          />
-        )}
+        {hasNewer && <Button label="Newer" kind="plain" onPress={newer} />}
+        {data.more && <Button label="Older" kind="plain" onPress={older} />}
       </View>
     </>
   );

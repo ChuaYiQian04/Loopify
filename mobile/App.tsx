@@ -1,3 +1,4 @@
+import { QueryProvider } from './src/api/QueryProvider';
 import { StyleSheet, StatusBar, View, Pressable, useWindowDimensions } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -143,38 +144,40 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
-      <SessionProvider
-        loading={
-          <View style={[s.screen, s.center]}>
-            <State refresh={() => {}} />
-          </View>
-        }
-        failure={renderFailure}
-      >
-        <NavigationContainer ref={navigation}>
-          <Stack.Navigator
-            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper } }}
-          >
-            <Stack.Screen name="Tabs" component={MainTabs} />
-            <Stack.Screen name="Listing" component={Listing} />
-            <Stack.Screen name="Login" component={Login} />
-            <Stack.Screen name="EditProfile" component={EditProfile} />
-            <Stack.Screen name="MyListings" component={MyListings} />
-            <Stack.Screen name="Settings" component={Settings} />
-            <Stack.Screen name="Report" component={Report} />
-            <Stack.Screen name="Reset" component={Reset} />
-            <Stack.Screen name="Help" component={Help} />
-            <Stack.Screen name="Policies" component={Policies} />
-            <Stack.Screen name="Notifications" component={Notifications} />
-            <Stack.Screen name="Seller" component={Seller} />
-            <Stack.Screen name="Checkout" component={Checkout} />
-            <Stack.Screen name="Orders" component={Orders} />
-            <Stack.Screen name="Inbox" component={Inbox} />
-            <Stack.Screen name="Conversation" component={Conversation} />
-            <Stack.Screen name="Addresses" component={Addresses} />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </SessionProvider>
+      <QueryProvider>
+        <SessionProvider
+          loading={
+            <View style={[s.screen, s.center]}>
+              <State refresh={() => {}} />
+            </View>
+          }
+          failure={renderFailure}
+        >
+          <NavigationContainer ref={navigation}>
+            <Stack.Navigator
+              screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper } }}
+            >
+              <Stack.Screen name="Tabs" component={MainTabs} />
+              <Stack.Screen name="Listing" component={Listing} />
+              <Stack.Screen name="Login" component={Login} />
+              <Stack.Screen name="EditProfile" component={EditProfile} />
+              <Stack.Screen name="MyListings" component={MyListings} />
+              <Stack.Screen name="Settings" component={Settings} />
+              <Stack.Screen name="Report" component={Report} />
+              <Stack.Screen name="Reset" component={Reset} />
+              <Stack.Screen name="Help" component={Help} />
+              <Stack.Screen name="Policies" component={Policies} />
+              <Stack.Screen name="Notifications" component={Notifications} />
+              <Stack.Screen name="Seller" component={Seller} />
+              <Stack.Screen name="Checkout" component={Checkout} />
+              <Stack.Screen name="Orders" component={Orders} />
+              <Stack.Screen name="Inbox" component={Inbox} />
+              <Stack.Screen name="Conversation" component={Conversation} />
+              <Stack.Screen name="Addresses" component={Addresses} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </SessionProvider>
+      </QueryProvider>
     </SafeAreaProvider>
   );
 }

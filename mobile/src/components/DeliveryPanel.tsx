@@ -1,8 +1,10 @@
+import { useDelivery } from '../hooks/usePurchase';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { CircleCheck, MapPin, Truck } from 'lucide-react-native';
-import { request } from '../api';
-import { accountError, stale } from '../account';
+
+import { accountError } from '../utils/errors';
+import { stale } from '../utils/errors';
 import { stamp } from '../format';
 import type { Delivery, Order } from '../purchase';
 import { Button, Field, color, s } from './ui';
@@ -15,13 +17,13 @@ const labels = {
   COLLECTED: 'Collected',
   CANCELLED: 'Delivery cancelled',
 };
-type Props = { order: Order; delivery: Delivery; sales: boolean; refresh: () => void };
+type Props = { order: Order; delivery: Delivery; sales: boolean };
 
-export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
+export function DeliveryPanel({ order, delivery, sales }: Props) {
   const [open, show] = useState(false);
   const [courier, setCourier] = useState('');
   const [tracking, setTracking] = useState('');
-  const [busy, setBusy] = useState(false);
+
   const [error, report] = useState('');
   const shipping = order.method === 'COURIER';
   const canDispatch = sales && order.status === 'PAID' && delivery.status === 'PREPARING';
@@ -30,6 +32,7 @@ export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
     order.status === 'FULFILLING' &&
     delivery.status === (shipping ? 'SHIPPED' : 'READY_FOR_PICKUP');
   const action = sales ? (shipping ? 'ship' : 'ready') : 'confirm';
+  const { busy, run } = useDelivery(order.id, action);
   const label = sales
     ? shipping
       ? 'Ship order'
@@ -51,16 +54,13 @@ export function DeliveryPanel({ order, delivery, sales, refresh }: Props) {
       action === 'ship' ? { courier: courier.trim(), tracking: tracking.trim() } : undefined;
     if (body && (!body.courier || !body.tracking))
       return report('Enter the courier name and tracking number.');
-    setBusy(true);
+
     report('');
     try {
-      await request('/orders/' + order.id + '/' + action, 'POST', body);
+      await run(body);
       show(false);
     } catch (e) {
       report(stale(e) ? 'The order changed. Check its latest delivery status.' : accountError(e));
-    } finally {
-      refresh();
-      setBusy(false);
     }
   }
   return (

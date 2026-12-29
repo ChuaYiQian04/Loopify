@@ -1,12 +1,10 @@
-import { PasswordFields, useNewPassword, PasswordField } from '../components/PasswordFields';
+import { useSecurityForm } from '../hooks/useSecurityForm';
+import { PasswordFields, PasswordField } from '../components/PasswordFields';
 import { MenuRow } from '../components/MenuRow';
 import { KeyRound, Link2, Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { request } from '../api';
-import { accountError } from '../account';
-import { navigation } from '../navigation';
-import { useSession, useResource } from '../session';
+
+import { useSession } from '../session';
 import { Page, s, State, Field, Gate, Button } from '../components/ui';
 import GoogleLogin from '../components/GoogleLogin';
 import { stamp } from '../format';
@@ -20,80 +18,28 @@ export default function Settings() {
   );
 }
 function Controls() {
-  const { signOut } = useSession();
-  const methods = useResource<{ googleLinked: boolean; hasPassword: boolean }>(
-    '/users/me/login-methods',
-  );
-  const blocks = useResource<{ id: number; name: string }[]>('/users/me/blocks');
-  const reports =
-    useResource<{ id: number; target: string; status: string; createdAt: string }[]>('/reports');
-  const [mode, select] = useState<
-    'password' | 'set-password' | 'connect' | 'disconnect' | 'delete'
-  >();
-  const needsGoogle =
-    mode === 'connect' ||
-    mode === 'set-password' ||
-    (mode === 'delete' && !methods.data?.hasPassword);
-  const needsPassword = mode === 'password' || mode === 'set-password';
-  const [current, enter] = useState('');
-  const values = useNewPassword();
-  const { password } = values;
-  const [confirmation, confirm] = useState('');
-  const [busy, wait] = useState(false);
-  const [error, report] = useState('');
-  const [blockError, blockIssue] = useState('');
-  function reset() {
-    select(undefined);
-    enter('');
-    values.clear();
-    confirm('');
-    report('');
-  }
-  async function unblock(id: number) {
-    wait(true);
-    blockIssue('');
-    try {
-      await request('/users/me/blocks/' + id, 'DELETE');
-      blocks.refresh();
-    } catch (e) {
-      blockIssue(accountError(e));
-    } finally {
-      wait(false);
-    }
-  }
-  async function submit(credential?: string) {
-    if (!mode || (!credential && busy)) return;
-    if (needsGoogle && !credential) return;
-    if (mode !== 'set-password' && !(mode === 'delete' && credential) && !current)
-      return report('Enter your current password.');
-    const issue = needsPassword && values.validate();
-    if (issue) return report(issue);
-    if (mode === 'delete' && confirmation !== 'DELETE') return report('Type DELETE to confirm.');
-    wait(true);
-    report('');
-    try {
-      if (mode === 'delete') {
-        await request('/users/me/delete', 'POST', {
-          confirmation,
-          password: credential ? undefined : current,
-          credential,
-        });
-      } else {
-        const path = mode === 'password' ? 'password' : 'login-methods/' + mode + '?mobile=true';
-        await request('/users/me/' + path, 'POST', {
-          currentPassword: current || undefined,
-          password: needsPassword ? password : undefined,
-          credential,
-        });
-      }
-      await signOut().catch(() => {});
-      if (navigation.getCurrentRoute()?.name === 'Settings') navigation.goBack();
-    } catch (e) {
-      report(accountError(e));
-    } finally {
-      wait(false);
-    }
-  }
+  const {
+    mode,
+    select,
+    methods,
+    blocks,
+    reports,
+    needsGoogle,
+    needsPassword,
+    current,
+    enter,
+    values,
+    confirmation,
+    confirm,
+    busy,
+    wait,
+    error,
+    report,
+    blockError,
+    reset,
+    unblock,
+    submit,
+  } = useSecurityForm();
   return (
     <>
       <Text style={s.heading}>Security</Text>

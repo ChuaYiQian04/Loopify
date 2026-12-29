@@ -1,15 +1,13 @@
-import { useRef, useState } from 'react';
+import { useBasket } from '../hooks/useBasket';
 import { Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
 import { navigation } from '../navigation';
-import { useSession, useResource } from '../session';
-import { money, request } from '../api';
-import { requestKey } from '../format';
-import { accountError, stale } from '../account';
-import { groupCart, type Choice, type Line, type Group, type Order } from '../purchase';
-import type { Address } from './Addresses';
+import { useSession } from '../session';
+import { money } from '../format';
+import { type Choice, type Group } from '../purchase';
+import type { Address } from '../types/user';
 import { Button, Page, Gate, s, Field, State } from '../components/ui';
 import { Option, Summary } from '../components/PurchaseSummary';
 
@@ -26,66 +24,34 @@ export default function Checkout() {
 
 function Basket() {
   const nav = useNavigation<NativeStackNavigationProp<Routes, 'Checkout'>>();
-  const cart = useResource<Line[]>('/cart');
-  const book = useResource<Address[]>('/users/me/addresses');
-  const [excluded, exclude] = useState<number[]>([]);
-  const [choices, choose] = useState<Record<number, Choice>>({});
-  const [review, show] = useState(false);
-  const [error, report] = useState('');
-  const [busy, setBusy] = useState(false);
-  const retry = useRef<{ payload: string; key: string } | null>(null);
-  function reload() {
-    cart.refresh();
-    book.refresh();
-    show(false);
-  }
+  const {
+    cart,
+    book,
+    busy,
+    exclude,
+    choices,
+    choose,
+    review,
+    show,
+    error,
+    report,
+    reload,
+    groups,
+    selected,
+    lines,
+    ready,
+    subtotal,
+    shipping,
+    submit,
+  } = useBasket((ids) => {
+    if (nav.isFocused()) nav.replace('Orders', { placed: ids });
+  });
   if (!cart.data || !book.data)
     return (
       <Page back>
         <State error={cart.error || book.error} refresh={reload} />
       </Page>
     );
-  const groups = groupCart(cart.data, excluded, choices, book.data);
-  const selected = groups.filter((g) => g.selected.length);
-  const lines = selected.flatMap((g) => g.selected);
-  const ready =
-    lines.length > 0 &&
-    lines.length <= 50 &&
-    selected.every((g) => g.ready) &&
-    !cart.loading &&
-    !book.loading;
-  const subtotal = selected.reduce((sum, g) => sum + Math.round(g.subtotal * 100), 0) / 100;
-  const shipping = selected.reduce((sum, g) => sum + Math.round(g.shipping * 100), 0) / 100;
-  async function submit() {
-    if (!ready || busy) return;
-    const body = {
-      items: lines.map(({ listingId, price, version, offerId }) => ({
-        listingId,
-        price,
-        version,
-        offerId,
-      })),
-      deliveries: selected.map((g) => g.delivery),
-    };
-    const payload = JSON.stringify(body);
-    if (retry.current?.payload !== payload) retry.current = { payload, key: requestKey() };
-    setBusy(true);
-    report('');
-    try {
-      const orders = await request<Order[]>('/checkout', 'POST', {
-        ...body,
-        key: retry.current.key,
-      });
-      if (nav.isFocused()) nav.replace('Orders', { placed: orders.map((o) => o.id) });
-    } catch (e) {
-      if (stale(e)) {
-        report('Your cart or delivery details changed. Check the updated items before ordering.');
-        reload();
-      } else report(accountError(e));
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <Page
       key={review ? 'review' : 'edit'}

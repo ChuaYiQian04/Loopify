@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Share, Text, View } from 'react-native';
 import { Share2 } from 'lucide-react-native';
-import { base } from '../api';
+import { base } from '../api/client';
 import { IconButton, s } from './ui';
 
 const website = (

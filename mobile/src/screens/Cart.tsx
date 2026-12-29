@@ -1,29 +1,15 @@
-import { useState } from 'react';
+import { useCart, useRemoveCartItem } from '../hooks/usePurchase';
 import { Pressable, Text, View, RefreshControl } from 'react-native';
 import { Trash2, ShoppingBag } from 'lucide-react-native';
-import { money, request, problem } from '../api';
-import { useSession, useResource } from '../session';
+import { money } from '../format';
+import { useSession } from '../session';
 import { Button, Page, Photo, s, IconButton, State, Gate, Empty } from '../components/ui';
 import { openListing } from '../components/Products';
 import { navigation } from '../navigation';
-import type { Line } from '../purchase';
 export default function Cart() {
   const { user } = useSession();
-  const { data, error, loading, refresh } = useResource<Line[]>(user ? '/cart' : null);
-  const [busy, set] = useState(false);
-  const [issue, report] = useState('');
-  async function remove(id: number) {
-    set(true);
-    report('');
-    try {
-      await request('/cart/' + id, 'DELETE');
-      refresh();
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      set(false);
-    }
-  }
+  const { data, error, loading, refresh } = useCart();
+  const { busy, error: issue, submit: remove } = useRemoveCartItem();
   return (
     <Page
       footer={

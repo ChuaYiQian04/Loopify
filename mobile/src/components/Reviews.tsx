@@ -1,7 +1,7 @@
+import { useReview } from '../hooks/usePurchase';
 import { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Star } from 'lucide-react-native';
-import { request, problem } from '../api';
 import { stamp } from '../format';
 import type { Order, Review } from '../purchase';
 import { Button, Field, s, color } from './ui';
@@ -19,28 +19,14 @@ export function ReviewRow({ title, review }: { title: string; review: Review }) 
   );
 }
 
-export function OrderReview({ order, refresh }: { order: Order; refresh: () => void }) {
+export function OrderReview({ order }: { order: Order }) {
   const [open, show] = useState(false);
   const [rating, rate] = useState(0);
   const [comment, write] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, report] = useState('');
-  async function submit() {
-    if (!rating || busy) return;
-    setBusy(true);
-    report('');
-    try {
-      await request('/orders/' + order.id + '/reviews', 'POST', {
-        rating,
-        comment: comment.trim() || null,
-      });
-      show(false);
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      setBusy(false);
-      refresh();
-    }
+  const { busy, error, submit: send } = useReview(order.id);
+  function submit() {
+    if (rating && !busy)
+      send({ rating, comment: comment.trim() || null }, { onSuccess: () => show(false) });
   }
   return (
     <>

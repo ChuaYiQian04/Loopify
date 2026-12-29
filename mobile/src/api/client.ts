@@ -1,9 +1,10 @@
+import type { Login } from '../types/user';
 import { create, isAxiosError } from 'axios';
-import { readToken, writeToken } from './storage';
+import { readToken, writeToken } from '../storage';
 export const base = (
   process.env.LOOPIFY_API_URL || (__DEV__ ? 'http://localhost:8082/api' : '')
 ).replace(/\/+$/, '');
-const http = create({ baseURL: base, timeout: 12000 });
+export const http = create({ baseURL: base, timeout: 12000 });
 http.interceptors.request.use((config) => {
   if (!base || (!__DEV__ && !base.startsWith('https://')))
     throw new Error('Configure an HTTPS API URL.');
@@ -11,44 +12,6 @@ http.interceptors.request.use((config) => {
 });
 export const media = (key?: string | null, kind = 'media') =>
   key ? base + '/' + kind + '/' + key.split('/').map(encodeURIComponent).join('/') : undefined;
-export const money = (n: number) => 'RM ' + n.toFixed(2);
-export type Profile = {
-  phone: string | null;
-  version: number;
-  id: number;
-  displayName: string;
-  email: string;
-  bio: string | null;
-  avatar: string | null;
-};
-export type Listing = {
-  id: number;
-  title: string;
-  price: number;
-  condition: string;
-  categorySlug?: string;
-  city: string;
-  stateRegion: string;
-  seller: string;
-  sellerId: number;
-  avatar: string | null;
-  image: string | null;
-  saved: boolean;
-  details: string;
-  courier: boolean;
-  courierFee: number;
-  pickup: boolean;
-  views: number;
-};
-export type Catalogue = {
-  items: Listing[];
-  pages: number;
-  page: number;
-  total: number;
-  categories: { name: string; slug: string; cover: string | null }[];
-  cities: string[];
-  conditions: string[];
-};
 let expiresAt = 0;
 type Tokens = { expiresIn: number; accessToken: string; refreshToken: string };
 let tokens: Tokens | undefined;
@@ -110,7 +73,6 @@ export function logout() {
     if (refreshToken) await http.post('/auth/logout', { refreshToken });
   });
 }
-export type Login = { email: string; password: string } | { credential: string };
 export function login(input: Login) {
   return exclusive(async () => {
     const result = await http.post<Tokens>(
@@ -121,9 +83,6 @@ export function login(input: Login) {
     await save(result.data);
   });
 }
-export const register = (displayName: string, email: string, password: string) =>
-  http.post('/auth/register', { displayName, email, password });
-export const recover = (email: string) => http.post('/auth/forgot-password', { email });
 export async function request<T>(
   url: string,
   method = 'GET',
@@ -157,27 +116,4 @@ export async function request<T>(
     if (!access || session !== epoch) throw e;
     return send(access);
   }
-}
-export function problem(e: unknown) {
-  if (!base) return 'Set LOOPIFY_API_URL to connect to Loopify.';
-  if (isAxiosError(e)) {
-    switch (e.response?.status) {
-      case 400:
-        return 'Check the information you entered.';
-      case 401:
-        return 'Please log in again.';
-      case 403:
-        return 'This action is unavailable for your account.';
-      case 404:
-      case 409:
-        return 'This item has changed. Refresh and try again.';
-      case 429:
-        return 'Please wait a moment before trying again.';
-      case 503:
-        return 'This service is temporarily unavailable.';
-      case undefined:
-        return 'Cannot reach Loopify. Check your connection and try again.';
-    }
-  }
-  return 'Something went wrong. Please try again.';
 }

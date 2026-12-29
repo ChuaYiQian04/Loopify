@@ -1,3 +1,4 @@
+import { useCatalogue, useListingActions } from '../hooks/useMarketplace';
 import { ShareLink } from '../components/ShareLink';
 import { SimilarItems } from '../components/SimilarItems';
 import type {
@@ -5,19 +6,19 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import type { Routes } from '../navigation';
-import { useEffect, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronRight, MessageCircle, MapPin, Truck, ShoppingBag } from 'lucide-react-native';
-import { money, problem, request, type Catalogue, type Listing } from '../api';
-import { useSession, useResource } from '../session';
+import { money } from '../format';
+import { type Listing } from '../types/listing';
+import { useSession } from '../session';
 import { Initial, Page, State, s, color, Button } from '../components/ui';
 import { Gallery } from '../components/Gallery';
 import { Favourite } from '../components/Products';
 
 export default function Detail({ route }: NativeStackScreenProps<Routes, 'Listing'>) {
   const { id } = route.params;
-  const { data, error, refresh } = useResource<Catalogue>('/listings?listing=' + id);
+  const { data, error, refresh } = useCatalogue({ listing: id });
   const item = data?.items.find((i) => i.id === id);
   return !data || !item ? (
     <Page back title="Listing">
@@ -28,54 +29,30 @@ export default function Detail({ route }: NativeStackScreenProps<Routes, 'Listin
       )}
     </Page>
   ) : (
-    <DetailBody key={id} item={item} refresh={refresh} />
+    <DetailBody key={id} item={item} />
   );
 }
-function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
+function DetailBody({ item }: { item: Listing }) {
   const navigation = useNavigation<NativeStackNavigationProp<Routes, 'Listing'>>();
   const { user } = useSession();
-  const photos = useResource<string[]>('/listings/' + item.id + '/photos');
-
-  const [busy, set] = useState(false);
-  const [error, report] = useState('');
+  const { photos, own, busy, error, start, add: addToCart } = useListingActions(item);
   const { width, fontScale } = useWindowDimensions();
   const showIcons = width / fontScale >= 390;
-  const own = user?.id === item.sellerId;
-  const listingId = item.id;
-  useEffect(() => {
-    if (user && !own) request('/listings/' + listingId + '/views', 'POST').catch(() => {});
-  }, [listingId, user, own]);
-  async function chat() {
+  function chat() {
     if (!user) return navigation.navigate('Login');
-    set(true);
-    report('');
-    try {
-      const id = await request<number>('/listings/' + item.id + '/conversation', 'POST');
+    start((id) => {
       if (navigation.isFocused()) navigation.navigate('Conversation', { id });
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      set(false);
-    }
+    });
   }
-  async function add() {
+  function add() {
     if (!user) return navigation.navigate('Login');
-    set(true);
-    report('');
-    try {
-      await request('/cart/' + item.id, 'PUT');
-      navigation.popTo('Tabs', { screen: 'Cart' });
-    } catch (e) {
-      report(problem(e));
-    } finally {
-      set(false);
-    }
+    addToCart(() => navigation.popTo('Tabs', { screen: 'Cart' }));
   }
   return (
     <Page
       back
       title="Listing"
-      action={<Favourite item={item} refresh={refresh} />}
+      action={<Favourite item={item} />}
       footer={
         !own && (
           <>

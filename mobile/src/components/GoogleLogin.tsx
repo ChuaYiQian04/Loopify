@@ -1,3 +1,4 @@
+import { useProviders } from '../hooks/useAccount';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import {
   GoogleSignin,
@@ -5,11 +6,10 @@ import {
   isCancelledResponse,
 } from '@react-native-google-signin/google-signin';
 import { isAxiosError } from 'axios';
-import { useResource, useSession } from '../session';
+import { useSession } from '../session';
 import { navigation } from '../navigation';
-import { problem } from '../api';
+import { problem } from '../utils/errors';
 
-type Providers = { webClientId: string; androidEnabled: boolean; iosClientId: string };
 type Props = {
   verify?: (token: string) => Promise<void>;
   busy: boolean;
@@ -19,7 +19,7 @@ type Props = {
 const styles = StyleSheet.create({ center: { alignItems: 'center' } });
 
 export default function GoogleLogin({ verify, busy, setBusy, report }: Props) {
-  const { data, error } = useResource<Providers>('/auth/providers');
+  const { data, error } = useProviders();
   const { signIn } = useSession();
   if (!data?.webClientId || !(Platform.OS === 'android' ? data.androidEnabled : data.iosClientId))
     return verify && (data || error) ? (

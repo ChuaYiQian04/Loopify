@@ -146,4 +146,8 @@ Listings and seller profiles share links to the website. Set `LOOPIFY_WEB_ORIGIN
 
 ## Source layout
 
-[App.tsx](App.tsx) defines the navigation stack and tabs. [Route types](src/navigation.ts) describe the data each screen receives. [Screens](src/screens/) share [components](src/components/) and a [theme](src/components/theme.ts). The [API client](src/api.ts) and [session provider](src/session.tsx) handle requests and sign-in state.
+[App.tsx](App.tsx) defines the navigation stack and tabs. [Route types](src/navigation.ts) describe the data each screen receives. [Screens](src/screens/) share [components](src/components/) and a [theme](src/components/theme.ts).
+
+Screens and components use [feature hooks](src/hooks/) to load data, validate forms and submit changes. The hooks call [services](src/services/) that define API endpoints and request payloads. The [API client](src/api/client.ts) sends requests, attaches credentials and handles token refresh.
+
+[TanStack Query](src/api/QueryProvider.tsx) caches server data in memory. [Shared hooks](src/hooks/useServer.ts) keep each account’s data separate and refresh stale data when a screen regains focus. The [session provider](src/session.tsx) clears the cache when the account changes or the session ends.

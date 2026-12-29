@@ -1,3 +1,4 @@
+import { useReport } from '../hooks/useAccount';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -5,8 +6,8 @@ import type { Routes } from '../navigation';
 import { Button, Field, Page, Gate, s } from '../components/ui';
 import { Option } from '../components/PurchaseSummary';
 import { useSession } from '../session';
-import { accountError, stale } from '../account';
-import { request } from '../api';
+import { accountError } from '../utils/errors';
+import { stale } from '../utils/errors';
 
 const reasons = {
   SPAM: 'Spam',
@@ -20,24 +21,23 @@ export default function Report({ route, navigation }: NativeStackScreenProps<Rou
   const { title, ...target } = route.params;
   const [reason, choose] = useState('');
   const [details, write] = useState('');
-  const [busy, wait] = useState(false);
+  const { submit: send, busy } = useReport();
   const [error, report] = useState('');
   const [done, finish] = useState(false);
-  async function submit() {
-    wait(true);
+  function submit() {
     report('');
-    try {
-      await request('/reports', 'POST', { ...target, reason, details: details.trim() });
-      finish(true);
-    } catch (e) {
-      report(
-        stale(e)
-          ? 'This item is unavailable or you already have a pending report.'
-          : accountError(e),
-      );
-    } finally {
-      wait(false);
-    }
+    send(
+      { ...target, reason, details: details.trim() },
+      {
+        onSuccess: () => finish(true),
+        onError: (e) =>
+          report(
+            stale(e)
+              ? 'This item is unavailable or you already have a pending report.'
+              : accountError(e),
+          ),
+      },
+    );
   }
   return (
     <Page back title="Report">
