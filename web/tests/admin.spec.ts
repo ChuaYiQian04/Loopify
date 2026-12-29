@@ -108,6 +108,24 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+test('expired admin sessions clear the browser session and return to login', async ({ page }) => {
+  await page.route('**/api/auth/web/refresh', route => route.fulfill({ status: 401 }))
+  await page.goto('/admin/orders')
+  await expect(page).toHaveURL('/login')
+  await expect(page.getByRole('dialog', { name: 'Log in' })).toBeVisible()
+  await expect(page.locator('.admin-shell')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('loopify.session'))).toBeNull()
+})
+
+test('a connection error allows an admin to retry without losing the session', async ({ page }) => {
+  await page.route('**/api/auth/web/refresh', route => route.abort('failed'), { times: 1 })
+  await page.goto('/admin')
+  await expect(page.locator('.admin-shell')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retry connection' }).click()
+  await expect(page.getByRole('heading', { name: 'Marketplace overview' })).toBeVisible()
+  await expect(page).toHaveURL('/admin')
+})
+
 test('admin account opens on profile and keeps security inside the dialog', async ({ page }) => {
   await page.goto('/admin')
   await expect(page.getByRole('button', { name: 'Security' })).toHaveCount(0)

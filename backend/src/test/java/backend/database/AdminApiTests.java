@@ -32,6 +32,34 @@ class AdminApiTests extends ApiTestSupport {
     }
 
     @Test
+    void guestCustomerAndAdminHaveDistinctAccessToAccountAndMarketplacePages() throws Exception {
+        String customer = login(UUID.randomUUID() + "@example.org").get("accessToken").asString();
+        for (String path : new String[]{"categories", "listings"}) {
+            assertReadAccess(path, customer, 200, 200, 200);
+        }
+        for (String path : new String[]{"users/me", "users/me/login-methods"}) {
+            assertReadAccess(path, customer, 401, 200, 200);
+        }
+        for (String path : new String[]{"users/me/addresses", "users/me/listings", "users/me/blocks",
+                "cart", "orders", "orders/sales", "conversations", "notifications",
+                "notifications/unread", "reports"}) {
+            assertReadAccess(path, customer, 401, 200, 403);
+        }
+        for (String path : new String[]{"admin/overview", "admin/categories", "admin/reports",
+                "admin/records/users", "admin/records/listings", "admin/records/orders",
+                "admin/records/payments", "admin/records/activity"}) {
+            assertReadAccess(path, customer, 401, 403, 200);
+        }
+    }
+
+    private void assertReadAccess(String path, String customer, int guestStatus, int customerStatus,
+                                  int adminStatus) throws Exception {
+        assertEquals(guestStatus, request(path, null, null).statusCode(), "Guest GET " + path);
+        assertEquals(customerStatus, request(path, null, customer).statusCode(), "Customer GET " + path);
+        assertEquals(adminStatus, request(path, null, admin).statusCode(), "Admin GET " + path);
+    }
+
+    @Test
     void dedicatedAccountsAndCookiesCannotCrossSites() throws Exception {
         String email = UUID.randomUUID() + "@example.org";
         createAdmin(email);

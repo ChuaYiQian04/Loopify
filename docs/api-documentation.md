@@ -24,6 +24,18 @@ An empty `items` array is normal before anyone publishes a matching listing. On 
 
 ## Authentication
 
+### Account permissions
+
+| Operation | Guest | Customer | Administrator |
+| --- | --- | --- | --- |
+| Browse public listings and categories | Yes | Yes | Yes |
+| Read own profile and login methods | No | Yes | Yes |
+| Manage own password and linked Google account | No | Yes | Yes |
+| Manage addresses, listings, cart, orders, messages and reports | No | Yes | No |
+| Open the dashboard and manage marketplace records | No | No | Yes |
+
+Customers sign in on the website or mobile app. Administrators use the website. A protected route returns `401` when the session is missing or expired and `403` when the signed-in role lacks permission. A private record owned by someone else can return `404`.
+
 ### Mobile and other API clients
 
 Use `Content-Type: application/json` for the following requests.
@@ -113,12 +125,12 @@ The website uses `/?listing={id}` and `/?seller={id}` for shareable links. It ke
 
 ## Member accounts and listings
 
-These endpoints require a signed-in account. Profile and login-method reads also support administrators. Updates that require a version or timestamp use the latest value returned by the API.
+These endpoints require a customer account unless listed under [account permissions](#account-permissions) as shared with administrators. Updates that require a version or timestamp use the latest value returned by the API.
 
 | Method | Path | Behaviour |
 | --- | --- | --- |
 | GET | `/users/me` | Read the signed-in user's profile and roles. |
-| GET | `/users/me/google-linked` | Check whether this account uses Google sign-in. |
+| GET | `/users/me/google-linked` | Customer-only Google sign-in check. Both roles can use `/users/me/login-methods`. |
 | GET | `/users/me/login-methods` | Return `hasPassword` and `googleLinked` for the signed-in customer or administrator. |
 | POST | `/users/me/login-methods/set-password` | Send a new `password` and the linked Google ID token in `credential`. Only available without an existing password. |
 | POST | `/users/me/login-methods/connect` | Send `currentPassword` and a verified Google `credential` matching the account email. A Google identity can belong to only one account. |
