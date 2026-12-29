@@ -6,11 +6,10 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  ShieldCheck,
 } from 'lucide-react'
 import { AdminNavigation } from './components/admin/AdminNavigation'
 import { Avatar } from './components/Avatar'
-import { LoginMethods } from './components/LoginMethods'
+import { AdminAccount } from './components/admin/AdminAccount'
 import { Modal } from './components/Modal'
 import { Button } from './components/Button'
 import { Logo } from './components/Logo'
@@ -34,7 +33,7 @@ export default function AdminApp({
   )
   const [collapsed, collapse] = useState(() => localStorage.getItem(railKey) === '1')
   const [menu, showMenu] = useState(false)
-  const [security, showSecurity] = useState(false)
+  const [account, showAccount] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -59,6 +58,25 @@ export default function AdminApp({
 
   if (!current) return <Navigate to="/admin" replace />
   const toggle = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+  const profileButton = (
+    <Button
+      className="admin-identity"
+      variant="plain"
+      aria-label="Open administrator profile"
+      aria-haspopup="dialog"
+      title="My account"
+      onClick={() => {
+        showMenu(false)
+        showAccount(true)
+      }}
+    >
+      <Avatar source={user.avatar} name={user.displayName} size={32} />
+      <span className="admin-identity-name">
+        <strong>{user.displayName}</strong>
+        <small>Administrator</small>
+      </span>
+    </Button>
+  )
   return (
     <div className="admin-shell" data-collapsed={collapsed}>
       <a className="skip" href="#admin-content">
@@ -69,13 +87,7 @@ export default function AdminApp({
           <Logo />
         </div>
         <AdminNavigation current={current} />
-        <div className="admin-identity">
-          <Avatar source={user.avatar} name={user.displayName} size={32} />
-          <div>
-            <strong>{user.displayName}</strong>
-            <small>Administrator</small>
-          </div>
-        </div>
+        {profileButton}
       </aside>
       <div className="admin-workspace">
         <header className="admin-bar">
@@ -106,16 +118,6 @@ export default function AdminApp({
             <ChevronRight />
             {sections[current]}
           </div>
-          <Button
-            variant="plain"
-            className="admin-security"
-            aria-label="Security"
-            title="Security"
-            onClick={() => showSecurity(true)}
-          >
-            <ShieldCheck />
-            <span>Security</span>
-          </Button>
           <Button onClick={logout} disabled={busy}>
             <LogOut />
             Log out
@@ -129,12 +131,11 @@ export default function AdminApp({
             close={() => showMenu(false)}
           >
             <AdminNavigation current={current} close={() => showMenu(false)} />
+            {profileButton}
           </Modal>
         )}
-        {security && (
-          <Modal title="Security" kind="personal" close={() => showSecurity(false)}>
-            <LoginMethods email={user.email} signedOut={onLogout} />
-          </Modal>
+        {account && (
+          <AdminAccount user={user} close={() => showAccount(false)} signedOut={onLogout} />
         )}
         <main className="admin-content" id="admin-content" tabIndex={-1}>
           {error && <p role="alert">{error}</p>}

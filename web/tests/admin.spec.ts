@@ -19,7 +19,8 @@ test.beforeEach(async ({ page }) => {
     const days = Number(url.searchParams.get('days')) || 7
     const records: Record<string, unknown> = {
       refresh: { accessToken: 'test-access', expiresIn: 900 },
-      me: { id: 6, displayName: 'Hana Idris', roles: ['ADMIN'] },
+      me: { id: 6, displayName: 'Hana Idris', email: 'hana@example.org', roles: ['ADMIN'] },
+      'login-methods': { hasPassword: true, googleLinked: false },
       overview: {
         activeUsers: 1294,
         suspendedUsers: 8,
@@ -105,6 +106,40 @@ test.beforeEach(async ({ page }) => {
     }
     return records[key] ? route.fulfill({ json: records[key] }) : route.abort()
   })
+})
+
+test('admin account opens on profile and keeps security inside the dialog', async ({ page }) => {
+  await page.goto('/admin')
+  await expect(page.getByRole('button', { name: 'Security' })).toHaveCount(0)
+  await expect(page.locator('header').getByRole('button', { name: 'My account' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open administrator profile' }).click()
+  const dialog = page.getByRole('dialog', { name: 'My account' })
+  await expect(dialog).toContainText('Hana Idris')
+  await expect(dialog).toContainText('Administrator')
+  await expect(dialog).toContainText('hana@example.org')
+  await dialog.getByRole('button', { name: 'Security' }).click()
+  await dialog.getByRole('button', { name: 'Change password' }).click()
+  for (const label of ['Current password', 'New password', 'Confirm password']) {
+    const input = dialog.getByLabel(label, { exact: true })
+    const show = dialog.getByRole('button', { name: 'Show ' + label.toLowerCase() })
+    const hide = dialog.getByRole('button', { name: 'Hide ' + label.toLowerCase() })
+    await expect(input).toHaveAttribute('type', 'password')
+    await expect(show.locator('.lucide-eye-off')).toBeVisible()
+    await show.click()
+    await expect(input).toHaveAttribute('type', 'text')
+    await expect(hide.locator('.lucide-eye')).toBeVisible()
+    await hide.click()
+    await expect(input).toHaveAttribute('type', 'password')
+  }
+  await dialog.getByRole('button', { name: 'Profile' }).click()
+  await expect(dialog).toContainText('hana@example.org')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await page.getByRole('button', { name: 'Open administrator profile' }).click()
+  await expect(dialog).toContainText('hana@example.org')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(page).toHaveURL('/admin')
 })
 
 test('admin navigation, chart controls and record filters survive navigation', async ({ page }) => {

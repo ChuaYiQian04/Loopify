@@ -82,8 +82,7 @@
 .admin-bar,
 .admin-identity,
 .admin-nav button,
-.admin-crumb,
-.admin-security {
+.admin-crumb {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -133,11 +132,12 @@
   height: 17px;
 }
 .admin-identity {
+  text-align: left;
   margin-top: auto;
   padding: 16px 8px;
   border-top: 1px solid #d3dfd6;
 }
-.admin-identity > div {
+.admin-identity-name {
   min-width: 0;
 }
 .admin-identity strong {
@@ -152,7 +152,7 @@
 }
 .admin-shell[data-collapsed='true']
   .admin-rail
-  :is(.admin-nav p, button span, .admin-identity div) {
+  :is(.admin-nav p, .admin-nav button span, .admin-identity-name) {
   display: none;
 }
 .admin-shell[data-collapsed='true'] .admin-rail :is(button, .admin-brand, .admin-identity) {
@@ -191,13 +191,20 @@
   margin-left: -8px;
   margin-right: 4px;
 }
-.admin-security {
-  padding: 0 10px;
-  gap: 6px;
-  border-radius: var(--radius);
-  height: var(--control);
+.admin-identity:hover {
+  background: var(--active);
 }
-.admin-security:hover {
+.admin-account .account-switch {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.admin-account .account-switch button {
+  min-height: 44px;
+}
+.admin-account .identity {
+  margin-top: 22px;
+}
+.admin-account dl {
+  margin-bottom: 0;
   background: var(--side);
 }
 .admin-content {
@@ -216,6 +223,9 @@
   background: var(--side);
 }
 .admin-drawer .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
   padding: 16px;
 }
 .admin-drawer .admin-nav button {
@@ -251,13 +261,8 @@
     gap: 4px;
   }
   .admin-crumb span,
-  .admin-crumb svg,
-  .admin-security span {
+  .admin-crumb svg {
     display: none;
-  }
-  .admin-security {
-    width: 44px;
-    justify-content: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

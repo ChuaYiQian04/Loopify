@@ -134,7 +134,7 @@ Loopify accepts verified Gmail and Google Workspace identities. A matching email
 
 ### Manage login methods
 
-Customers use **My account → Security** on the web or **Account → Account settings** on mobile. Administrators use **Security** in the dashboard.
+On the website, customers open **My account → Security**. Administrators select their profile in the left sidebar, then **Security**. Mobile customers use **Account → Account settings**.
 
 | Action | What confirms ownership |
 | --- | --- |
