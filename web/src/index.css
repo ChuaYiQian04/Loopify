@@ -232,6 +232,10 @@ form input[aria-invalid='true'] {
 .input-wrap:has(button) input {
   padding-right: 44px;
 }
+/* Edge adds its own reveal button while typing a password. */
+.input-wrap:has(button) input[type='password']::-ms-reveal {
+  display: none;
+}
 .input-wrap button {
   position: absolute;
   right: 2px;

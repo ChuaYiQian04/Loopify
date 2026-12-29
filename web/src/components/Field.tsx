@@ -45,7 +45,7 @@ export function Field({
             onClick={() => setVisible(!visible)}
             aria-label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()}
           >
-            {visible ? <EyeOff /> : <Eye />}
+            {visible ? <Eye /> : <EyeOff />}
           </Button>
         )}
       </div>
