@@ -64,8 +64,9 @@ public class AccountSecurityController {
 
     @PostMapping("/delete")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeleteAccountRequest input) {
-        var identity = input.credential() == null ? null : google.verifyMobile(input.credential());
+    public void delete(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeleteAccountRequest input,
+                       @RequestHeader(value = "X-Loopify-Web", required = false) String web) {
+        var identity = input.credential() == null ? null : proof(jwt, input.credential(), !"1".equals(web));
         security.delete(Long.parseLong(jwt.getSubject()), input.password(), identity);
     }
 }

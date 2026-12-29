@@ -202,6 +202,27 @@ class RecoveryApiTests extends ApiTestSupport {
     }
 
     @Test
+    void googleDeletionUsesTheMatchingWebOrMobileVerifier() throws Exception {
+        var identity = new GoogleIdentity.Identity("web-close", "close.web@gmail.com", "Alex");
+        when(google.verify("test")).thenReturn(identity);
+        when(google.verify("web-proof")).thenReturn(identity);
+        String access = json.readTree(signIn().body()).get("accessToken").asString();
+        var body = Map.of("confirmation", "DELETE", "credential", "web-proof");
+        var deletion = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/users/me/delete"))
+                .header("X-Loopify-Web", "1").header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + access)
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
+        assertEquals(204, client.send(deletion, HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(401, request("users/me", null, access).statusCode());
+
+        var mobile = new GoogleIdentity.Identity("mobile-close", "close.mobile@gmail.com", "Mei");
+        when(google.verifyMobile("native")).thenReturn(mobile);
+        String token = post("google", Map.of("credential", "native"), 200).get("accessToken").asString();
+        var nativeBody = Map.of("confirmation", "DELETE", "credential", "native");
+        assertEquals(204, request("users/me/delete", nativeBody, token).statusCode());
+    }
+
+    @Test
     void googleSignUpAndReturnWithoutImplicitLinking() throws Exception {
         when(google.verify("test")).thenReturn(new GoogleIdentity.Identity("sub1","member@gmail.com","Mei"));
         var response = signIn();
