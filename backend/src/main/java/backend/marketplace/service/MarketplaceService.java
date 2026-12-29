@@ -10,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MarketplaceService {
-    private static final int PAGE_SIZE = 12;
+    private static final int PAGE_SIZE = 10;
     private final MarketplaceRepository repository;
 
     public MarketplaceService(MarketplaceRepository repository) {

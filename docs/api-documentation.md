@@ -105,7 +105,7 @@ These reads allow guests. Supply a bearer token for account-specific favourites 
 | --- | --- |
 | `q`, `category`, `city`, `condition` | Keywords, category slug, city and condition label. |
 | `min`, `max` | Price bounds in MYR. |
-| `page`, `sort` | Pages start at 1 with 12 items. Default order is newest first. Use `1` for ascending price, `2` for descending price or `popular` for most viewed. |
+| `page`, `sort` | Pages start at 1 with up to 10 items per page. Default order is newest first. Use `1` for ascending price, `2` for descending price or `popular` for most viewed. |
 | `listing`, `seller` | Filter by listing or seller ID. Seller queries also return a public profile when available. |
 | `section`, `recent` | Use `Favourites` or `Recently viewed`. Guests can send up to 50 comma-separated listing IDs in `recent`. |
 

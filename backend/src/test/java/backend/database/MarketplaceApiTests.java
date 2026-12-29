@@ -28,6 +28,32 @@ class MarketplaceApiTests extends ApiTestSupport {
     static void cleanup() { DATABASE.close(); }
 
     @Test
+    void catalogueReturnsTenListingsThenTheRemainingListing() throws Exception {
+        long seller = register("pagination@example.org").get("id").asLong();
+        try {
+            for (int i = 1; i <= 11; i++) {
+                jdbc.update("""
+                        INSERT INTO listings(seller_id,category_id,title,description,price,item_condition,
+                          city,state_region,courier_fee,listing_status)
+                        SELECT ?,id,?,'Used book',?,'GOOD','Ipoh','Perak',0,'ACTIVE'
+                        FROM categories WHERE slug='books'
+                        """, seller, "Book " + i, 30 + i);
+            }
+            String path = "listings?seller=" + seller + "&sort=1&page=";
+            var first = json.readTree(request(path + 1, null, null).body());
+            var second = json.readTree(request(path + 2, null, null).body());
+            assertEquals(11, first.get("total").asInt());
+            assertEquals(2, first.get("pages").asInt());
+            assertEquals(10, first.get("items").size());
+            assertEquals("Book 10", first.at("/items/9/title").asString());
+            assertEquals(1, second.get("items").size());
+            assertEquals("Book 11", second.at("/items/0/title").asString());
+        } finally {
+            jdbc.update("DELETE FROM listings WHERE seller_id=?", seller);
+        }
+    }
+
+    @Test
     void marketplaceShowsOnlyPublicItemsAndKeepsActivityPrivate() throws Exception {
         var seller = register("seller@example.org").get("id").asLong();
         jdbc.update("update users set phone='0123456789', bio='Book collector' where id=?",seller);
