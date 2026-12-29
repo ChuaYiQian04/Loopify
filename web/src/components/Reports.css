@@ -43,8 +43,7 @@
   white-space: normal;
   width: min(430px, calc(100vw - 28px));
 }
-.report-form textarea,
-.case-filters select {
+.report-form textarea {
   min-width: 0;
   border: 1px solid var(--line);
   padding: 12px;
@@ -54,8 +53,6 @@
   font:
     400 var(--body)/1.5 'Inter Variable',
     sans-serif;
-}
-.report-form textarea {
   width: 100%;
   resize: vertical;
 }
@@ -130,8 +127,7 @@
   margin-bottom: 14px;
 }
 @media (max-width: 760px) {
-  .report-form textarea,
-  .case-filters select {
+  .report-form textarea {
     font-size: 16px;
   }
   .case {

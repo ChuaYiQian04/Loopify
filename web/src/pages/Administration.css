@@ -51,14 +51,13 @@
     .admin-tools input,
     .admin-tools select,
     .overview-tools select,
-    .case-filters select,
     .manage-title input
   ) {
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--line);
   height: var(--control);
-  padding-inline: 12px;
+  padding: 0 12px;
   font-size: var(--body);
   border-radius: var(--radius);
 }
@@ -487,7 +486,6 @@
       .admin-tools input,
       .admin-tools select,
       .overview-tools select,
-      .case-filters select,
       .manage-title input
     ) {
     font-size: 16px;

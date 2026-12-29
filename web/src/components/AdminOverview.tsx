@@ -29,12 +29,12 @@ function Metrics({ data }: { data: Overview }) {
     ['users', 'Active accounts', data.activeUsers, data.suspendedUsers + ' suspended', Users],
     ['listings', 'Public listings', data.activeListings, data.hiddenListings + ' hidden', Package],
     ['reports', 'Pending reports', data.pendingReports, 'Open or in review', Flag],
-    ['payments', 'Pending refunds', data.pendingRefunds, 'Awaiting completion', CircleDollarSign],
+    ['orders', 'Pending refunds', data.pendingRefunds, 'Awaiting completion', CircleDollarSign],
   ] as const
   return (
     <div className="admin-metrics">
       {metrics.map(([key, title, value, caption, Icon]) => (
-        <Link key={key} to={adminPath(key) + (key === 'payments' ? '?status=REFUND_PENDING' : '')}>
+        <Link key={key} to={adminPath(key) + (key === 'orders' ? '?status=REFUND_PENDING' : '')}>
           <span>
             <Icon />
             {title}

@@ -165,9 +165,30 @@ test('admin navigation, chart controls and record filters survive navigation', a
   await page.getByRole('button', { name: 'Expand sidebar' }).click()
   await page.getByRole('button', { name: 'Overview', exact: true }).click()
   await page.getByRole('link', { name: /Pending refunds/ }).click()
+  await expect(page).toHaveURL(/\/admin\/orders\?status=REFUND_PENDING$/)
   await expect(page.getByLabel('Filter records')).toHaveValue('REFUND_PENDING')
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Marketplace overview' })).toBeVisible()
+})
+
+test('report status text fits the filter and changing it updates the queue', async ({ page }) => {
+  await page.goto('/admin/reports')
+  const filter = page.getByRole('combobox', { name: 'Report status' })
+  await expect(page.locator('.case')).toHaveCount(1)
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => document.fonts.ready)
+    const space = await filter.evaluate((node) => {
+      const style = getComputedStyle(node)
+      return node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+        - parseFloat(style.fontSize)
+    })
+    expect(space, 'space for the selected label at ' + width).toBeGreaterThanOrEqual(0)
+  }
+  await filter.selectOption('IN_REVIEW')
+  await expect(page.getByText('No reports in this view.')).toBeVisible()
+  await filter.selectOption('pending')
+  await expect(page.locator('.case')).toHaveCount(1)
 })
 
 test('admin pages fit desktop, tablet and phone screens', async ({ page }) => {

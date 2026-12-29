@@ -1,7 +1,9 @@
 package backend.admin.service;
 
 import backend.admin.dto.request.ModerationRequest;
+import backend.admin.dto.request.RecordSection;
 import backend.admin.dto.response.AdminOverview;
+import backend.admin.dto.response.AdminPage;
 import backend.admin.repository.AdminRepository;
 import backend.admin.repository.AuditRepository;
 import backend.common.exception.InvalidFieldException;
@@ -27,6 +29,18 @@ public class AdminService {
     public AdminOverview overview(int days) {
         if (days != 7 && days != 30) throw new InvalidFieldException("days","Choose 7 or 30 days.");
         return admin.overview(days, marketplace.visibleCount());
+    }
+
+    @Transactional(readOnly = true)
+    public AdminPage<?> page(long actor, RecordSection section, String query, String status, int page) {
+        String search = query.strip();
+        return switch (section) {
+            case users -> admin.members(search, status, page);
+            case listings -> admin.listings(actor, search, status, page);
+            case orders -> admin.orders(search, status, page);
+            case payments -> admin.payments(search, status, page);
+            case activity -> admin.activity(search, status, page);
+        };
     }
 
     @Transactional

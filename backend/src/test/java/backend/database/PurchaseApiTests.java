@@ -228,6 +228,29 @@ class PurchaseApiTests extends ApiTestSupport {
     }
 
     @Test
+    void failedRefundStaysInPendingOrdersUntilSuccessfulRetry() throws Exception {
+        String admin = adminLogin(UUID.randomUUID() + "@example.org");
+        String pending = "admin/records/orders?status=REFUND_PENDING";
+        int before = json.readTree(request("admin/overview", null, admin).body()).get("pendingRefunds").asInt();
+        String path = paymentPath();
+        var attempt = payment(path, card());
+        String reference = path + "/" + attempt.get("reference").asString();
+        var success = Map.of("outcome", "SUCCEEDED");
+        payment(reference + "/result", success);
+        payment(reference + "/refund", Map.of());
+        payment(reference + "/refund/result", Map.of("outcome", "FAILED"));
+
+        var overview = json.readTree(request("admin/overview", null, admin).body());
+        assertEquals(before + 1, overview.get("pendingRefunds").asInt());
+        var orders = json.readTree(request(pending, null, admin).body());
+        assertEquals("orders/" + orders.at("/items/0/id").asLong() + "/payments", path);
+
+        payment(reference + "/refund/result", success);
+        var updated = json.readTree(request("admin/overview", null, admin).body());
+        assertEquals(before, updated.get("pendingRefunds").asInt());
+    }
+
+    @Test
     void expiryCancelsInFlightPaymentAndRejectsLateSuccess() throws Exception {
         String path = paymentPath();
         var attempt = payment(path,card());
