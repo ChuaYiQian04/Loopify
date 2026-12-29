@@ -1,3 +1,4 @@
+import { PasswordFields, useNewPassword, PasswordField } from '../components/PasswordFields';
 import { MenuRow } from '../components/MenuRow';
 import { KeyRound, Link2, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -35,7 +36,8 @@ function Controls() {
     (mode === 'delete' && !methods.data?.hasPassword);
   const needsPassword = mode === 'password' || mode === 'set-password';
   const [current, enter] = useState('');
-  const [password, change] = useState('');
+  const values = useNewPassword();
+  const { password } = values;
   const [confirmation, confirm] = useState('');
   const [busy, wait] = useState(false);
   const [error, report] = useState('');
@@ -43,7 +45,7 @@ function Controls() {
   function reset() {
     select(undefined);
     enter('');
-    change('');
+    values.clear();
     confirm('');
     report('');
   }
@@ -64,8 +66,8 @@ function Controls() {
     if (needsGoogle && !credential) return;
     if (mode !== 'set-password' && !(mode === 'delete' && credential) && !current)
       return report('Enter your current password.');
-    if (needsPassword && (password.length < 12 || password.length > 72))
-      return report('Use 12 to 72 characters.');
+    const issue = needsPassword && values.validate();
+    if (issue) return report(issue);
     if (mode === 'delete' && confirmation !== 'DELETE') return report('Type DELETE to confirm.');
     wait(true);
     report('');
@@ -153,23 +155,9 @@ function Controls() {
             <Text style={s.body}>Saving changes signs you out on every device.</Text>
           )}
           {mode !== 'set-password' && !(mode === 'delete' && needsGoogle) && (
-            <Field
-              label="Current password"
-              secureTextEntry
-              autoCapitalize="none"
-              value={current}
-              onChangeText={enter}
-            />
+            <PasswordField current label="Current password" value={current} onChangeText={enter} />
           )}
-          {needsPassword && (
-            <Field
-              label="New password"
-              secureTextEntry
-              autoCapitalize="none"
-              value={password}
-              onChangeText={change}
-            />
-          )}
+          {needsPassword && <PasswordFields values={values} />}
           {!!error && (
             <Text accessibilityRole="alert" style={s.error}>
               {error}

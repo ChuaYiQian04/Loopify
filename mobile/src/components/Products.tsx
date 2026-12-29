@@ -1,3 +1,4 @@
+import { StackActions } from '@react-navigation/native';
 import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { navigation } from '../navigation';
@@ -52,7 +53,7 @@ export function Favourite({
   );
 }
 export function openListing(id: number) {
-  navigation.navigate('Listing', { id });
+  navigation.dispatch(StackActions.push('Listing', { id }));
 }
 const styles = StyleSheet.create({
   lead: { width: '100%', gap: 10 },

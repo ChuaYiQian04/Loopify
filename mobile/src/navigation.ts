@@ -11,6 +11,7 @@ export type Routes = {
   Settings: undefined;
   Report: { listingId: number; title: string } | { userId: number; title: string };
   Reset: undefined;
+  Help: undefined;
   Policies: undefined;
   Notifications: undefined;
   Seller: { id: number };

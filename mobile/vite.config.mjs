@@ -13,6 +13,9 @@ export default defineConfig(({ mode }) => ({
   define: {
     global: 'globalThis',
     __DEV__: mode === 'development',
+    'process.env.LOOPIFY_WEB_ORIGIN': JSON.stringify(
+      loadEnv(mode, process.cwd(), 'LOOPIFY_').LOOPIFY_WEB_ORIGIN || '',
+    ),
     'process.env.LOOPIFY_API_URL': JSON.stringify(
       loadEnv(mode, process.cwd(), 'LOOPIFY_').LOOPIFY_API_URL || '',
     ),

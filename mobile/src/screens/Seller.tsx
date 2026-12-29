@@ -1,3 +1,4 @@
+import { ShareLink } from '../components/ShareLink';
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -44,7 +45,9 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
               <Initial name={profile.name} />
             )}
             <View style={[s.grow, s.fieldGroup]}>
-              <Text style={s.heading}>{profile.name}</Text>
+              <ShareLink kind="seller" id={id} title={profile.name}>
+                <Text style={[s.heading, s.grow]}>{profile.name}</Text>
+              </ShareLink>
               <Text style={s.muted}>
                 Member since{' '}
                 {new Date(profile.joined).toLocaleDateString('en-MY', {

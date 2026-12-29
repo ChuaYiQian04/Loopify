@@ -26,6 +26,7 @@ export type Listing = {
   title: string;
   price: number;
   condition: string;
+  categorySlug?: string;
   city: string;
   stateRegion: string;
   seller: string;

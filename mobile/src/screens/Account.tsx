@@ -7,6 +7,7 @@ import {
   Settings,
   Bell,
   BookOpen,
+  CircleHelp,
   ReceiptText,
   MessagesSquare,
   Tag,
@@ -38,12 +39,20 @@ export default function Account() {
       set(false);
     }
   }
-  const policies = (
-    <MenuRow
-      icon={BookOpen}
-      label="Terms and privacy"
-      onPress={() => navigation.navigate('Policies')}
-    />
+  const resources = (
+    <>
+      <MenuRow
+        icon={CircleHelp}
+        label="Help Centre"
+        onPress={() => navigation.navigate('Help')}
+      />
+      <View style={s.line} />
+      <MenuRow
+        icon={BookOpen}
+        label="Terms and privacy"
+        onPress={() => navigation.navigate('Policies')}
+      />
+    </>
   );
   return (
     <Page>
@@ -145,7 +154,7 @@ export default function Account() {
                 onPress={() => navigation.navigate('Settings')}
               />
               <View style={s.line} />
-              {policies}
+              {resources}
             </View>
           </View>
           <View style={s.section}>
@@ -155,7 +164,7 @@ export default function Account() {
       ) : (
         <>
           <Gate title="Log in or create an account to save listings and use your cart." />
-          {policies}
+          {resources}
         </>
       )}
       {!!error && !user && <Text style={s.error}>{error}</Text>}

@@ -1,11 +1,11 @@
-import { Eye, EyeOff } from 'lucide-react-native';
+import { PasswordFields, useNewPassword, PasswordField } from '../components/PasswordFields';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { navigation } from '../navigation';
 import { isAxiosError } from 'axios';
 import { useSession } from '../session';
 import { problem, recover, register } from '../api';
-import { Page, s, Field, Button, Brand, IconButton } from '../components/ui';
+import { Page, s, Field, Button, Brand } from '../components/ui';
 import GoogleLogin from '../components/GoogleLogin';
 
 type Mode = 'Log in' | 'Create account' | 'Reset password';
@@ -14,8 +14,8 @@ export default function Login() {
   const [mode, change] = useState<Mode>('Log in');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [password, setPassword] = useState('');
-  const [visible, show] = useState(false);
+  const values = useNewPassword();
+  const { password } = values;
   const [error, report] = useState('');
   const [message, notify] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,8 +23,7 @@ export default function Login() {
     report('');
     notify('');
     change(next);
-    setPassword('');
-    show(false);
+    values.clear();
   }
   async function submit() {
     if (busy) return;
@@ -33,8 +32,10 @@ export default function Login() {
     notify('');
     if (mode === 'Create account' && !name.trim()) return report('Enter your display name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return report('Enter a valid email address.');
-    if (mode === 'Create account' && (password.length < 12 || password.length > 72))
-      return report('Use 12 to 72 characters for your password.');
+    if (mode === 'Create account') {
+      const issue = values.validate();
+      if (issue) return report(issue);
+    }
     if (mode !== 'Reset password' && !password) return report('Enter your password.');
     setBusy(true);
     try {
@@ -102,25 +103,16 @@ export default function Login() {
       />
       {mode !== 'Reset password' && (
         <View>
-          <Field
-            label="Password"
-            secureTextEntry={!visible}
-            trailing={
-              <IconButton
-                label={visible ? 'Hide password' : 'Show password'}
-                icon={visible ? EyeOff : Eye}
-                onPress={() => show(!visible)}
-              />
-            }
-            autoComplete={mode === 'Log in' ? 'current-password' : 'new-password'}
-            value={password}
-            onChangeText={setPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            onSubmitEditing={submit}
-          />
-          {mode === 'Create account' && (
-            <Text style={s.muted}>12 to 72 characters, up to 72 bytes.</Text>
+          {mode === 'Create account' ? (
+            <PasswordFields values={values} label="Password" submit={submit} />
+          ) : (
+            <PasswordField
+              label="Password"
+              current
+              value={password}
+              onChangeText={values.change}
+              submit={submit}
+            />
           )}
           <View style={s.between}>
             {mode === 'Log in' && (

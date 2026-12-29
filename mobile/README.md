@@ -140,6 +140,10 @@ Remove-Item Env:LOOPIFY_MOBILE_BROWSER
 
 For an installed Chrome browser set `$env:BROWSER_CHANNEL='chrome'` before running Gradle. On a phone also verify keyboard handling, safe areas, login persistence after restarting and logout.
 
+## Sharing links
+
+Listings and seller profiles share links to the website. Set `LOOPIFY_WEB_ORIGIN` in `.env.local` to a website address reachable by the recipient. For USB testing with the default `http://localhost:5173`, start the website and run `adb reverse tcp:5173 tcp:5173`. A localhost link only works on a device connected to that server. Restart Metro with `yarn start --reset-cache` after changing the address.
+
 ## Source layout
 
 [App.tsx](App.tsx) defines the navigation stack and tabs. [Route types](src/navigation.ts) describe the data each screen receives. [Screens](src/screens/) share [components](src/components/) and a [theme](src/components/theme.ts). The [API client](src/api.ts) and [session provider](src/session.tsx) handle requests and sign-in state.

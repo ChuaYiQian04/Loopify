@@ -1,5 +1,14 @@
+import { SearchOptions, type History } from './SearchOptions';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Search, Heart, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react-native';
 import { type Catalogue } from '../api';
 import { useResource, useSession } from '../session';
@@ -51,10 +60,12 @@ function Choices({
   );
 }
 export function Browse({
+  history,
   saved = false,
   category = '',
   popular = false,
 }: {
+  history?: History;
   saved?: boolean;
   category?: string;
   popular?: boolean;
@@ -72,7 +83,19 @@ export function Browse({
   const { data, loading, refresh, error } = useResource<Catalogue>(
     saved && !user ? null : '/listings?' + args.toString(),
   );
+  const [showOptions, show] = useState(false);
+  function search(value: string, options = filters) {
+    const q = value.trim();
+    if (q && history)
+      history.save(
+        [q, ...history.recent.filter((v) => v.toLowerCase() !== q.toLowerCase())].slice(0, 5),
+      );
+    type(q);
+    Keyboard.dismiss();
+    apply({ ...options, q });
+  }
   function apply(values: Options) {
+    show(false);
     setFilters(values);
     edit(values);
     go(1);
@@ -116,27 +139,38 @@ export function Browse({
                 placeholderTextColor={color.muted}
                 style={[s.field, s.grow, s.searchRadius]}
                 value={query}
-                onChangeText={type}
+                onFocus={() => show(true)}
+                onPressIn={() => show(true)}
+                onChangeText={(v) => {
+                  type(v);
+                  show(true);
+                }}
                 returnKeyType="search"
-                onSubmitEditing={() => apply({ ...filters, q: query.trim() })}
+                onSubmitEditing={() => search(query)}
               />
-              <IconButton
-                icon={Search}
-                label="Search"
-                onPress={() => apply({ ...filters, q: query.trim() })}
-              />
+              <IconButton icon={Search} label="Search" onPress={() => search(query)} />
             </View>
             <View style={[s.icon, (active || expanded) && s.secondary]}>
               <IconButton
                 icon={expanded ? X : SlidersHorizontal}
                 label="Filters"
                 onPress={() => {
+                  show(false);
                   edit(filters);
                   toggle(!expanded);
                 }}
               />
             </View>
           </View>
+          {history && showOptions && (
+            <SearchOptions
+              query={query}
+              history={history}
+              suggestions={data?.items.map((i) => i.title) ?? []}
+              submit={(v) => search(v)}
+              close={() => show(false)}
+            />
+          )}
           {expanded && data && (
             <View style={s.section}>
               <Choices
@@ -192,7 +226,7 @@ export function Browse({
                   <Button
                     label="Apply filters"
                     disabled={invalid}
-                    onPress={() => apply({ ...draft, q: query.trim() })}
+                    onPress={() => search(query, draft)}
                   />
                 </View>
               </View>

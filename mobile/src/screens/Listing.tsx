@@ -1,3 +1,5 @@
+import { ShareLink } from '../components/ShareLink';
+import { SimilarItems } from '../components/SimilarItems';
 import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
@@ -109,7 +111,9 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
       {!!photos.error && <State error={photos.error} refresh={photos.refresh} />}
       <View style={s.fieldGroup}>
         <Text style={s.title}>{item.title}</Text>
-        <Text style={s.amount}>{money(item.price)}</Text>
+        <ShareLink kind="listing" id={item.id} title={item.title}>
+          <Text style={[s.amount, s.grow]}>{money(item.price)}</Text>
+        </ShareLink>
       </View>
       <View style={s.row}>
         <Text style={s.status}>{item.condition}</Text>
@@ -158,6 +162,7 @@ function DetailBody({ item, refresh }: { item: Listing; refresh: () => void }) {
           onPress={() => navigation.navigate('Report', { listingId: item.id, title: item.title })}
         />
       )}
+      {item.categorySlug ? <SimilarItems id={item.id} category={item.categorySlug} /> : null}
     </Page>
   );
 }
