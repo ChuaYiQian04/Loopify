@@ -1,4 +1,6 @@
 import { Browse } from '../components/Browse';
+import { useSession } from '../session';
 export default function Favourites() {
-  return <Browse saved />;
+  const { user } = useSession();
+  return <Browse key={user?.id ?? 'guest'} saved />;
 }

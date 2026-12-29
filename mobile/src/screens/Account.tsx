@@ -8,6 +8,7 @@ import {
   Bell,
   BookOpen,
   CircleHelp,
+  Clock3,
   ReceiptText,
   MessagesSquare,
   Tag,
@@ -25,6 +26,18 @@ const styles = StyleSheet.create({
 export default function Account() {
   const { unread } = useLive();
   const { user, busy, error, leave } = useAccountSession();
+  const recent = (
+    <MenuRow
+      icon={Clock3}
+      label="Recently viewed"
+      onPress={() =>
+        navigation.navigate('Tabs', {
+          screen: 'Explore',
+          params: { recent: true, start: Date.now() },
+        })
+      }
+    />
+  );
   const resources = (
     <>
       <MenuRow icon={CircleHelp} label="Help Centre" onPress={() => navigation.navigate('Help')} />
@@ -112,6 +125,8 @@ export default function Account() {
                 onPress={() => navigation.navigate('Tabs', { screen: 'Favourites' })}
               />
               <View style={s.line} />
+              {recent}
+              <View style={s.line} />
               <MenuRow
                 icon={ShoppingBag}
                 label="Shopping cart"
@@ -146,6 +161,8 @@ export default function Account() {
       ) : (
         <>
           <Gate title="Log in or create an account to save listings and use your cart." />
+          {recent}
+          <View style={s.line} />
           {resources}
         </>
       )}

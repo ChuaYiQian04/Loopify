@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useBrowsingHistory } from './useBrowsingHistory';
 import { marketplaceService as api, type Filters } from '../services/marketplaceService';
 import { useServerQuery, useAction } from './useServer';
 import { useSession } from '../session';
@@ -6,11 +8,15 @@ import type { Listing } from '../types/listing';
 import { chatService } from '../services/chatService';
 import { purchaseService } from '../services/purchaseService';
 
-export function useCatalogue(filters: Filters = {}, saved = false) {
+export function useCatalogue(filters: Filters = {}, section?: 'Favourites' | 'Recently viewed') {
   const { user } = useSession();
-  const options = saved ? { ...filters, section: 'Favourites' } : filters;
+  const { guestViews } = useBrowsingHistory();
+  const options = { ...filters };
+  if (section) options.section = section;
+  if (section === 'Recently viewed' && !user && guestViews.length)
+    options.recent = guestViews.join(',');
   return useServerQuery(['catalogue', options], () => api.catalogue(options), {
-    enabled: !saved || !!user,
+    enabled: section !== 'Favourites' || !!user,
   });
 }
 export function useSeller(id: number, page: number) {
@@ -20,17 +26,26 @@ export function useSeller(id: number, page: number) {
 }
 export function useListingActions(item: Listing) {
   const { user } = useSession();
+  const { rememberGuestView } = useBrowsingHistory();
+  const client = useQueryClient();
   const photos = useServerQuery(['photos', item.id], () => api.photos(item.id));
   const own = user?.id === item.sellerId;
-  const { submit: view } = useAction(api.view);
+  const { submit: view, error: viewError } = useAction(async (id: number) => {
+    await api.view(id);
+    await client.invalidateQueries({
+      queryKey: [user?.id, 'catalogue', { section: 'Recently viewed' }],
+    });
+  });
   const chat = useAction(chatService.start, ['chat']);
   const add = useAction(purchaseService.add, ['cart']);
   useEffect(() => {
-    if (user?.id && !own) view(item.id);
-  }, [user?.id, own, item.id, view]);
+    if (!user?.id) rememberGuestView(item.id);
+    else if (!own) view(item.id);
+  }, [user?.id, own, item.id, view, rememberGuestView]);
   return {
     own,
     photos,
+    viewError,
     busy: chat.busy || add.busy,
     error: chat.error || add.error,
     start: (onSuccess: (id: number) => void) => {

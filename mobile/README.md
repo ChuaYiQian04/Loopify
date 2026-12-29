@@ -9,12 +9,14 @@ The React Native CLI app shares the [Spring Boot API](../docs/api-documentation.
 | Screen | What you can do |
 | --- | --- |
 | Home | Browse recent listings, search or start selling. |
-| Explore | Filter items, switch between grid and list views, and open full-screen photos. |
-| Favourites | Revisit saved items or remove them from your collection. |
+| Explore | Search and filter listings, switch layouts or tap the clock to see recently viewed items. |
+| Favourites | Search, filter and sort saved items or remove them from your collection. |
 | Cart | Select items and choose delivery or pickup for each seller. |
 | Account | Manage listings, purchases, sales, messages, notifications, addresses and login methods. |
 
 **Message seller** opens a private conversation about a listing. Chat and notification updates arrive while the app is open. **Account → My orders** shows simulated payments, refunds and delivery progress. After completion, each participant can leave a review.
+
+**Recently viewed** is also available from Account. Signed-in shoppers share viewing history with the website. The app keeps up to 50 guest views and the last five searches per account or guest until the app restarts. Tap an empty search field to remove a search or clear the list.
 
 ## Local development
 

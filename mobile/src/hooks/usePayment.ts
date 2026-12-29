@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { purchaseService as api, type Outcome } from '../services/purchaseService';
 import { useAction, useServerQuery } from './useServer';
 import { requestKey } from '../format';
@@ -11,11 +11,21 @@ export function usePayment(order: Order) {
   const retry = useRef<{ key: string; method: PaymentMethod; previous?: string } | null>(null);
   const latest = history.data?.[0];
   const pending = latest?.status === 'INITIATED' ? latest : undefined;
+  const due = Date.parse(order.due);
+  const [pastDue, setPastDue] = useState(() => Date.now() >= due);
+  useEffect(() => {
+    if (order.status !== 'PENDING_PAYMENT' || pastDue) return;
+    const timer = setTimeout(() => setPastDue(true), Math.max(0, due - Date.now()));
+    return () => clearTimeout(timer);
+  }, [order.status, due, pastDue]);
+  const expired =
+    order.status === 'EXPIRED' ||
+    (order.status === 'PENDING_PAYMENT' && pastDue && latest?.status !== 'SUCCEEDED');
   const paying =
     order.status === 'PENDING_PAYMENT' &&
     latest?.status !== 'SUCCEEDED' &&
     latest?.status !== 'CANCELLED' &&
-    Date.parse(order.due) > Date.now();
+    !expired;
   const canRefund =
     order.status === 'PAID' &&
     order.delivery?.status === 'PREPARING' &&
@@ -49,7 +59,7 @@ export function usePayment(order: Order) {
       submit({ refund: true, outcome });
   }
   function pay(outcome: Outcome) {
-    if (!busy && !history.loading && paying) submit({ refund: false, outcome });
+    if (!busy && !history.loading && paying && Date.now() < due) submit({ refund: false, outcome });
   }
   const error = transaction.error
     ? paying
@@ -67,6 +77,7 @@ export function usePayment(order: Order) {
     latest,
     pending,
     paying,
+    expired,
     canRefund,
     resumeRefund,
     refund,

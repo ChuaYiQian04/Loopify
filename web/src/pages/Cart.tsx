@@ -33,6 +33,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
     lines,
     subtotal,
     shipping,
+    overLimit,
     ready,
     reload,
     discard,
@@ -160,6 +161,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
             ) : (
               <p>Adding items to your cart doesn’t reserve them.</p>
             )}
+            {overLimit && <p role="alert">Select up to 50 items per checkout.</p>}
             {review && book.error && (
               <p role="alert">
                 {book.error}
@@ -189,7 +191,7 @@ export function Cart({ user, browse, refresh }: PurchaseProps & { user: Profile 
               <>
                 <Button
                   variant="primary"
-                  disabled={!lines.length || busy}
+                  disabled={!lines.length || overLimit || busy}
                   onClick={() => {
                     setReview(true)
                     window.scrollTo(0, 0)

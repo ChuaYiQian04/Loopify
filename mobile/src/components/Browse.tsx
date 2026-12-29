@@ -1,5 +1,6 @@
 import { useCatalogue } from '../hooks/useMarketplace';
-import { SearchOptions, type History } from './SearchOptions';
+import { SearchOptions } from './SearchOptions';
+import { useBrowsingHistory } from '../hooks/useBrowsingHistory';
 import { useState } from 'react';
 import {
   Keyboard,
@@ -10,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Search, Heart, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react-native';
+import { Clock3, Search, Heart, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react-native';
 import { useSession } from '../session';
 import { Page, Empty, s, color, Button, State, Gate, Field, IconButton } from './ui';
 import { Pagination, Products } from './Products';
@@ -60,31 +61,31 @@ function Choices({
   );
 }
 export function Browse({
-  history,
+  recent = false,
   saved = false,
   category = '',
   popular = false,
 }: {
-  history?: History;
+  recent?: boolean;
   saved?: boolean;
   category?: string;
   popular?: boolean;
 }) {
   const { user } = useSession();
+  const { searches } = useBrowsingHistory();
+  const [viewed, setViewed] = useState(recent);
   const [filters, setFilters] = useState<Options>({ category, sort: popular ? 'popular' : '' });
   const [draft, edit] = useState<Options>({ category, sort: popular ? 'popular' : '' });
   const [query, type] = useState('');
   const [list, setList] = useState(false);
   const [page, go] = useState(1);
   const [expanded, toggle] = useState(false);
-  const { data, loading, refresh, error } = useCatalogue({ ...filters, page }, saved);
+  const section = saved ? 'Favourites' : viewed ? 'Recently viewed' : undefined;
+  const { data, loading, refresh, error } = useCatalogue({ ...filters, page }, section);
   const [showOptions, show] = useState(false);
   function search(value: string, options = filters) {
     const q = value.trim();
-    if (q && history)
-      history.save(
-        [q, ...history.recent.filter((v) => v.toLowerCase() !== q.toLowerCase())].slice(0, 5),
-      );
+    if (q) searches.remember(q);
     type(q);
     Keyboard.dismiss();
     apply({ ...options, q });
@@ -100,6 +101,11 @@ export function Browse({
     type('');
     apply({});
   }
+  function switchHistory() {
+    Keyboard.dismiss();
+    reset();
+    setViewed(!viewed);
+  }
   function select(key: string) {
     return (v: string) => edit({ ...draft, [key]: v });
   }
@@ -113,9 +119,16 @@ export function Browse({
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}
     >
       <View style={s.tabHeading}>
-        <Text accessibilityRole="header" style={s.title}>
-          {saved ? 'Favourites' : 'Explore'}
+        <Text accessibilityRole="header" style={[viewed ? s.heading : s.title, s.grow]}>
+          {section ?? 'Explore'}
         </Text>
+        {!saved && (
+          <IconButton
+            label={viewed ? 'Back to Explore' : 'Recently viewed'}
+            icon={viewed ? X : Clock3}
+            onPress={switchHistory}
+          />
+        )}
         {(!saved || user) && (
           <IconButton
             label={list ? 'Show grid' : 'Show list'}
@@ -124,7 +137,7 @@ export function Browse({
           />
         )}
       </View>
-      {!saved && (
+      {(!saved || user) && (
         <>
           <View style={s.row}>
             <View style={[s.row, s.searchRadius, s.grow]}>
@@ -157,10 +170,10 @@ export function Browse({
               />
             </View>
           </View>
-          {history && showOptions && (
+          {showOptions && (
             <SearchOptions
               query={query}
-              history={history}
+              history={searches}
               suggestions={data?.items.map((i) => i.title) ?? []}
               submit={(v) => search(v)}
               close={() => show(false)}
@@ -178,7 +191,7 @@ export function Browse({
                 label="Sort by"
                 value={draft.sort || ''}
                 choices={[
-                  ['', 'Newest'],
+                  ['', viewed ? 'Last viewed' : 'Newest'],
                   ['popular', 'Most viewed'],
                   ['1', 'Lowest price'],
                   ['2', 'Highest price'],
@@ -240,7 +253,7 @@ export function Browse({
               {filters.sort === 'popular' ? 'Most viewed · ' : ''}
               {data.total} {data.total === 1 ? 'listing' : 'listings'}
             </Text>
-            {!expanded && (active || filters.q) && (
+            {!expanded && !!(active || filters.q) && (
               <Button kind="plain" label="Clear filters" onPress={reset} />
             )}
           </View>
@@ -253,17 +266,23 @@ export function Browse({
             />
           ) : (
             <Empty
-              icon={saved ? Heart : Search}
+              icon={saved ? Heart : viewed ? Clock3 : Search}
               title={
-                saved
+                active || filters.q
+                  ? 'No matches. Try a different search or filter.'
+                  : saved
                   ? 'Tap the heart on a listing to save it here.'
+                  : viewed
+                  ? 'Listings you open will appear here.'
                   : 'No matches. Try a different search or filter.'
               }
             >
-              {!saved && <Button label="Show all listings" onPress={reset} />}
+              {!saved && (
+                <Button label="Show all listings" onPress={viewed ? switchHistory : reset} />
+              )}
             </Empty>
           )}
-          <Pagination page={page} pages={data.pages} change={go} />
+          <Pagination page={data.page} pages={data.pages} change={go} />
         </>
       )}
     </Page>

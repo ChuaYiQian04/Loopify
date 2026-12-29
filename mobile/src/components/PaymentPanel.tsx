@@ -25,6 +25,7 @@ export function PaymentPanel({ order, cancel }: { order: Order; cancel: () => vo
     latest,
     pending,
     paying,
+    expired,
     canRefund,
     resumeRefund,
     refund,
@@ -38,7 +39,7 @@ export function PaymentPanel({ order, cancel }: { order: Order; cancel: () => vo
           {error}
         </Text>
       )}
-      {order.status === 'EXPIRED' && (
+      {expired && (
         <Text style={s.muted}>Your reservation expired. This order can no longer be paid.</Text>
       )}
       {paying && (

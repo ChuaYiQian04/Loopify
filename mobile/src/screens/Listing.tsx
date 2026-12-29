@@ -35,7 +35,7 @@ export default function Detail({ route }: NativeStackScreenProps<Routes, 'Listin
 function DetailBody({ item }: { item: Listing }) {
   const navigation = useNavigation<NativeStackNavigationProp<Routes, 'Listing'>>();
   const { user } = useSession();
-  const { photos, own, busy, error, start, add: addToCart } = useListingActions(item);
+  const { photos, own, busy, error, start, add: addToCart, viewError } = useListingActions(item);
   const { width, fontScale } = useWindowDimensions();
   const showIcons = width / fontScale >= 390;
   function chat() {
@@ -88,6 +88,12 @@ function DetailBody({ item }: { item: Listing }) {
       {!!photos.error && <State error={photos.error} refresh={photos.refresh} />}
       <View style={s.fieldGroup}>
         <Text style={s.title}>{item.title}</Text>
+        {item.views > 0 && (
+          <Text style={s.muted}>
+            {item.views} {item.views === 1 ? 'view' : 'views'} by signed-in shoppers
+          </Text>
+        )}
+        {!!viewError && <Text style={s.error}>Could not save your viewing history.</Text>}
         <ShareLink kind="listing" id={item.id} title={item.title}>
           <Text style={[s.amount, s.grow]}>{money(item.price)}</Text>
         </ShareLink>

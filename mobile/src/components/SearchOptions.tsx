@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Clock3, Search, X } from 'lucide-react-native';
 import { Button, IconButton, color, s } from './ui';
 
-export type History = { recent: string[]; save: (terms: string[]) => void };
+import type { SearchHistory } from '../hooks/useBrowsingHistory';
 
 export function SearchOptions({
   query,
@@ -12,13 +12,13 @@ export function SearchOptions({
   close,
 }: {
   query: string;
-  history: History;
+  history: SearchHistory;
   suggestions: string[];
   submit: (term: string) => void;
   close: () => void;
 }) {
   const term = query.trim().toLowerCase();
-  const { recent, save } = history;
+  const { recent, remove, clear } = history;
   const items = term
     ? [...new Set([...recent, ...suggestions])]
         .filter((v) => v.toLowerCase().includes(term) && v.toLowerCase() !== term)
@@ -33,7 +33,7 @@ export function SearchOptions({
         <Button
           kind="plain"
           label={term ? 'Dismiss' : 'Clear history'}
-          onPress={term ? close : () => save([])}
+          onPress={term ? close : clear}
         />
       </View>
       {items.map((value) => (
@@ -52,11 +52,7 @@ export function SearchOptions({
             </Text>
           </Pressable>
           {!term && (
-            <IconButton
-              label={'Remove search ' + value}
-              icon={X}
-              onPress={() => save(recent.filter((v) => v !== value))}
-            />
+            <IconButton label={'Remove search ' + value} icon={X} onPress={() => remove(value)} />
           )}
         </View>
       ))}

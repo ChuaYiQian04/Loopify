@@ -1,4 +1,5 @@
 import { LiveProvider } from './live';
+import { BrowsingHistoryProvider } from './hooks/useBrowsingHistory';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { userService } from './services/userService';
@@ -94,7 +95,9 @@ export function SessionProvider({
       : loading;
   return (
     <Session.Provider value={{ user, signIn, signOut, updateUser }}>
-      <LiveProvider userId={user?.id}>{children}</LiveProvider>
+      <BrowsingHistoryProvider account={user?.id}>
+        <LiveProvider userId={user?.id}>{children}</LiveProvider>
+      </BrowsingHistoryProvider>
     </Session.Provider>
   );
 }

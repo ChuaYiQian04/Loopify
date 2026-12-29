@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const item = {
   id: 1,
@@ -202,6 +202,57 @@ test('switching accounts clears private addresses before the next response', asy
     release()
   }
   await expect(dialog.getByText('No saved addresses')).toBeVisible()
+})
+
+async function buyerSession(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('loopify.session', 'test-session'))
+  await page.route(/^https?:\/\/[^/]+\/api\//, route => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/web/refresh')
+      return route.fulfill({ json: { accessToken: 'test', expiresIn: 900 } })
+    if (path === '/api/users/me')
+      return route.fulfill({ json: { id: 1, displayName: 'Buyer', roles: ['USER'] } })
+    if (path === '/api/users/me/addresses' || path === '/api/conversations')
+      return route.fulfill({ json: [] })
+    if (path === '/api/notifications/unread') return route.fulfill({ json: 0 })
+    return route.fallback()
+  })
+}
+
+test('an open payment dialog stops accepting payment at the reservation deadline', async ({ page }) => {
+  await buyerSession(page)
+  const now = new Date('2026-12-01T02:00:00Z')
+  await page.clock.install({ time: now })
+  const order = {
+    id: 24, seller: 'Bookshop', status: 'PENDING_PAYMENT', method: 'SELF_PICKUP',
+    total: 15, subtotal: 15, shipping: 0, items: [{ title: 'Book', price: 15 }],
+    placedAt: now.toISOString(), due: new Date(now.getTime() + 60000).toISOString(),
+  }
+  await page.route('**/api/orders', route => route.fulfill({ json: [order] }))
+  await page.route('**/api/orders/24/payments', route => route.fulfill({ json: [] }))
+  await page.goto('/?section=Orders')
+  await page.getByRole('button', { name: 'Pay now' }).click()
+  const pay = page.getByRole('button', { name: 'Simulate payment' })
+  await expect(pay).toBeEnabled()
+  await page.clock.fastForward(61000)
+  await expect(page.getByText(/Reservation expired/)).toBeVisible()
+  await expect(pay).toHaveCount(0)
+})
+
+test('checkout allows 50 selected listings and explains the limit at 51', async ({ page }) => {
+  await buyerSession(page)
+  const cart = Array.from({ length: 51 }, (_, i) => ({
+    ...item, listingId: i + 1, title: 'Book ' + (i + 1), available: true, pickup: true,
+    courier: false, courierFee: 0, itemCondition: 'Good', version: 0, offerId: null,
+  }))
+  await page.route('**/api/cart', route => route.fulfill({ json: cart }))
+  await page.goto('/?section=Cart')
+  const checkout = page.getByRole('button', { name: 'Checkout' })
+  await expect(page.getByText('Select up to 50 items per checkout.')).toBeVisible()
+  await expect(checkout).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Select Book 51' }).uncheck()
+  await expect(checkout).toBeEnabled()
+  await expect(page.getByText('Select up to 50 items per checkout.')).toHaveCount(0)
 })
 
 test('Home collections link to relevant listings and View all opens Explore', async ({ page }) => {

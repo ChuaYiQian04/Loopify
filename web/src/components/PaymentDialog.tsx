@@ -58,6 +58,7 @@ export function PaymentDialog({ order, close, changed }: Props) {
     pending,
     paid,
     paying,
+    expired,
     canRefund,
     showingRefund,
     ready,
@@ -96,7 +97,7 @@ export function PaymentDialog({ order, close, changed }: Props) {
         )
       ) : (
         <>
-          {order.status === 'EXPIRED' && (
+          {expired && (
             <p role="alert">Reservation expired. This order can no longer be paid.</p>
           )}
           {latest?.status === 'FAILED' && paying && (

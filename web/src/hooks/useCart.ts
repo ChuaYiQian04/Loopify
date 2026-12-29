@@ -35,7 +35,8 @@ export function useCart({ browse, refresh }: PurchaseProps) {
   const lines = selected.flatMap((g) => g.selected)
   const subtotal = selected.reduce((n, g) => n + g.subtotal, 0)
   const shipping = selected.reduce((n, g) => n + g.shipping, 0)
-  const ready = lines.length > 0 && selected.every((g) => g.ready)
+  const overLimit = lines.length > 50
+  const ready = lines.length > 0 && !overLimit && selected.every((g) => g.ready)
   const reload = () => {
     setReview(false)
     setError('')
@@ -102,6 +103,7 @@ export function useCart({ browse, refresh }: PurchaseProps) {
     lines,
     subtotal,
     shipping,
+    overLimit,
     ready,
     reload,
     discard,
