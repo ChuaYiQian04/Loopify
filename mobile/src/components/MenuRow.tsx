@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { Pressable, Text, StyleSheet } from 'react-native';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { s, color } from './theme';
@@ -24,15 +25,16 @@ export function MenuRow({
   count?: number;
   danger?: boolean;
 }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={count ? label + ' (' + count + ')' : label}
+      accessibilityLabel={count ? t(label) + ' (' + count + ')' : t(label)}
       onPress={onPress}
       style={({ pressed }) => [s.row, styles.row, pressed && s.pressed]}
     >
       <Icon color={danger ? color.error : color.green} size={20} />
-      <Text style={[s.body, s.grow, danger && styles.danger]}>{label}</Text>
+      <Text style={[s.body, s.grow, danger && styles.danger]}>{t(label)}</Text>
       {count > 0 && <Text style={[s.link, styles.badge]}>{count}</Text>}
       <ChevronRight size={17} color={color.muted} />
     </Pressable>

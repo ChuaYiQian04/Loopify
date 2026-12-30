@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useInventory, useRemoveListing } from '../hooks/useMarketplace';
 import { useState } from 'react';
 import { Text, View, RefreshControl } from 'react-native';
@@ -13,17 +14,19 @@ import { statuses, type OwnedListing } from '../selling';
 import ListingEditor from './ListingEditor';
 
 export default function MyListings({ route }: NativeStackScreenProps<Routes, 'MyListings'>) {
+  const t = useT();
   const { user } = useSession();
   return user ? (
     <Inventory key={user.id} create={route.params?.create} />
   ) : (
     <Page back>
-      <Gate title="Log in to sell an item." />
+      <Gate title={t('Log in to sell an item.')} />
     </Page>
   );
 }
 
 function Inventory({ create }: { create?: boolean }) {
+  const t = useT();
   const [editor, edit] = useState<OwnedListing | 'new' | undefined>(create ? 'new' : undefined);
   const { data, error, refresh, loading } = useInventory(!editor);
   const removeListing = useRemoveListing();
@@ -59,9 +62,9 @@ function Inventory({ create }: { create?: boolean }) {
   return (
     <Page
       back
-      title="My listings"
+      title={t('My listings')}
       action={
-        <Button compact label="Sell" icon={Plus} disabled={busy} onPress={() => open('new')} />
+        <Button compact label={t('Sell')} icon={Plus} disabled={busy} onPress={() => open('new')} />
       }
       refreshControl={
         <RefreshControl
@@ -75,18 +78,18 @@ function Inventory({ create }: { create?: boolean }) {
     >
       {!!message && (
         <Text accessibilityLiveRegion="polite" style={s.link}>
-          {message}
+          {t(message)}
         </Text>
       )}
       {!!failure && (
         <Text accessibilityRole="alert" style={s.error}>
-          {failure}
+          {t(failure)}
         </Text>
       )}
       {!data ? (
         <State error={error} refresh={refresh} />
       ) : !data.length ? (
-        <Text style={s.muted}>Your drafts and published listings will appear here.</Text>
+        <Text style={s.muted}>{t('Your drafts and published listings will appear here.')}</Text>
       ) : (
         data.map((item) => {
           const locked = item.status === 'SOLD' || item.status === 'RESERVED';
@@ -96,8 +99,8 @@ function Inventory({ create }: { create?: boolean }) {
                 <OwnerPhoto photo={item.images[0]} label={item.title} />
                 <View style={[s.grow, s.fieldGroup]}>
                   <Text style={s.status}>
-                    {statuses[item.status]}
-                    {item.hidden ? ' · Hidden' : ''}
+                    {t(statuses[item.status])}
+                    {item.hidden ? t(' · Hidden') : ''}
                   </Text>
                   <Text style={s.heading} numberOfLines={2}>
                     {item.title}
@@ -110,16 +113,16 @@ function Inventory({ create }: { create?: boolean }) {
               {!locked &&
                 (confirm === item.id ? (
                   <View style={s.group}>
-                    <Text style={s.body}>Delete this listing and its photos?</Text>
+                    <Text style={s.body}>{t('Delete this listing and its photos?')}</Text>
                     <Button
                       kind="danger"
-                      label="Confirm deletion"
+                      label={t('Confirm deletion')}
                       disabled={busy || loading}
                       onPress={() => remove(item)}
                     />
                     <Button
                       kind="plain"
-                      label="Cancel"
+                      label={t('Cancel')}
                       disabled={busy}
                       onPress={() => ask(undefined)}
                     />
@@ -128,7 +131,7 @@ function Inventory({ create }: { create?: boolean }) {
                   <View style={s.row}>
                     <View style={s.grow}>
                       <Button
-                        label="Edit listing"
+                        label={t('Edit listing')}
                         kind="secondary"
                         icon={Pencil}
                         disabled={busy || loading}
@@ -136,7 +139,7 @@ function Inventory({ create }: { create?: boolean }) {
                       />
                     </View>
                     <IconButton
-                      label={'Delete ' + item.title}
+                      label={t('Delete ') + item.title}
                       icon={Trash2}
                       disabled={busy || loading}
                       onPress={() => ask(item.id)}

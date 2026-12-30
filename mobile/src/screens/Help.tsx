@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
@@ -90,13 +91,14 @@ const topics = [
 ] as const;
 
 export default function Help() {
+  const t = useT();
   const [open, select] = useState('');
   return (
-    <Page back title="Help Centre">
+    <Page back title={t('Help Centre')}>
       {topics.map(([title, questions]) => (
         <View key={title} style={s.group}>
           <Text accessibilityRole="header" style={s.heading}>
-            {title}
+            {t(title)}
           </Text>
           {questions.map(([question, answer]) => {
             const expanded = open === question;
@@ -105,17 +107,17 @@ export default function Help() {
               <View key={question} style={s.ruleRow}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={question}
+                  accessibilityLabel={t(question)}
                   accessibilityState={{ expanded }}
                   style={({ pressed }) => [s.row, pressed && s.pressed]}
                   onPress={() => select(expanded ? '' : question)}
                 >
-                  <Text style={[s.strong, s.grow]}>{question}</Text>
+                  <Text style={[s.strong, s.grow]}>{t(question)}</Text>
                   <View style={s.icon}>
                     <Arrow size={18} color={color.green} />
                   </View>
                 </Pressable>
-                {expanded && <Text style={s.body}>{answer}</Text>}
+                {expanded && <Text style={s.body}>{t(answer)}</Text>}
               </View>
             );
           })}
@@ -123,7 +125,7 @@ export default function Help() {
       ))}
       <Button
         kind="secondary"
-        label="Terms and privacy"
+        label={t('Terms and privacy')}
         onPress={() => navigation.navigate('Policies')}
       />
     </Page>

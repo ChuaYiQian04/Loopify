@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useCart, useRemoveCartItem } from '../hooks/usePurchase';
 import { Pressable, Text, View, RefreshControl } from 'react-native';
 import { Trash2, ShoppingBag } from 'lucide-react-native';
@@ -7,6 +8,7 @@ import { Button, Page, Photo, s, IconButton, State, Gate, Empty } from '../compo
 import { openListing } from '../components/Products';
 import { navigation } from '../navigation';
 export default function Cart() {
+  const t = useT();
   const { user } = useSession();
   const { data, error, loading, refresh } = useCart();
   const { busy, error: issue, submit: remove } = useRemoveCartItem();
@@ -17,13 +19,13 @@ export default function Cart() {
         !!data?.length && (
           <>
             <View style={s.between}>
-              <Text style={s.strong}>Subtotal</Text>
+              <Text style={s.strong}>{t('Subtotal')}</Text>
               <Text style={s.amount}>
                 {money(data.reduce((sum, l) => sum + (l.available ? l.price : 0), 0))}
               </Text>
             </View>
             <Button
-              label="Checkout"
+              label={t('Checkout')}
               disabled={busy || loading || !data.some((line) => line.available)}
               onPress={() => navigation.navigate('Checkout')}
             />
@@ -34,22 +36,22 @@ export default function Cart() {
     >
       <View style={s.tabHeading}>
         <Text accessibilityRole="header" style={s.title}>
-          Shopping cart
+          {t('Shopping cart')}
         </Text>
         {!!data?.length && (
           <Text style={s.sectionLabel}>
-            {data.length} {data.length === 1 ? 'item' : 'items'}
+            {data.length} {data.length === 1 ? t('item') : t('items')}
           </Text>
         )}
       </View>
       {!user ? (
-        <Gate icon={ShoppingBag} title="Log in to view your cart." />
+        <Gate icon={ShoppingBag} title={t('Log in to view your cart.')} />
       ) : !data ? (
         <State error={error} refresh={refresh} />
       ) : !data.length ? (
-        <Empty title="Your cart is empty." icon={ShoppingBag}>
+        <Empty title={t('Your cart is empty.')} icon={ShoppingBag}>
           <Button
-            label="Explore listings"
+            label={t('Explore listings')}
             onPress={() => navigation.navigate('Tabs', { screen: 'Explore' })}
           />
         </Empty>
@@ -67,19 +69,23 @@ export default function Cart() {
                 <View style={[s.grow, s.fieldGroup]}>
                   <Text style={s.strong}>{line.title}</Text>
                   <Text style={s.muted}>{line.seller}</Text>
-                  {line.available && !!line.offerId && <Text style={s.link}>Agreed price</Text>}
-                  <Text style={s.amount}>{line.available ? money(line.price) : 'Unavailable'}</Text>
+                  {line.available && !!line.offerId && (
+                    <Text style={s.link}>{t('Agreed price')}</Text>
+                  )}
+                  <Text style={s.amount}>
+                    {line.available ? money(line.price) : t('Unavailable')}
+                  </Text>
                 </View>
               </Pressable>
               <IconButton
-                label={'Remove ' + line.title}
+                label={t('Remove ') + line.title}
                 onPress={() => remove(line.listingId)}
                 icon={Trash2}
                 disabled={busy || loading}
               />
             </View>
           ))}
-          {!!issue && <Text style={s.error}>{issue}</Text>}
+          {!!issue && <Text style={s.error}>{t(issue)}</Text>}
         </>
       )}
     </Page>

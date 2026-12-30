@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useCatalogue } from '../hooks/useMarketplace';
 import { SearchOptions } from './SearchOptions';
 import { useBrowsingHistory } from '../hooks/useBrowsingHistory';
@@ -27,6 +28,7 @@ function Choices({
   value: string;
   select: (v: string) => void;
 }) {
+  const t = useT();
   const options = choices.map(([id, name]) => (
     <Pressable
       key={id}
@@ -40,12 +42,12 @@ function Choices({
       ]}
       onPress={() => select(id)}
     >
-      <Text style={[s.link, value === id && s.white]}>{name}</Text>
+      <Text style={[s.link, value === id && s.white]}>{t(name)}</Text>
     </Pressable>
   ));
   return (
     <View style={s.group}>
-      <Text style={s.sectionLabel}>{label}</Text>
+      <Text style={s.sectionLabel}>{t(label)}</Text>
       {choices.length <= 6 ? (
         <View style={s.choices}>{options}</View>
       ) : (
@@ -71,6 +73,7 @@ export function Browse({
   category?: string;
   popular?: boolean;
 }) {
+  const t = useT();
   const { user } = useSession();
   const { searches } = useBrowsingHistory();
   const [viewed, setViewed] = useState(recent);
@@ -120,18 +123,18 @@ export function Browse({
     >
       <View style={s.tabHeading}>
         <Text accessibilityRole="header" style={[viewed ? s.heading : s.title, s.grow]}>
-          {section ?? 'Explore'}
+          {t(section ?? 'Explore')}
         </Text>
         {!saved && (
           <IconButton
-            label={viewed ? 'Back to Explore' : 'Recently viewed'}
+            label={viewed ? t('Back to Explore') : t('Recently viewed')}
             icon={viewed ? X : Clock3}
             onPress={switchHistory}
           />
         )}
         {(!saved || user) && (
           <IconButton
-            label={list ? 'Show grid' : 'Show list'}
+            label={list ? t('Show grid') : t('Show list')}
             icon={list ? LayoutGrid : List}
             onPress={() => setList(!list)}
           />
@@ -142,8 +145,8 @@ export function Browse({
           <View style={s.row}>
             <View style={[s.row, s.searchRadius, s.grow]}>
               <TextInput
-                accessibilityLabel="Search listings"
-                placeholder="Search listings"
+                accessibilityLabel={t('Search listings')}
+                placeholder={t('Search listings')}
                 placeholderTextColor={color.muted}
                 style={[s.field, s.grow, s.searchRadius]}
                 value={query}
@@ -156,12 +159,12 @@ export function Browse({
                 returnKeyType="search"
                 onSubmitEditing={() => search(query)}
               />
-              <IconButton icon={Search} label="Search" onPress={() => search(query)} />
+              <IconButton icon={Search} label={t('Search')} onPress={() => search(query)} />
             </View>
             <View style={[s.icon, (active || expanded) && s.secondary]}>
               <IconButton
                 icon={expanded ? X : SlidersHorizontal}
-                label="Filters"
+                label={t('Filters')}
                 onPress={() => {
                   show(false);
                   edit(filters);
@@ -182,13 +185,13 @@ export function Browse({
           {expanded && data && (
             <View style={s.section}>
               <Choices
-                label="Category"
+                label={t('Category')}
                 value={draft.category || ''}
                 choices={[['', 'All'], ...data.categories.map((c) => [c.slug, c.name])]}
                 select={select('category')}
               />
               <Choices
-                label="Sort by"
+                label={t('Sort by')}
                 value={draft.sort || ''}
                 choices={[
                   ['', viewed ? 'Last viewed' : 'Newest'],
@@ -208,7 +211,7 @@ export function Browse({
                   values.length > 0 && (
                     <Choices
                       key={k}
-                      label={label}
+                      label={t(label)}
                       choices={[['', 'All'], ...values.map((v) => [v, v])]}
                       value={draft[k] || ''}
                       select={select(k)}
@@ -219,7 +222,7 @@ export function Browse({
                 {['min', 'max'].map((k) => (
                   <View style={s.grow} key={k}>
                     <Field
-                      label={k === 'min' ? 'Min (RM)' : 'Max (RM)'}
+                      label={k === 'min' ? t('Min (RM)') : t('Max (RM)')}
                       value={draft[k] || ''}
                       keyboardType="decimal-pad"
                       onChangeText={select(k)}
@@ -227,12 +230,12 @@ export function Browse({
                   </View>
                 ))}
               </View>
-              {invalid && <Text style={s.error}>Enter a valid price range.</Text>}
+              {invalid && <Text style={s.error}>{t('Enter a valid price range.')}</Text>}
               <View style={s.row}>
-                <Button label="Reset" kind="plain" onPress={reset} />
+                <Button label={t('Reset')} kind="plain" onPress={reset} />
                 <View style={s.grow}>
                   <Button
-                    label="Apply filters"
+                    label={t('Apply filters')}
                     disabled={invalid}
                     onPress={() => search(query, draft)}
                   />
@@ -243,18 +246,18 @@ export function Browse({
         </>
       )}
       {saved && !user ? (
-        <Gate icon={Heart} title="Log in to see your saved items." />
+        <Gate icon={Heart} title={t('Log in to see your saved items.')} />
       ) : !data ? (
         <State error={error} refresh={refresh} />
       ) : (
         <>
           <View style={s.between}>
             <Text style={[s.label, s.grow]}>
-              {filters.sort === 'popular' ? 'Most viewed · ' : ''}
-              {data.total} {data.total === 1 ? 'listing' : 'listings'}
+              {filters.sort === 'popular' ? t('Most viewed · ') : ''}
+              {data.total} {data.total === 1 ? t('listing') : t('listings')}
             </Text>
             {!expanded && !!(active || filters.q) && (
-              <Button kind="plain" label="Clear filters" onPress={reset} />
+              <Button kind="plain" label={t('Clear filters')} onPress={reset} />
             )}
           </View>
           {data.items.length ? (
@@ -269,16 +272,16 @@ export function Browse({
               icon={saved ? Heart : viewed ? Clock3 : Search}
               title={
                 active || filters.q
-                  ? 'No matches. Try a different search or filter.'
+                  ? t('No matches. Try a different search or filter.')
                   : saved
-                  ? 'Tap the heart on a listing to save it here.'
+                  ? t('Tap the heart on a listing to save it here.')
                   : viewed
-                  ? 'Listings you open will appear here.'
-                  : 'No matches. Try a different search or filter.'
+                  ? t('Listings you open will appear here.')
+                  : t('No matches. Try a different search or filter.')
               }
             >
               {!saved && (
-                <Button label="Show all listings" onPress={viewed ? switchHistory : reset} />
+                <Button label={t('Show all listings')} onPress={viewed ? switchHistory : reset} />
               )}
             </Empty>
           )}

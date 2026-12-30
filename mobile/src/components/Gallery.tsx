@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -36,6 +37,7 @@ export function Gallery({
   cover: string | null;
   title: string;
 }) {
+  const t = useT();
   const photos = images?.length ? images : [cover];
   const [index, setIndex] = useState(0);
   const current = Math.max(0, Math.min(index, photos.length - 1));
@@ -66,7 +68,7 @@ export function Gallery({
                 key={image ?? i}
                 accessibilityRole="button"
                 disabled={!image}
-                accessibilityLabel={'Enlarge photo ' + (i + 1)}
+                accessibilityLabel={t('Enlarge photo ') + (i + 1)}
                 onPress={() => {
                   show(i);
                   setOpen(true);
@@ -94,7 +96,7 @@ export function Gallery({
               key={image ?? i}
               accessibilityRole="button"
               accessibilityState={{ selected: i === current }}
-              accessibilityLabel={'View photo ' + (i + 1)}
+              accessibilityLabel={t('View photo ') + (i + 1)}
               onPress={() => show(i)}
             >
               <Photo
@@ -112,7 +114,7 @@ export function Gallery({
             <Text style={[s.strong, s.grow]} numberOfLines={1}>
               {title}
             </Text>
-            <IconButton label="Close photo" icon={X} onPress={() => setOpen(false)} />
+            <IconButton label={t('Close photo')} icon={X} onPress={() => setOpen(false)} />
           </View>
           <View style={s.grow}>
             <Photo title={title} image={photos[current]} fit="contain" style={styles.full} />
@@ -120,7 +122,7 @@ export function Gallery({
           <View style={[styles.toolbar, s.center, s.row]}>
             {photos.length > 1 && (
               <IconButton
-                label="Previous photo"
+                label={t('Previous photo')}
                 icon={ChevronLeft}
                 disabled={!current}
                 onPress={() => show(current - 1)}
@@ -131,7 +133,7 @@ export function Gallery({
             </Text>
             {photos.length > 1 && (
               <IconButton
-                label="Next photo"
+                label={t('Next photo')}
                 icon={ChevronRight}
                 disabled={current === photos.length - 1}
                 onPress={() => show(current + 1)}

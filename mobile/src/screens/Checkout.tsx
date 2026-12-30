@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useBasket } from '../hooks/useBasket';
 import { Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -12,17 +13,19 @@ import { Button, Page, Gate, s, Field, State } from '../components/ui';
 import { Option, Summary } from '../components/PurchaseSummary';
 
 export default function Checkout() {
+  const t = useT();
   const { user } = useSession();
   return user ? (
     <Basket key={user.id} />
   ) : (
     <Page back>
-      <Gate title="Log in to check out." />
+      <Gate title={t('Log in to check out.')} />
     </Page>
   );
 }
 
 function Basket() {
+  const t = useT();
   const nav = useNavigation<NativeStackNavigationProp<Routes, 'Checkout'>>();
   const {
     cart,
@@ -56,7 +59,7 @@ function Basket() {
     <Page
       key={review ? 'review' : 'edit'}
       back
-      title={review ? 'Review order' : 'Checkout'}
+      title={review ? t('Review order') : t('Checkout')}
       onBack={() => {
         if (!busy) {
           if (review) show(false);
@@ -65,19 +68,20 @@ function Basket() {
       }}
     >
       <View style={s.row}>
-        <Text style={review ? s.muted : s.status}>1 Items and delivery</Text>
+        <Text style={review ? s.muted : s.status}>{t('1 Items and delivery')}</Text>
         <View style={[s.grow, s.line]} />
-        <Text style={review ? s.status : s.muted}>2 Review</Text>
+        <Text style={review ? s.status : s.muted}>{t('2 Review')}</Text>
       </View>
       {review && (
         <Text style={s.body}>
-          Each seller receives a separate order. Pay each order within 15 minutes to keep your
-          reservation.
+          {t(
+            'Each seller receives a separate order. Pay each order within 15 minutes to keep your reservation.',
+          )}
         </Text>
       )}
       {(review ? selected : groups).map((g) => (
         <View key={g.sellerId} style={s.group}>
-          <Text style={s.sectionLabel}>Seller</Text>
+          <Text style={s.sectionLabel}>{t('Seller')}</Text>
           <Text style={s.heading}>{g.items[0].seller}</Text>
           {review ? (
             <>
@@ -89,10 +93,12 @@ function Basket() {
               ))}
               <Text style={s.muted}>
                 {g.method === 'COURIER' && g.address
-                  ? 'Courier · ' + formatAddress(g.address)
-                  : 'Self-pickup · ' + g.delivery.pickupLocation}
+                  ? t('Courier · ') + formatAddress(g.address)
+                  : t('Self-pickup · ') + g.delivery.pickupLocation}
               </Text>
-              <Text style={s.link}>Order total · {money(g.subtotal + g.shipping)}</Text>
+              <Text style={s.link}>
+                {t('Order total ·')} {money(g.subtotal + g.shipping)}
+              </Text>
             </>
           ) : (
             <>
@@ -105,8 +111,8 @@ function Basket() {
                   disabled={!i.available}
                   detail={
                     i.available
-                      ? (i.offerId ? 'Agreed price · ' : '') + money(i.price)
-                      : 'Unavailable'
+                      ? (i.offerId ? t('Agreed price · ') : '') + money(i.price)
+                      : t('Unavailable')
                   }
                   onPress={() =>
                     exclude((old) =>
@@ -132,31 +138,31 @@ function Basket() {
         </View>
       ))}
       {!lines.length ? (
-        <Text style={s.muted}>Select an available item to check out.</Text>
+        <Text style={s.muted}>{t('Select an available item to check out.')}</Text>
       ) : (
         <Summary subtotal={subtotal} shipping={shipping} />
       )}
-      {lines.length > 50 && <Text style={s.error}>Select up to 50 items per checkout.</Text>}
+      {lines.length > 50 && <Text style={s.error}>{t('Select up to 50 items per checkout.')}</Text>}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
-          {error}
+          {t(error)}
         </Text>
       )}
       {review ? (
         <Button
           label={
             busy
-              ? 'Placing orders…'
+              ? t('Placing orders…')
               : selected.length === 1
-              ? 'Place order'
-              : 'Place ' + selected.length + ' orders'
+              ? t('Place order')
+              : t('Place ') + selected.length + t(' orders')
           }
           disabled={!ready || busy}
           onPress={submit}
         />
       ) : (
         <Button
-          label="Review order"
+          label={t('Review order')}
           disabled={!ready}
           onPress={() => {
             report('');
@@ -190,34 +196,35 @@ function Delivery({
   addresses: Address[];
   change: (patch: Choice) => void;
 }) {
+  const t = useT();
   if (!g.method)
     return (
       <Text style={s.error}>
-        These items have no delivery method in common. Check them out separately.
+        {t('These items have no delivery method in common. Check them out separately.')}
       </Text>
     );
   return (
     <>
-      <Text style={s.sectionLabel}>Delivery method</Text>
+      <Text style={s.sectionLabel}>{t('Delivery method')}</Text>
       {g.courier && (
         <Option
-          label="Courier"
-          detail={money(g.fee) + ' per order'}
+          label={t('Courier')}
+          detail={money(g.fee) + t(' per order')}
           selected={g.method === 'COURIER'}
           onPress={() => change({ method: 'COURIER' })}
         />
       )}
       {g.pickup && (
         <Option
-          label="Self-pickup"
-          detail="Free"
+          label={t('Self-pickup')}
+          detail={t('Free')}
           selected={g.method === 'SELF_PICKUP'}
           onPress={() => change({ method: 'SELF_PICKUP' })}
         />
       )}
       {g.method === 'COURIER' ? (
         <>
-          <Text style={s.strong}>Deliver to</Text>
+          <Text style={s.strong}>{t('Deliver to')}</Text>
           {addresses.map((a) => (
             <Option
               key={a.id}
@@ -229,13 +236,13 @@ function Delivery({
           ))}
           <Button
             kind="plain"
-            label={addresses.length ? 'Manage addresses' : 'Add delivery address'}
+            label={addresses.length ? t('Manage addresses') : t('Add delivery address')}
             onPress={() => navigation.navigate('Addresses')}
           />
         </>
       ) : (
         <Field
-          label="Agreed pickup location"
+          label={t('Agreed pickup location')}
           maxLength={500}
           value={g.choice.location ?? ''}
           onChangeText={(location) => change({ location })}

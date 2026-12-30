@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useCatalogue } from '../hooks/useMarketplace';
 import { hero } from '../images';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -71,6 +72,7 @@ function explore(category = '', popular = false) {
   });
 }
 export default function Home() {
+  const t = useT();
   const { width } = useWindowDimensions();
   const { user } = useSession();
   const { unread } = useLive();
@@ -83,13 +85,13 @@ export default function Home() {
           {user && (
             <>
               <IconButton
-                label="Inbox"
+                label={t('Inbox')}
                 icon={MessagesSquare}
                 onPress={() => navigation.navigate('Inbox')}
               />
               <View>
                 <IconButton
-                  label={unread ? 'Alerts, ' + unread + ' unread' : 'Alerts'}
+                  label={unread ? t('Alerts, ') + unread + t(' unread') : t('Alerts')}
                   icon={Bell}
                   onPress={() => navigation.navigate('Notifications')}
                 />
@@ -100,20 +102,20 @@ export default function Home() {
           <Button
             compact
             icon={Plus}
-            label="Sell"
+            label={t('Sell')}
             onPress={() => navigation.navigate('MyListings', { create: true })}
           />
         </View>
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Explore"
+        accessibilityLabel={t('Explore')}
         onPress={() => explore()}
         style={({ pressed }) => [styles.cover, pressed && s.pressed]}
       >
         <Image source={hero} style={styles.photo} resizeMode="cover" />
         <Text maxFontSizeMultiplier={1.12} style={[styles.headline, width < 375 && styles.narrow]}>
-          {'Preloved\nfinds in\nMalaysia.'}
+          {t('Preloved\nfinds in\nMalaysia.')}
         </Text>
       </Pressable>
       <Pressable
@@ -122,7 +124,7 @@ export default function Home() {
         style={({ pressed }) => [s.row, styles.search, pressed && s.pressed]}
       >
         <Search size={19} color={color.green} />
-        <Text style={s.muted}>Search listings</Text>
+        <Text style={s.muted}>{t('Search listings')}</Text>
       </Pressable>
       {!data ? (
         <State error={error} refresh={refresh} />
@@ -147,27 +149,27 @@ export default function Home() {
                   }
                   style={({ pressed }) => [styles.chip, pressed && s.pressed]}
                 >
-                  <Text style={s.strong}>{category.name}</Text>
+                  <Text style={s.strong}>{t(category.name)}</Text>
                 </Pressable>
               ))}
             </ScrollView>
           </View>
           <View style={styles.shelf}>
             <View style={s.between}>
-              <Text style={s.heading}>Recently listed</Text>
+              <Text style={s.heading}>{t('Recently listed')}</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => explore()}
                 style={({ pressed }) => [styles.all, s.row, pressed && s.pressed]}
               >
-                <Text style={s.link}>View all</Text>
+                <Text style={s.link}>{t('View all')}</Text>
                 <ArrowRight size={16} color={color.green} />
               </Pressable>
             </View>
             {data.items.length ? (
               <Products editorial items={data.items} />
             ) : (
-              <Text style={s.body}>No listings yet. Pull down to refresh.</Text>
+              <Text style={s.body}>{t('No listings yet. Pull down to refresh.')}</Text>
             )}
           </View>
         </>

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useReport } from '../hooks/useAccount';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -17,6 +18,7 @@ const reasons = {
   OTHER: 'Other',
 };
 export default function Report({ route, navigation }: NativeStackScreenProps<Routes, 'Report'>) {
+  const t = useT();
   const { user } = useSession();
   const { title, ...target } = route.params;
   const [reason, choose] = useState('');
@@ -40,24 +42,24 @@ export default function Report({ route, navigation }: NativeStackScreenProps<Rou
     );
   }
   return (
-    <Page back title="Report">
+    <Page back title={t('Report')}>
       <Text style={s.heading}>{title}</Text>
       {!user ? (
-        <Gate title="Log in to submit a report." />
+        <Gate title={t('Log in to submit a report.')} />
       ) : done ? (
         <>
-          <Text style={s.body}>Report submitted. Track it in Account settings.</Text>
-          <Button label="Done" onPress={() => navigation.goBack()} />
+          <Text style={s.body}>{t('Report submitted. Track it in Account settings.')}</Text>
+          <Button label={t('Done')} onPress={() => navigation.goBack()} />
         </>
       ) : (
         <>
-          <Text style={s.sectionLabel}>Reason for reporting</Text>
+          <Text style={s.sectionLabel}>{t('Reason for reporting')}</Text>
           <View style={s.fieldGroup}>
             {Object.entries(reasons)
               .filter(([key]) => key !== 'PROHIBITED_ITEM' || 'listingId' in target)
               .map(([key, label]) => (
                 <Option
-                  label={label}
+                  label={t(label)}
                   key={key}
                   selected={reason === key}
                   onPress={() => choose(key)}
@@ -65,7 +67,7 @@ export default function Report({ route, navigation }: NativeStackScreenProps<Rou
               ))}
           </View>
           <Field
-            label="What happened?"
+            label={t('What happened?')}
             multiline
             maxLength={2000}
             value={details}
@@ -73,11 +75,11 @@ export default function Report({ route, navigation }: NativeStackScreenProps<Rou
           />
           {!!error && (
             <Text style={s.error} accessibilityRole="alert">
-              {error}
+              {t(error)}
             </Text>
           )}
           <Button
-            label="Submit report"
+            label={t('Submit report')}
             disabled={busy || !reason || !details.trim()}
             onPress={submit}
           />

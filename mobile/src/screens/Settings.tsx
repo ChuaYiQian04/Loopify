@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useSecurityForm } from '../hooks/useSecurityForm';
 import { PasswordFields, PasswordField } from '../components/PasswordFields';
 import { MenuRow } from '../components/MenuRow';
@@ -10,14 +11,16 @@ import GoogleLogin from '../components/GoogleLogin';
 import { stamp } from '../format';
 
 export default function Settings() {
+  const t = useT();
   const { user } = useSession();
   return (
-    <Page back title="Account settings">
-      {user ? <Controls key={user.id} /> : <Gate title="Log in to manage your account." />}
+    <Page back title={t('Account settings')}>
+      {user ? <Controls key={user.id} /> : <Gate title={t('Log in to manage your account.')} />}
     </Page>
   );
 }
 function Controls() {
+  const t = useT();
   const {
     mode,
     select,
@@ -42,13 +45,13 @@ function Controls() {
   } = useSecurityForm();
   return (
     <>
-      <Text style={s.heading}>Security</Text>
+      <Text style={s.heading}>{t('Security')}</Text>
       {methods.data === undefined ? (
         <State error={methods.error} refresh={methods.refresh} />
       ) : !mode ? (
         <>
           <Text style={s.muted}>
-            Google {methods.data.googleLinked ? 'connected' : 'not connected'}
+            Google {methods.data.googleLinked ? t('Connected') : t('not connected')}
           </Text>
           <View>
             <View style={s.line} />
@@ -56,65 +59,77 @@ function Controls() {
               <>
                 <MenuRow
                   icon={KeyRound}
-                  label="Change password"
+                  label={t('Change password')}
                   onPress={() => select('password')}
                 />
                 <View style={s.line} />
                 <MenuRow
                   icon={Link2}
-                  label={methods.data.googleLinked ? 'Disconnect Google' : 'Connect Google'}
+                  label={methods.data.googleLinked ? t('Disconnect Google') : t('Connect Google')}
                   onPress={() => select(methods.data?.googleLinked ? 'disconnect' : 'connect')}
                 />
               </>
             ) : (
               <>
-                <Text style={s.muted}>Set a Loopify password before disconnecting Google.</Text>
+                <Text style={s.muted}>
+                  {t('Set a Loopify password before disconnecting Google.')}
+                </Text>
                 <MenuRow
                   icon={KeyRound}
-                  label="Set password"
+                  label={t('Set password')}
                   onPress={() => select('set-password')}
                 />
               </>
             )}
             <View style={s.line} />
-            <MenuRow icon={Trash2} danger label="Delete account" onPress={() => select('delete')} />
+            <MenuRow
+              icon={Trash2}
+              danger
+              label={t('Delete account')}
+              onPress={() => select('delete')}
+            />
           </View>
         </>
       ) : (
         <View style={s.group}>
           {mode === 'delete' ? (
             <>
-              <Text style={s.error}>Permanently delete your account?</Text>
+              <Text style={s.error}>{t('Permanently delete your account?')}</Text>
               <Text style={s.body}>
-                This removes access, profile details, saved addresses, favourites and your cart.
-                Unsold listings are removed. Orders, messages, reviews and moderation records
-                remain. Complete outstanding orders and refunds first.
+                {t(
+                  'This removes access, profile details, saved addresses, favourites and your cart. Unsold listings are removed. Orders, messages, reviews and moderation records remain. Complete outstanding orders and refunds first.',
+                )}
               </Text>
               <Field
-                label="Type DELETE to confirm"
+                label={t('Type DELETE to confirm')}
                 value={confirmation}
                 onChangeText={confirm}
                 autoCorrect={false}
               />
             </>
           ) : (
-            <Text style={s.body}>Saving changes signs you out on every device.</Text>
+            <Text style={s.body}>{t('Saving changes signs you out on every device.')}</Text>
           )}
           {mode !== 'set-password' && !(mode === 'delete' && needsGoogle) && (
-            <PasswordField current label="Current password" value={current} onChangeText={enter} />
+            <PasswordField
+              current
+              label={t('Current password')}
+              value={current}
+              onChangeText={enter}
+            />
           )}
           {needsPassword && <PasswordFields values={values} />}
           {!!error && (
             <Text accessibilityRole="alert" style={s.error}>
-              {error}
+              {t(error)}
             </Text>
           )}
           {needsGoogle ? (
             <>
               <Text style={s.muted}>
                 {mode === 'delete'
-                  ? 'Confirm with Google to delete your Loopify account.'
-                  : 'Confirm with the Google account matching your Loopify email to save.'}
+                  ? t('Confirm with Google to delete your Loopify account.')
+                  : t('Confirm with the Google account matching your Loopify email to save.')}
               </Text>
               {(mode !== 'delete' || confirmation === 'DELETE') && (
                 <GoogleLogin busy={busy} setBusy={wait} report={report} verify={submit} />
@@ -125,20 +140,20 @@ function Controls() {
               kind={mode === 'delete' ? 'danger' : 'primary'}
               label={
                 mode === 'delete'
-                  ? 'Permanently delete'
+                  ? t('Permanently delete')
                   : mode === 'disconnect'
-                  ? 'Disconnect Google'
-                  : 'Save password'
+                  ? t('Disconnect Google')
+                  : t('Save password')
               }
               disabled={busy}
               onPress={() => submit()}
             />
           )}
-          <Button kind="plain" label="Cancel" disabled={busy} onPress={reset} />
+          <Button kind="plain" label={t('Cancel')} disabled={busy} onPress={reset} />
         </View>
       )}
       <View style={s.line} />
-      <Text style={s.heading}>Blocked members</Text>
+      <Text style={s.heading}>{t('Blocked members')}</Text>
       {!blocks.data ? (
         <State error={blocks.error} refresh={blocks.refresh} />
       ) : blocks.data.length ? (
@@ -147,18 +162,18 @@ function Controls() {
             <Text style={[s.body, s.grow]}>{b.name}</Text>
             <Button
               kind="secondary"
-              label="Unblock"
+              label={t('Unblock')}
               disabled={busy}
               onPress={() => unblock(b.id)}
             />
           </View>
         ))
       ) : (
-        <Text style={s.muted}>No blocked members.</Text>
+        <Text style={s.muted}>{t('No blocked members.')}</Text>
       )}
-      {!!blockError && <Text style={s.error}>{blockError}</Text>}
+      {!!blockError && <Text style={s.error}>{t(blockError)}</Text>}
       <View style={s.line} />
-      <Text style={s.heading}>My reports</Text>
+      <Text style={s.heading}>{t('My reports')}</Text>
       {!reports.data ? (
         <State error={reports.error} refresh={reports.refresh} />
       ) : reports.data.length ? (
@@ -168,12 +183,13 @@ function Controls() {
               #{r.id} · {r.target}
             </Text>
             <Text style={s.muted}>
-              {r.status.replace(/_/g, ' ')} · {stamp(r.createdAt)}
+              {t(r.status[0] + r.status.slice(1).toLowerCase().replace(/_/g, ' '))} ·{' '}
+              {stamp(r.createdAt)}
             </Text>
           </View>
         ))
       ) : (
-        <Text style={s.muted}>No reports submitted.</Text>
+        <Text style={s.muted}>{t('No reports submitted.')}</Text>
       )}
     </>
   );

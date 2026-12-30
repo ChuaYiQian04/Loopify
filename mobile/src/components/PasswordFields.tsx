@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import type { useNewPassword } from '../hooks/useNewPassword';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -17,10 +18,11 @@ export function PasswordField({
   current?: boolean;
   submit?: () => void;
 }) {
+  const t = useT();
   const [visible, show] = useState(false);
   return (
     <Field
-      label={label}
+      label={t(label)}
       value={value}
       onChangeText={onChangeText}
       autoComplete={current ? 'current-password' : 'new-password'}
@@ -30,7 +32,7 @@ export function PasswordField({
       onSubmitEditing={submit}
       trailing={
         <IconButton
-          label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()}
+          label={(visible ? t('Hide ') : t('Show ')) + label.toLowerCase()}
           icon={visible ? Eye : EyeOff}
           onPress={() => show(!visible)}
         />
@@ -47,14 +49,15 @@ export function PasswordFields({
   label?: string;
   submit?: () => void;
 }) {
+  const t = useT();
   return (
     <View style={s.group}>
       <View style={s.fieldGroup}>
-        <PasswordField label={label} value={values.password} onChangeText={values.change} />
-        <Text style={s.muted}>At least 12 characters, up to 72 bytes.</Text>
+        <PasswordField label={t(label)} value={values.password} onChangeText={values.change} />
+        <Text style={s.muted}>{t('At least 12 characters, up to 72 bytes.')}</Text>
       </View>
       <PasswordField
-        label="Confirm password"
+        label={t('Confirm password')}
         value={values.repeat}
         onChangeText={values.confirm}
         submit={submit}

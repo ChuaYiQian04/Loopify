@@ -1,3 +1,5 @@
+import { LanguagePicker } from '../components/LanguagePicker';
+import { useT } from '../i18n';
 import { useAccountSession } from '../hooks/useAccountSession';
 import { MenuRow } from '../components/MenuRow';
 import { useLive } from '../live';
@@ -24,12 +26,13 @@ const styles = StyleSheet.create({
   group: { borderTopColor: color.line, borderTopWidth: 1 },
 });
 export default function Account() {
+  const t = useT();
   const { unread } = useLive();
   const { user, busy, error, leave } = useAccountSession();
   const recent = (
     <MenuRow
       icon={Clock3}
-      label="Recently viewed"
+      label={t('Recently viewed')}
       onPress={() =>
         navigation.navigate('Tabs', {
           screen: 'Explore',
@@ -40,11 +43,17 @@ export default function Account() {
   );
   const resources = (
     <>
-      <MenuRow icon={CircleHelp} label="Help Centre" onPress={() => navigation.navigate('Help')} />
+      <LanguagePicker />
+      <View style={s.line} />
+      <MenuRow
+        icon={CircleHelp}
+        label={t('Help Centre')}
+        onPress={() => navigation.navigate('Help')}
+      />
       <View style={s.line} />
       <MenuRow
         icon={BookOpen}
-        label="Terms and privacy"
+        label={t('Terms and privacy')}
         onPress={() => navigation.navigate('Policies')}
       />
     </>
@@ -53,12 +62,12 @@ export default function Account() {
     <Page>
       <View style={s.tabHeading}>
         <Text accessibilityRole="header" style={s.title}>
-          Account
+          {t('Account')}
         </Text>
         {user && (
           <IconButton
             icon={Settings}
-            label="Open settings"
+            label={t('Open settings')}
             onPress={() => navigation.navigate('Settings')}
           />
         )}
@@ -77,7 +86,7 @@ export default function Account() {
             </View>
             <IconButton
               icon={UserRoundPen}
-              label="Edit profile"
+              label={t('Edit profile')}
               onPress={() => navigation.navigate('EditProfile')}
             />
           </View>
@@ -85,43 +94,43 @@ export default function Account() {
 
           <View style={s.compact}>
             <Text style={s.sectionLabel} accessibilityRole="header">
-              Activity
+              {t('Activity')}
             </Text>
             <View style={styles.group}>
               <MenuRow
                 icon={Bell}
-                label="Notifications"
+                label={t('Notifications')}
                 count={unread}
                 onPress={() => navigation.navigate('Notifications')}
               />
               <View style={s.line} />
               <MenuRow
                 icon={MessagesSquare}
-                label="Messages"
+                label={t('Messages')}
                 onPress={() => navigation.navigate('Inbox')}
               />
               <View style={s.line} />
               <MenuRow
                 icon={ReceiptText}
-                label="My orders"
+                label={t('My orders')}
                 onPress={() => navigation.navigate('Orders')}
               />
             </View>
           </View>
           <View style={s.group}>
             <Text style={s.sectionLabel} accessibilityRole="header">
-              Marketplace
+              {t('Marketplace')}
             </Text>
             <View style={styles.group}>
               <MenuRow
                 icon={Tag}
-                label="My listings"
+                label={t('My listings')}
                 onPress={() => navigation.navigate('MyListings')}
               />
               <View style={s.line} />
               <MenuRow
                 icon={Heart}
-                label="Favourites"
+                label={t('Favourites')}
                 onPress={() => navigation.navigate('Tabs', { screen: 'Favourites' })}
               />
               <View style={s.line} />
@@ -129,25 +138,25 @@ export default function Account() {
               <View style={s.line} />
               <MenuRow
                 icon={ShoppingBag}
-                label="Shopping cart"
+                label={t('Shopping cart')}
                 onPress={() => navigation.navigate('Tabs', { screen: 'Cart' })}
               />
             </View>
           </View>
           <View style={s.group}>
             <Text style={s.sectionLabel} accessibilityRole="header">
-              Preferences
+              {t('Preferences')}
             </Text>
             <View style={styles.group}>
               <MenuRow
                 icon={MapPin}
-                label="Delivery addresses"
+                label={t('Delivery addresses')}
                 onPress={() => navigation.navigate('Addresses')}
               />
               <View style={s.line} />
               <MenuRow
                 icon={Settings}
-                label="Account settings"
+                label={t('Account settings')}
                 onPress={() => navigation.navigate('Settings')}
               />
               <View style={s.line} />
@@ -155,18 +164,24 @@ export default function Account() {
             </View>
           </View>
           <View style={s.section}>
-            <Button kind="plain" disabled={busy} icon={LogOut} label="Log out" onPress={leave} />
+            <Button
+              kind="plain"
+              disabled={busy}
+              icon={LogOut}
+              label={t('Log out')}
+              onPress={leave}
+            />
           </View>
         </>
       ) : (
         <>
-          <Gate title="Log in or create an account to save listings and use your cart." />
+          <Gate title={t('Log in or create an account to save listings and use your cart.')} />
           {recent}
           <View style={s.line} />
           {resources}
         </>
       )}
-      {!!error && !user && <Text style={s.error}>{error}</Text>}
+      {!!error && !user && <Text style={s.error}>{t(error)}</Text>}
     </Page>
   );
 }

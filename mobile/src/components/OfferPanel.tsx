@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useOffer } from '../hooks/useChat';
 import { stamp } from '../format';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ const styles = StyleSheet.create({
 });
 type Props = { thread: Thread; userId: number; cart: () => void };
 export function OfferPanel({ thread, userId, cart }: Props) {
+  const t = useT();
   const { conversation: c, offer } = thread;
   const [action, select] = useState<Action>();
   const [amount, price] = useState('');
@@ -66,7 +68,7 @@ export function OfferPanel({ thread, userId, cart }: Props) {
   function option(key: Action) {
     return (
       <Button
-        label={actions[key]}
+        label={t(actions[key])}
         kind={key === 'ACCEPT' ? 'primary' : key === 'REJECT' ? 'plain' : 'secondary'}
         icon={key === 'PROPOSE' ? Tag : undefined}
         disabled={!c.available && (key === 'COUNTER' || key === 'ACCEPT')}
@@ -87,36 +89,36 @@ export function OfferPanel({ thread, userId, cart }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={s.strong}>
-          {actions[action]} · {money(offer?.amount ?? c.price)}
+          {t(actions[action])} · {money(offer?.amount ?? c.price)}
         </Text>
         {pricing && (
           <Field
-            label="Offer amount (RM)"
+            label={t('Offer amount (RM)')}
             value={amount}
             onChangeText={price}
             keyboardType="decimal-pad"
           />
         )}
-        <Field label="Note (optional)" value={note} maxLength={500} onChangeText={write} />
+        <Field label={t('Note (optional)')} value={note} maxLength={500} onChangeText={write} />
         {(pricing || action === 'ACCEPT') && (
           <Text style={s.muted}>
-            {pricing ? 'Respond within 24 hours. ' : ''}An agreed price lasts 24 hours. The item
-            stays available to other buyers.
+            {pricing ? t('Respond within 24 hours. ') : ''}
+            {t('An agreed price lasts 24 hours. The item stays available to other buyers.')}
           </Text>
         )}
         {!!error && (
           <Text accessibilityRole="alert" style={s.error}>
-            {error}
+            {t(error)}
           </Text>
         )}
         <View style={styles.row}>
           <Button
-            label={pricing ? 'Send offer' : 'Confirm ' + actions[action].toLowerCase()}
+            label={pricing ? t('Send offer') : t('Confirm ') + actions[action].toLowerCase()}
             disabled={busy}
             onPress={submit}
           />
           <Button
-            label="Cancel"
+            label={t('Cancel')}
             kind="plain"
             disabled={busy}
             onPress={() => {
@@ -131,14 +133,15 @@ export function OfferPanel({ thread, userId, cart }: Props) {
   return (
     <View style={s.fieldGroup}>
       <Text style={s.strong}>
-        {accepted ? 'Agreed price' : mine ? 'Your offer' : 'Their offer'} · {money(offer.amount)}
+        {accepted ? t('Agreed price') : mine ? t('Your offer') : t('Their offer')} ·{' '}
+        {money(offer.amount)}
       </Text>
       <Text style={s.muted}>
-        Expires {stamp(offer.expiresAt)}
-        {accepted ? ' · Item not reserved' : ''}
+        {t('Expires')} {stamp(offer.expiresAt)}
+        {accepted ? t(' · Item not reserved') : ''}
       </Text>
       {accepted ? (
-        buyer && c.available && <Button label="Add to cart" disabled={busy} onPress={add} />
+        buyer && c.available && <Button label={t('Add to cart')} disabled={busy} onPress={add} />
       ) : mine ? (
         option('WITHDRAW')
       ) : (
@@ -148,7 +151,7 @@ export function OfferPanel({ thread, userId, cart }: Props) {
           {option('REJECT')}
         </View>
       )}
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {!!error && <Text style={s.error}>{t(error)}</Text>}
     </View>
   );
 }

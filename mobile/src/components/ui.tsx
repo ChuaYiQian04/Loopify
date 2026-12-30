@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import {
   ActivityIndicator,
   Pressable,
@@ -89,6 +90,7 @@ export function Page({
   onBack?: () => void;
   refreshControl?: React.ReactElement;
 }) {
+  const t = useT();
   const focused = useIsFocused();
   return (
     <SafeAreaView
@@ -101,7 +103,7 @@ export function Page({
         <View style={s.header}>
           <IconButton
             icon={ChevronLeft}
-            label="Back"
+            label={t('Back')}
             onPress={onBack ?? (() => navigation.goBack())}
           />
           <Text accessibilityRole="header" style={s.headerTitle} numberOfLines={2}>
@@ -135,11 +137,12 @@ export function Button({
   kind?: 'primary' | 'secondary' | 'plain' | 'danger';
   icon?: LucideIcon;
 } & Action) {
+  const t = useT();
   const tint = kind === 'primary' || kind === 'danger' ? 'white' : color.green;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -151,7 +154,7 @@ export function Button({
       ]}
     >
       {Icon && <Icon color={tint} size={compact ? 17 : 19} />}
-      <Text style={[s.link, s.wrapLabel, { color: tint }]}>{label}</Text>
+      <Text style={[s.link, s.wrapLabel, { color: tint }]}>{t(label)}</Text>
     </Pressable>
   );
 }
@@ -163,9 +166,10 @@ export function IconButton({
   filled = false,
   floating = false,
 }: { icon: LucideIcon; filled?: boolean; floating?: boolean } & Action) {
+  const t = useT();
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       accessibilityState={{ disabled: !!disabled }}
       accessibilityRole="button"
       onPress={onPress}
@@ -188,14 +192,15 @@ export function Field({
   trailing,
   ...props
 }: { label: string; trailing?: ReactNode } & TextInputProps) {
+  const t = useT();
   const [focus, set] = useState(false);
   return (
     <View style={s.fieldGroup}>
-      <Text style={s.strong}>{label}</Text>
+      <Text style={s.strong}>{t(label)}</Text>
       <View>
         <TextInput
           {...props}
-          accessibilityLabel={label}
+          accessibilityLabel={t(label)}
           onFocus={() => set(true)}
           onBlur={() => set(false)}
           style={[
@@ -248,26 +253,28 @@ export function Photo({
   );
 }
 export function State({ error, refresh }: { error?: string; refresh: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
       {error ? (
         <>
           <Text accessibilityRole="alert" style={s.error}>
-            {error}
+            {t(error)}
           </Text>
-          <Button label="Try again" kind="secondary" onPress={refresh} />
+          <Button label={t('Try again')} kind="secondary" onPress={refresh} />
         </>
       ) : (
-        <ActivityIndicator accessibilityLabel="Loading" color={color.green} />
+        <ActivityIndicator accessibilityLabel={t('Loading')} color={color.green} />
       )}
     </View>
   );
 }
 export function Gate({ title, icon = UserRound }: { title: string; icon?: LucideIcon }) {
+  const t = useT();
   return (
     <Empty title={title} icon={icon}>
       <View style={styles.gateActions}>
-        <Button label="Log in" onPress={() => navigation.navigate('Login')} />
+        <Button label={t('Log in')} onPress={() => navigation.navigate('Login')} />
       </View>
     </Empty>
   );

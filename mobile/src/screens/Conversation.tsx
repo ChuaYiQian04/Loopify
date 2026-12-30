@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useConversation } from '../hooks/useChat';
 import { BlockButton } from '../components/BlockButton';
 import { stamp } from '../format';
@@ -56,16 +57,18 @@ const styles = StyleSheet.create({
 });
 
 export default function Conversation({ route }: NativeStackScreenProps<Routes, 'Conversation'>) {
+  const t = useT();
   const { user } = useSession();
   if (!user)
     return (
-      <Page back title="Messages">
-        <Gate title="Log in to read your messages." />
+      <Page back title={t('Messages')}>
+        <Gate title={t('Log in to read your messages.')} />
       </Page>
     );
   return <Chat key={user.id + '-' + route.params.id} id={route.params.id} userId={user.id} />;
 }
 function Chat({ id, userId }: { id: number; userId: number }) {
+  const t = useT();
   const navigation = useNavigation<NativeStackNavigationProp<Routes, 'Conversation'>>();
   const focused = useIsFocused();
   const {
@@ -82,7 +85,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
   const list = useRef<FlatList<Activity>>(null);
   if (!data)
     return (
-      <Page back title="Messages">
+      <Page back title={t('Messages')}>
         <State error={error} refresh={refresh} />
       </Page>
     );
@@ -101,7 +104,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
       <View style={[styles.bubble, own ? styles.mine : styles.theirs]}>
         {item.type !== 'MESSAGE' && (
           <Text style={[s.link, own && s.white]}>
-            {item.actor === null ? 'Offer' : own ? 'You' : c.name} {verbs[item.type]}{' '}
+            {item.actor === null ? t('Offer') : own ? t('You') : c.name} {t(verbs[item.type])}{' '}
             {item.amount !== null && money(item.amount)}
           </Text>
         )}
@@ -112,7 +115,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
         )}
         <Text style={[s.muted, own && s.white]}>
           {stamp(item.at)}
-          {seen ? ' · Seen' : ''}
+          {seen ? t(' · Seen') : ''}
         </Text>
       </View>
     );
@@ -128,7 +131,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={s.row}>
-          <IconButton icon={ChevronLeft} label="Back" onPress={() => navigation.goBack()} />
+          <IconButton icon={ChevronLeft} label={t('Back')} onPress={() => navigation.goBack()} />
           <View style={s.grow}>
             <Text style={s.strong} numberOfLines={1}>
               {c.name}
@@ -138,7 +141,7 @@ function Chat({ id, userId }: { id: number; userId: number }) {
             </Text>
             <Text style={s.link}>
               {money(c.price)}
-              {!c.available ? ' · Unavailable' : ''}
+              {!c.available ? t(' · Unavailable') : ''}
             </Text>
           </View>
           <BlockButton
@@ -158,21 +161,28 @@ function Chat({ id, userId }: { id: number; userId: number }) {
           data={[...events].reverse()}
           keyExtractor={(item) => item.type + '-' + item.id}
           renderItem={bubble}
-          ListEmptyComponent={<Text style={s.muted}>Ask about this item or make an offer.</Text>}
+          ListEmptyComponent={
+            <Text style={s.muted}>{t('Ask about this item or make an offer.')}</Text>
+          }
           ListFooterComponent={
             data.more ? (
-              <Button label="Earlier messages" kind="plain" disabled={older} onPress={earlier} />
+              <Button
+                label={t('Earlier messages')}
+                kind="plain"
+                disabled={older}
+                onPress={earlier}
+              />
             ) : undefined
           }
         />
         {!!(failure || error) && (
           <Text style={s.error} accessibilityRole="alert">
-            {failure || error}
+            {t(failure || error || '')}
           </Text>
         )}
         {blocked ? (
           <Text style={s.muted}>
-            {c.blockedByMe ? 'You blocked this member.' : 'Messaging is unavailable.'}
+            {c.blockedByMe ? t('You blocked this member.') : t('Messaging is unavailable.')}
           </Text>
         ) : (
           <>
@@ -186,19 +196,19 @@ function Chat({ id, userId }: { id: number; userId: number }) {
             />
             <View style={s.row}>
               <TextInput
-                accessibilityLabel="Message"
+                accessibilityLabel={t('Message')}
                 value={draft}
                 onChangeText={write}
                 maxLength={5000}
                 multiline
                 editable={!busy}
-                placeholder="Write a message"
+                placeholder={t('Write a message')}
                 placeholderTextColor={color.muted}
                 style={[s.field, s.grow, styles.input]}
               />
               <View style={[s.icon, styles.send]}>
                 <IconButton
-                  label="Send message"
+                  label={t('Send message')}
                   icon={Send}
                   disabled={busy || !draft.trim()}
                   onPress={send}

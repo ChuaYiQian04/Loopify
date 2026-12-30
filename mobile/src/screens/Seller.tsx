@@ -1,3 +1,4 @@
+import { locale, useT } from '../i18n';
 import { useSeller } from '../hooks/useMarketplace';
 import { ProfileBlock } from '../components/BlockButton';
 import { ShareLink } from '../components/ShareLink';
@@ -13,17 +14,18 @@ import { Products, Pagination } from '../components/Products';
 import { ReviewRow } from '../components/Reviews';
 
 export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller'>) {
+  const t = useT();
   const { user } = useSession();
   const { id } = route.params;
   const [page, change] = useState(1);
   const { data, error, refresh, ratings } = useSeller(id, page);
   const profile = data?.sellerProfile;
   return (
-    <Page back title="Seller profile">
+    <Page back title={t('Seller profile')}>
       {!data ? (
         <State error={error} refresh={refresh} />
       ) : !profile ? (
-        <Text style={s.body}>This profile is unavailable.</Text>
+        <Text style={s.body}>{t('This profile is unavailable.')}</Text>
       ) : (
         <>
           <View style={s.row}>
@@ -37,8 +39,8 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
                 <Text style={[s.heading, s.grow]}>{profile.name}</Text>
               </ShareLink>
               <Text style={s.muted}>
-                Member since{' '}
-                {new Date(profile.joined).toLocaleDateString('en-MY', {
+                {t('Member since')}{' '}
+                {new Date(profile.joined).toLocaleDateString(locale(), {
                   month: 'short',
                   year: 'numeric',
                 })}
@@ -47,13 +49,13 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
           </View>
           {!!profile.bio && <Text style={s.body}>{profile.bio}</Text>}
           <Text style={s.link}>
-            {profile.active} active · {profile.sold} sold
+            {profile.active} {t('active ·')} {profile.sold} {t('sold')}
             {ratings.data?.average ? ' · ★ ' + ratings.data.average.toFixed(1) : ''}
           </Text>
           {user?.id !== id && (
             <View style={s.choices}>
               <Button
-                label="Report member"
+                label={t('Report member')}
                 kind="plain"
                 onPress={() => navigation.navigate('Report', { userId: id, title: profile.name })}
               />
@@ -61,12 +63,12 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
             </View>
           )}
           <View style={s.section}>
-            <Text style={s.heading}>Active listings</Text>
+            <Text style={s.heading}>{t('Active listings')}</Text>
           </View>
           {data.items.length ? (
             <Products editorial={data.items.length === 1} items={data.items} />
           ) : (
-            <Text style={s.muted}>No active listings.</Text>
+            <Text style={s.muted}>{t('No active listings.')}</Text>
           )}
           <Pagination page={data.page} pages={data.pages} change={change} />
           <View style={s.line} />
@@ -74,8 +76,11 @@ export default function Seller({ route }: NativeStackScreenProps<Routes, 'Seller
             <State error={ratings.error} refresh={ratings.refresh} />
           ) : (
             <>
-              <Text style={s.heading}>Reviews ({ratings.data.count})</Text>
-              {!ratings.data.count && <Text style={s.muted}>No reviews yet.</Text>}
+              <Text style={s.heading}>
+                {t('Reviews (')}
+                {ratings.data.count})
+              </Text>
+              {!ratings.data.count && <Text style={s.muted}>{t('No reviews yet.')}</Text>}
               {ratings.data.recent.map((r, i) => (
                 <ReviewRow key={i} review={r} title={r.reviewer} />
               ))}

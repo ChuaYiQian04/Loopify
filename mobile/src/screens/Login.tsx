@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useLogin } from '../hooks/useLogin';
 import { PasswordFields, PasswordField } from '../components/PasswordFields';
 import { Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { Page, s, Field, Button, Brand } from '../components/ui';
 import GoogleLogin from '../components/GoogleLogin';
 
 export default function Login() {
+  const t = useT();
   const {
     mode,
     email,
@@ -26,24 +28,24 @@ export default function Login() {
     <Page back action={<Brand />}>
       <View style={[s.fieldGroup, s.ruleRow]}>
         <Text accessibilityRole="header" style={s.title}>
-          {mode}
+          {t(mode)}
         </Text>
         <Text style={s.body}>
           {mode === 'Reset password'
-            ? 'Enter your account email to receive a reset link.'
+            ? t('Enter your account email to receive a reset link.')
             : mode === 'Create account'
-            ? 'Create a profile to buy and sell on Loopify.'
-            : 'Sign in to manage your listings, messages and orders.'}
+            ? t('Create a profile to buy and sell on Loopify.')
+            : t('Sign in to manage your listings, messages and orders.')}
         </Text>
       </View>
       {!!message && (
         <Text accessibilityLiveRegion="polite" style={[s.body, s.note]}>
-          {message}
+          {t(message)}
         </Text>
       )}
       {mode === 'Create account' && (
         <Field
-          label="Display name"
+          label={t('Display name')}
           autoComplete="name"
           value={name}
           onChangeText={setName}
@@ -51,7 +53,7 @@ export default function Login() {
         />
       )}
       <Field
-        label="Email"
+        label={t('Email')}
         autoComplete="email"
         keyboardType="email-address"
         autoCorrect={false}
@@ -62,10 +64,10 @@ export default function Login() {
       {mode !== 'Reset password' && (
         <View>
           {mode === 'Create account' ? (
-            <PasswordFields values={values} label="Password" submit={submit} />
+            <PasswordFields values={values} label={t('Password')} submit={submit} />
           ) : (
             <PasswordField
-              label="Password"
+              label={t('Password')}
               current
               value={password}
               onChangeText={values.change}
@@ -76,7 +78,7 @@ export default function Login() {
             {mode === 'Log in' && (
               <Button
                 kind="plain"
-                label="Forgot password?"
+                label={t('Forgot password?')}
                 disabled={busy}
                 onPress={() => switchTo('Reset password')}
               />
@@ -86,12 +88,14 @@ export default function Login() {
       )}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
-          {error}
+          {t(error)}
         </Text>
       )}
       <Button
         disabled={busy}
-        label={busy ? 'Please wait…' : mode === 'Reset password' ? 'Email reset link' : mode}
+        label={
+          busy ? t('Please wait…') : mode === 'Reset password' ? t('Email reset link') : t(mode)
+        }
         onPress={submit}
       />
 
@@ -99,11 +103,11 @@ export default function Login() {
       <View style={s.section}>
         <View style={s.between}>
           <Text style={[s.body, s.grow]}>
-            {mode === 'Log in' ? 'New to Loopify?' : 'Already registered?'}
+            {mode === 'Log in' ? t('New to Loopify?') : t('Already registered?')}
           </Text>
           <Button
             disabled={busy}
-            label={mode === 'Log in' ? 'Create account' : 'Back to login'}
+            label={mode === 'Log in' ? t('Create account') : t('Back to login')}
             compact
             kind="secondary"
             onPress={() => switchTo(mode === 'Log in' ? 'Create account' : 'Log in')}
@@ -111,7 +115,11 @@ export default function Login() {
         </View>
       </View>
       {(mode === 'Reset password' || mode === 'Log in') && (
-        <Button label="Use reset link" kind="plain" onPress={() => navigation.navigate('Reset')} />
+        <Button
+          label={t('Use reset link')}
+          kind="plain"
+          onPress={() => navigation.navigate('Reset')}
+        />
       )}
     </Page>
   );

@@ -1,22 +1,24 @@
+import { useT } from '../i18n';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { CheckCircle2, Circle, Square, SquareCheck } from 'lucide-react-native';
 import { s, color } from './ui';
 import { money } from '../format';
 
 export function Summary({ subtotal, shipping }: { subtotal: number; shipping: number }) {
+  const t = useT();
   return (
     <View style={s.note}>
-      <Text style={s.sectionLabel}>Order summary</Text>
+      <Text style={s.sectionLabel}>{t('Order summary')}</Text>
       <View style={s.between}>
-        <Text style={s.muted}>Subtotal</Text>
+        <Text style={s.muted}>{t('Subtotal')}</Text>
         <Text style={s.body}>{money(subtotal)}</Text>
       </View>
       <View style={s.between}>
-        <Text style={s.muted}>Delivery</Text>
+        <Text style={s.muted}>{t('Delivery')}</Text>
         <Text style={s.body}>{money(shipping)}</Text>
       </View>
       <View style={s.between}>
-        <Text style={s.heading}>Total</Text>
+        <Text style={s.heading}>{t('Total')}</Text>
         <Text style={s.amount}>{money(subtotal + shipping)}</Text>
       </View>
     </View>

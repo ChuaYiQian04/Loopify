@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useListingForm } from '../hooks/useListingForm';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { ImagePlus, X, Check, ChevronDown } from 'lucide-react-native';
@@ -27,6 +28,7 @@ function Choice({
   selected: boolean;
   choose: () => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,13 +37,14 @@ function Choice({
       style={({ pressed }) => [s.row, styles.choice, selected && s.selected, pressed && s.pressed]}
     >
       {selected && <Check size={16} color={color.green} />}
-      <Text style={selected ? s.link : s.body}>{label}</Text>
+      <Text style={selected ? s.link : s.body}>{t(label)}</Text>
     </Pressable>
   );
 }
 
 type Props = { item?: OwnedListing; done: (message?: string) => void };
 export default function ListingEditor({ item, done }: Props) {
+  const t = useT();
   const {
     draft,
     categories,
@@ -83,7 +86,7 @@ export default function ListingEditor({ item, done }: Props) {
   return (
     <Page
       back
-      title={item ? 'Edit listing' : 'Sell an item'}
+      title={item ? t('Edit listing') : t('Sell an item')}
       onBack={() => {
         if (!busy) done();
       }}
@@ -94,11 +97,13 @@ export default function ListingEditor({ item, done }: Props) {
         <>
           <View style={s.group}>
             <View style={s.between}>
-              <Text style={[s.heading, s.grow]}>Photos · {photos.length}/6</Text>
+              <Text style={[s.heading, s.grow]}>
+                {t('Photos ·')} {photos.length}/6
+              </Text>
               {photos.length < 6 && (
                 <Button
                   compact
-                  label="Add photos"
+                  label={t('Add photos')}
                   kind="secondary"
                   icon={ImagePlus}
                   disabled={busy}
@@ -107,16 +112,16 @@ export default function ListingEditor({ item, done }: Props) {
               )}
             </View>
             <Text style={s.muted}>
-              The first photo is your cover. Use JPEG or PNG, up to 5 MB each.
+              {t('The first photo is your cover. Use JPEG or PNG, up to 5 MB each.')}
             </Text>
             {!!photos.length && (
               <ScrollView horizontal contentContainerStyle={s.row}>
                 {photos.map((photo, i) => (
                   <View style={styles.caption} key={typeof photo === 'string' ? photo : i}>
-                    <OwnerPhoto photo={photo} label={'Listing photo ' + (i + 1)} />
-                    <Text style={s.muted}>{i === 0 ? 'Cover' : i + 1}</Text>
+                    <OwnerPhoto photo={photo} label={t('Listing photo ') + (i + 1)} />
+                    <Text style={s.muted}>{i === 0 ? t('Cover') : i + 1}</Text>
                     <IconButton
-                      label={'Remove photo ' + (i + 1)}
+                      label={t('Remove photo ') + (i + 1)}
                       icon={X}
                       disabled={busy}
                       onPress={() => setPhotos(photos.filter((_, n) => n !== i))}
@@ -127,34 +132,34 @@ export default function ListingEditor({ item, done }: Props) {
             )}
             {!!photoError && (
               <Text style={s.error} accessibilityRole="alert">
-                {photoError}
+                {t(photoError)}
               </Text>
             )}
           </View>
           <View style={s.section}>
-            <Text style={s.heading}>Item details</Text>
+            <Text style={s.heading}>{t('Item details')}</Text>
           </View>
           <Field
-            label="Title"
+            label={t('Title')}
             value={title}
             maxLength={160}
             onChangeText={setTitle}
-            placeholder="What are you selling?"
+            placeholder={t('What are you selling?')}
           />
           <Field
-            label="Description"
+            label={t('Description')}
             multiline
             maxLength={5000}
             value={description}
             onChangeText={describe}
-            placeholder="Include size, wear and any defects"
+            placeholder={t('Include size, wear and any defects')}
           />
           <View style={s.group}>
-            <Text style={s.sectionLabel}>Category</Text>
+            <Text style={s.sectionLabel}>{t('Category')}</Text>
             {draft ? (
               <>
                 <Button
-                  label={category?.name ?? 'Choose a category'}
+                  label={category?.name ?? t('Choose a category')}
                   icon={ChevronDown}
                   kind="secondary"
                   onPress={() => expand(!expanded)}
@@ -182,17 +187,17 @@ export default function ListingEditor({ item, done }: Props) {
               </>
             ) : (
               <Text style={s.muted}>
-                {category?.name ?? 'Unavailable category'} · Locked after publication
+                {category?.name ?? t('Unavailable category')} {t('· Locked after publication')}
               </Text>
             )}
           </View>
           <View style={s.group}>
-            <Text style={s.sectionLabel}>Condition</Text>
+            <Text style={s.sectionLabel}>{t('Condition')}</Text>
             <View style={styles.wrap}>
               {Object.entries(conditions).map(([key, label]) => (
                 <Choice
                   key={key}
-                  label={label}
+                  label={t(label)}
                   selected={condition === key}
                   choose={() => setCondition(key)}
                 />
@@ -200,23 +205,28 @@ export default function ListingEditor({ item, done }: Props) {
             </View>
           </View>
           <Field
-            label="Price (RM)"
+            label={t('Price (RM)')}
             keyboardType="decimal-pad"
             value={price}
             onChangeText={setPrice}
             placeholder="0.00"
           />
           <View style={s.line} />
-          <Text style={s.heading}>Location and delivery</Text>
-          <Field label="City" maxLength={100} value={city} onChangeText={setCity} />
-          <Field label="State or region" maxLength={100} value={region} onChangeText={setRegion} />
+          <Text style={s.heading}>{t('Location and delivery')}</Text>
+          <Field label={t('City')} maxLength={100} value={city} onChangeText={setCity} />
+          <Field
+            label={t('State or region')}
+            maxLength={100}
+            value={region}
+            onChangeText={setRegion}
+          />
           <View style={styles.wrap}>
-            <Choice label="Self-pickup" selected={pickup} choose={() => setPickup(!pickup)} />
-            <Choice label="Courier" selected={courier} choose={() => setCourier(!courier)} />
+            <Choice label={t('Self-pickup')} selected={pickup} choose={() => setPickup(!pickup)} />
+            <Choice label={t('Courier')} selected={courier} choose={() => setCourier(!courier)} />
           </View>
           {courier && (
             <Field
-              label="Courier fee (RM)"
+              label={t('Courier fee (RM)')}
               keyboardType="decimal-pad"
               value={fee}
               onChangeText={setFee}
@@ -224,22 +234,22 @@ export default function ListingEditor({ item, done }: Props) {
           )}
           {(item?.hidden || unavailable) && (
             <Text style={s.muted}>
-              {item?.hidden ? 'Hidden by a moderator.' : 'This category is unavailable.'} You cannot
-              publish this listing.
+              {item?.hidden ? t('Hidden by a moderator.') : t('This category is unavailable.')}{' '}
+              {t('You cannot publish this listing.')}
             </Text>
           )}
           {!!error && (
             <Text accessibilityRole="alert" style={s.error}>
-              {error}
+              {t(error)}
             </Text>
           )}
           {conflict ? (
-            <Button label="Reload my listings" onPress={() => done()} />
+            <Button label={t('Reload my listings')} onPress={() => done()} />
           ) : (
             <View style={s.group}>
               {!unavailable && !item?.hidden && (
                 <Button
-                  label={item?.status === 'ACTIVE' ? 'Save changes' : 'Publish'}
+                  label={item?.status === 'ACTIVE' ? t('Save changes') : t('Publish')}
                   onPress={() => submit('ACTIVE')}
                   disabled={busy}
                 />
@@ -248,10 +258,10 @@ export default function ListingEditor({ item, done }: Props) {
                 kind="secondary"
                 label={
                   draft
-                    ? 'Save draft'
+                    ? t('Save draft')
                     : item?.status === 'ACTIVE'
-                    ? 'Pause listing'
-                    : 'Save changes'
+                    ? t('Pause listing')
+                    : t('Save changes')
                 }
                 disabled={busy}
                 onPress={() => submit(draft ? 'DRAFT' : 'INACTIVE')}

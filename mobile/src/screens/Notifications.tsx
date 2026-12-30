@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useNotifications } from '../hooks/useNotifications';
 import type { Notice } from '../types/notification';
 import { View, Text, Pressable } from 'react-native';
@@ -7,14 +8,16 @@ import { stamp } from '../format';
 import { Button, s, Page, Gate, State } from '../components/ui';
 
 export default function Notifications() {
+  const t = useT();
   const { user } = useSession();
   return (
-    <Page back title="Notifications">
-      {user ? <Centre key={user.id} /> : <Gate title="Log in to view notifications." />}
+    <Page back title={t('Notifications')}>
+      {user ? <Centre key={user.id} /> : <Gate title={t('Log in to view notifications.')} />}
     </Page>
   );
 }
 function Centre() {
+  const t = useT();
   const { data, error, busy, refresh, hasNewer, newer, older, read: mark } = useNotifications();
   function read(item?: Notice) {
     mark(item, () => {
@@ -34,16 +37,18 @@ function Centre() {
   return (
     <>
       <View style={s.between}>
-        <Text style={s.sectionLabel}>{data.unread} unread</Text>
+        <Text style={s.sectionLabel}>
+          {data.unread} {t('unread')}
+        </Text>
         <Button
-          label="Mark all as read"
+          label={t('Mark all as read')}
           kind="plain"
           disabled={!data.unread || busy}
           onPress={() => read()}
         />
       </View>
-      {!!error && <Text style={s.error}>{error}</Text>}
-      {!data.items.length && <Text style={s.muted}>You’re all caught up.</Text>}
+      {!!error && <Text style={s.error}>{t(error)}</Text>}
+      {!data.items.length && <Text style={s.muted}>{t('You’re all caught up.')}</Text>}
       {data.items.map((item) => (
         <Pressable
           key={item.id}
@@ -61,8 +66,8 @@ function Centre() {
         </Pressable>
       ))}
       <View style={s.between}>
-        {hasNewer && <Button label="Newer" kind="plain" onPress={newer} />}
-        {data.more && <Button label="Older" kind="plain" onPress={older} />}
+        {hasNewer && <Button label={t('Newer')} kind="plain" onPress={newer} />}
+        {data.more && <Button label={t('Older')} kind="plain" onPress={older} />}
       </View>
     </>
   );

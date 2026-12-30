@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useBlockUser, useBlockStatus } from '../hooks/useBlockUser';
 import type { BlockTarget } from '../services/userService';
 import { useState } from 'react';
@@ -34,9 +35,10 @@ type Props = {
   disabled?: boolean;
 };
 export function BlockButton({ target, name, blocked, chat, disabled }: Props) {
+  const t = useT();
   const [open, show] = useState(false);
   const { busy, error, confirm, reset } = useBlockUser(target, blocked);
-  const action = blocked ? 'Unblock' : 'Block';
+  const action = t(blocked ? 'Unblock' : 'Block');
   function cancel() {
     if (!busy) {
       show(false);
@@ -46,7 +48,7 @@ export function BlockButton({ target, name, blocked, chat, disabled }: Props) {
   return (
     <>
       <Button
-        label={chat ? action : action + ' user'}
+        label={chat ? action : action + t(' user')}
         icon={chat ? undefined : blocked ? LockOpen : Ban}
         kind="plain"
         disabled={busy || disabled}
@@ -62,21 +64,25 @@ export function BlockButton({ target, name, blocked, chat, disabled }: Props) {
                 </Text>
                 <Text style={s.body}>
                   {blocked
-                    ? 'You can message, make offers and buy from each other again if they haven’t blocked you.'
-                    : 'Neither of you will be able to message, make offers or buy from each other. Existing orders and chat history will remain.'}
+                    ? t(
+                        'You can message, make offers and buy from each other again if they haven’t blocked you.',
+                      )
+                    : t(
+                        'Neither of you will be able to message, make offers or buy from each other. Existing orders and chat history will remain.',
+                      )}
                 </Text>
                 {!!error && (
                   <Text accessibilityRole="alert" style={s.error}>
-                    {error}
+                    {t(error)}
                   </Text>
                 )}
                 <Button
-                  label={'Confirm ' + action.toLowerCase()}
+                  label={t('Confirm ') + action.toLowerCase()}
                   disabled={busy}
                   kind={blocked ? 'primary' : 'danger'}
                   onPress={() => confirm(() => show(false))}
                 />
-                <Button label="Cancel" kind="plain" disabled={busy} onPress={cancel} />
+                <Button label={t('Cancel')} kind="plain" disabled={busy} onPress={cancel} />
               </ScrollView>
             </View>
           </View>
@@ -87,8 +93,9 @@ export function BlockButton({ target, name, blocked, chat, disabled }: Props) {
 }
 
 export function ProfileBlock({ id, name }: { id: number; name: string }) {
+  const t = useT();
   const { data, error, refresh } = useBlockStatus(id);
-  if (error) return <Button kind="plain" label="Retry block status" onPress={refresh} />;
-  if (data === undefined) return <Text style={s.muted}>Checking block status…</Text>;
+  if (error) return <Button kind="plain" label={t('Retry block status')} onPress={refresh} />;
+  if (data === undefined) return <Text style={s.muted}>{t('Checking block status…')}</Text>;
   return <BlockButton key={String(data)} name={name} target={{ userId: id }} blocked={data} />;
 }

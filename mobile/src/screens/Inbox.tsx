@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useInbox } from '../hooks/useChat';
 import { stamp } from '../format';
 import { Pressable, Text, View, Image } from 'react-native';
@@ -9,30 +10,32 @@ import { media } from '../api/client';
 import { Page, s, State, Empty, Gate, color } from '../components/ui';
 
 export default function Inbox() {
+  const t = useT();
   const { user } = useSession();
   return (
-    <Page back title="Messages">
-      {user ? <Rows key={user.id} /> : <Gate title="Log in to see your conversations." />}
+    <Page back title={t('Messages')}>
+      {user ? <Rows key={user.id} /> : <Gate title={t('Log in to see your conversations.')} />}
     </Page>
   );
 }
 function Rows() {
+  const t = useT();
   const { data, error, refresh } = useInbox();
   if (!data) return <State error={error} refresh={refresh} />;
   return (
     <>
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {!!error && <Text style={s.error}>{t(error)}</Text>}
       {!data.length && (
         <Empty
           icon={MessageCircle}
-          title="Open a listing and tap Message seller to start a conversation."
+          title={t('Open a listing and tap Message seller to start a conversation.')}
         />
       )}
       {data.map((c) => (
         <Pressable
           key={c.id}
           accessibilityRole="button"
-          accessibilityLabel={'Chat about ' + c.title + ' with ' + c.name}
+          accessibilityLabel={t('Chat about ') + c.title + t(' with ') + c.name}
           onPress={() => navigation.navigate('Conversation', { id: c.id })}
           style={({ pressed }) => [s.group, pressed && s.pressed]}
         >
@@ -56,9 +59,13 @@ function Rows() {
               </Text>
               <View style={s.row}>
                 <Text style={[s.grow, c.unread ? s.strong : s.muted]} numberOfLines={1}>
-                  {c.preview || 'Start a conversation'}
+                  {c.preview || t('Start a conversation')}
                 </Text>
-                {!!c.unread && <Text style={s.status}>{c.unread} unread</Text>}
+                {!!c.unread && (
+                  <Text style={s.status}>
+                    {c.unread} {t('unread')}
+                  </Text>
+                )}
               </View>
             </View>
           </View>

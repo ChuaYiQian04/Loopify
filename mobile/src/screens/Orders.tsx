@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useOrders, useCancelOrder } from '../hooks/usePurchase';
 import { useState } from 'react';
 import { Text, View, RefreshControl, Pressable } from 'react-native';
@@ -15,6 +16,7 @@ import { DeliveryPanel } from '../components/DeliveryPanel';
 import { PaymentPanel } from '../components/PaymentPanel';
 
 export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders'>) {
+  const t = useT();
   const { user } = useSession();
   return user ? (
     <History
@@ -24,12 +26,13 @@ export default function Orders({ route }: NativeStackScreenProps<Routes, 'Orders
     />
   ) : (
     <Page back>
-      <Gate title="Log in to view your orders." />
+      <Gate title={t('Log in to view your orders.')} />
     </Page>
   );
 }
 
 function History({ placed, initialSales }: { placed: number[]; initialSales: boolean }) {
+  const t = useT();
   const [sales, change] = useState(initialSales);
   const [opened, open] = useState<number | undefined>(placed.length === 1 ? placed[0] : undefined);
   const { data, error, refresh, loading } = useOrders(sales);
@@ -44,8 +47,8 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
   return (
     <Page
       back
-      title="My orders"
-      action={<IconButton icon={RefreshCw} label="Refresh orders" onPress={refresh} />}
+      title={t('My orders')}
+      action={<IconButton icon={RefreshCw} label={t('Refresh orders')} onPress={refresh} />}
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={refresh} />}
     >
       <View style={s.segments}>
@@ -62,7 +65,7 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
             ]}
           >
             <Text style={sales === isSale ? s.link : s.muted}>
-              {isSale ? 'Sales' : 'Purchases'}
+              {isSale ? t('Sales') : t('Purchases')}
             </Text>
           </Pressable>
         ))}
@@ -70,20 +73,28 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
       {!orders ? (
         <State error={error} refresh={refresh} />
       ) : !orders.length ? (
-        <Empty icon={ReceiptText} title={sales ? 'No paid sales yet.' : 'No purchases yet.'} />
+        <Empty
+          icon={ReceiptText}
+          title={sales ? t('No paid sales yet.') : t('No purchases yet.')}
+        />
       ) : (
         <>
           {!sales && pending.length > 1 && (
-            <Text style={s.muted}>Pay each seller separately before the reservation expires.</Text>
+            <Text style={s.muted}>
+              {t('Pay each seller separately before the reservation expires.')}
+            </Text>
           )}
           {orders.map((o) => (
             <View key={o.id} style={s.section}>
               <View style={s.between}>
-                <Text style={[s.heading, s.grow]}>Order #{o.id}</Text>
+                <Text style={[s.heading, s.grow]}>
+                  {t('Order #')}
+                  {o.id}
+                </Text>
                 <Text style={s.status}>
                   {o.status === 'PENDING_PAYMENT'
-                    ? 'Awaiting payment'
-                    : o.status[0] + o.status.slice(1).toLowerCase().replace(/_/g, ' ')}
+                    ? t('Awaiting payment')
+                    : t(o.status[0] + o.status.slice(1).toLowerCase().replace(/_/g, ' '))}
                 </Text>
               </View>
               <View style={s.fieldGroup}>
@@ -98,7 +109,7 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
               ))}
               <Text style={s.muted}>
                 {[
-                  o.method === 'COURIER' ? 'Courier' : 'Self-pickup',
+                  t(o.method === 'COURIER' ? 'Courier' : 'Self-pickup'),
                   o.recipient,
                   o.phone,
                   o.destination,
@@ -119,7 +130,9 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
               {!sales && (
                 <>
                   {o.status === 'PENDING_PAYMENT' && (
-                    <Text style={s.link}>Pay by {stamp(o.due)}</Text>
+                    <Text style={s.link}>
+                      {t('Pay by')} {stamp(o.due)}
+                    </Text>
                   )}
                   <Button
                     kind={
@@ -130,12 +143,12 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
                     }
                     label={
                       opened === o.id
-                        ? 'Hide payment'
+                        ? t('Hide payment')
                         : o.status === 'PENDING_PAYMENT'
-                        ? 'Pay now'
+                        ? t('Pay now')
                         : o.status === 'REFUND_PENDING'
-                        ? 'Resume refund'
-                        : 'Payment details'
+                        ? t('Resume refund')
+                        : t('Payment details')
                     }
                     onPress={() => open(opened === o.id ? undefined : o.id)}
                   />
@@ -151,6 +164,7 @@ function History({ placed, initialSales }: { placed: number[]; initialSales: boo
 }
 
 function OrderActions({ order }: { order: Order }) {
+  const t = useT();
   const [confirm, ask] = useState(false);
   const { busy, error, submit } = useCancelOrder();
   function cancel() {
@@ -159,10 +173,10 @@ function OrderActions({ order }: { order: Order }) {
   if (order.status === 'PENDING_PAYMENT' && confirm)
     return (
       <View style={s.group}>
-        <Text style={s.body}>Cancel this order and release its reserved items?</Text>
-        {!!error && <Text style={s.error}>{error}</Text>}
-        <Button label="Confirm cancellation" kind="danger" disabled={busy} onPress={cancel} />
-        <Button label="Keep order" kind="plain" disabled={busy} onPress={() => ask(false)} />
+        <Text style={s.body}>{t('Cancel this order and release its reserved items?')}</Text>
+        {!!error && <Text style={s.error}>{t(error)}</Text>}
+        <Button label={t('Confirm cancellation')} kind="danger" disabled={busy} onPress={cancel} />
+        <Button label={t('Keep order')} kind="plain" disabled={busy} onPress={() => ask(false)} />
       </View>
     );
   return <PaymentPanel order={order} cancel={() => ask(true)} />;

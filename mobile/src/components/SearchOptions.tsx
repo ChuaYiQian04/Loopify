@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { Pressable, Text, View } from 'react-native';
 import { Clock3, Search, X } from 'lucide-react-native';
 import { Button, IconButton, color, s } from './ui';
@@ -17,6 +18,7 @@ export function SearchOptions({
   submit: (term: string) => void;
   close: () => void;
 }) {
+  const t = useT();
   const term = query.trim().toLowerCase();
   const { recent, remove, clear } = history;
   const items = term
@@ -29,10 +31,10 @@ export function SearchOptions({
   return (
     <View>
       <View style={s.between}>
-        <Text style={s.sectionLabel}>{term ? 'Suggestions' : 'Recent searches'}</Text>
+        <Text style={s.sectionLabel}>{term ? t('Suggestions') : t('Recent searches')}</Text>
         <Button
           kind="plain"
-          label={term ? 'Dismiss' : 'Clear history'}
+          label={term ? t('Dismiss') : t('Clear history')}
           onPress={term ? close : clear}
         />
       </View>
@@ -40,7 +42,7 @@ export function SearchOptions({
         <View key={value} style={s.row}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={'Search for ' + value}
+            accessibilityLabel={t('Search for ') + value}
             style={({ pressed }) => [s.row, s.grow, pressed && s.pressed]}
             onPress={() => submit(value)}
           >
@@ -52,7 +54,11 @@ export function SearchOptions({
             </Text>
           </Pressable>
           {!term && (
-            <IconButton label={'Remove search ' + value} icon={X} onPress={() => remove(value)} />
+            <IconButton
+              label={t('Remove search ') + value}
+              icon={X}
+              onPress={() => remove(value)}
+            />
           )}
         </View>
       ))}

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useState, type ReactNode } from 'react';
 import { Share, Text, View } from 'react-native';
 import { Share2 } from 'lucide-react-native';
@@ -18,6 +19,7 @@ export function ShareLink({
   id: number;
   title: string;
 }) {
+  const t = useT();
   const [fallback, show] = useState(false);
   const url = website + '/?' + kind + '=' + id;
   async function share() {
@@ -36,7 +38,11 @@ export function ShareLink({
         <IconButton
           icon={Share2}
           label={
-            fallback ? 'Hide link' : kind === 'listing' ? 'Share listing' : 'Share seller profile'
+            fallback
+              ? t('Hide link')
+              : kind === 'listing'
+              ? t('Share listing')
+              : t('Share seller profile')
           }
           onPress={share}
         />

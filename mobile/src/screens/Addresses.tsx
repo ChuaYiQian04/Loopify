@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useAddressForm } from '../hooks/useAddressForm';
 import { useAddresses, useDeleteAddress } from '../hooks/useAccount';
 import type { Address } from '../types/user';
@@ -11,16 +12,18 @@ import { accountError } from '../utils/errors';
 import { stale } from '../utils/errors';
 
 export default function Addresses() {
+  const t = useT();
   const { user } = useSession();
   return user ? (
     <Book key={user.id} user={user} />
   ) : (
     <Page back>
-      <Gate title="Log in to see your delivery addresses." />
+      <Gate title={t('Log in to see your delivery addresses.')} />
     </Page>
   );
 }
 function Book({ user }: { user: Profile }) {
+  const t = useT();
   const { data, error, refresh, loading } = useAddresses();
   const deletion = useDeleteAddress();
   const [editing, edit] = useState<Address | 'new'>();
@@ -62,22 +65,24 @@ function Book({ user }: { user: Profile }) {
       />
     );
   return (
-    <Page back title="Delivery addresses">
+    <Page back title={t('Delivery addresses')}>
       {!!notice && (
         <Text accessibilityLiveRegion="polite" style={s.link}>
-          {notice}
+          {t(notice)}
         </Text>
       )}
       {!!issue && (
         <Text accessibilityRole="alert" style={s.error}>
-          {issue}
+          {t(issue)}
         </Text>
       )}
       {!data ? (
         <State error={error} refresh={refresh} />
       ) : (
         <>
-          {!data.length && <Text style={s.body}>Save a delivery address to use at checkout.</Text>}
+          {!data.length && (
+            <Text style={s.body}>{t('Save a delivery address to use at checkout.')}</Text>
+          )}
           {data.map((a) => (
             <View key={a.id} style={s.compact}>
               <View style={s.row}>
@@ -93,11 +98,11 @@ function Book({ user }: { user: Profile }) {
               <Text style={s.muted}>{a.phone}</Text>
               {pending === a.id ? (
                 <>
-                  <Text style={s.error}>Delete this address from your account?</Text>
+                  <Text style={s.error}>{t('Delete this address from your account?')}</Text>
                   <View style={s.between}>
-                    <Button label="Cancel" kind="plain" disabled={busy} onPress={reset} />
+                    <Button label={t('Cancel')} kind="plain" disabled={busy} onPress={reset} />
                     <Button
-                      label="Confirm deletion"
+                      label={t('Confirm deletion')}
                       kind="danger"
                       disabled={busy || loading}
                       onPress={() => remove(a)}
@@ -107,7 +112,7 @@ function Book({ user }: { user: Profile }) {
               ) : (
                 <View style={s.between}>
                   <Button
-                    label="Edit address"
+                    label={t('Edit address')}
                     disabled={busy || loading}
                     kind="secondary"
                     onPress={() => {
@@ -116,7 +121,7 @@ function Book({ user }: { user: Profile }) {
                     }}
                   />
                   <Button
-                    label="Delete"
+                    label={t('Delete')}
                     kind="plain"
                     disabled={busy || loading}
                     onPress={() => {
@@ -131,7 +136,7 @@ function Book({ user }: { user: Profile }) {
           ))}
           <Button
             icon={Plus}
-            label="Add address"
+            label={t('Add address')}
             disabled={busy || loading}
             onPress={() => {
               reset();
@@ -154,23 +159,24 @@ function AddressEditor({
   cancel: () => void;
   finish: (message: string) => void;
 }) {
+  const t = useT();
   const { fields, draft, set, busy, error, conflict, submit } = useAddressForm(
     user,
     address,
     finish,
   );
   return (
-    <Page back onBack={cancel} title={address ? 'Edit address' : 'Add address'}>
-      <Text style={s.heading}>Recipient</Text>
+    <Page back onBack={cancel} title={address ? t('Edit address') : t('Add address')}>
+      <Text style={s.heading}>{t('Recipient')}</Text>
       {fields.map(([key, label, max]) => (
         <View key={key} style={s.group}>
           {key === 'line1' && (
             <View style={s.section}>
-              <Text style={s.heading}>Location</Text>
+              <Text style={s.heading}>{t('Location')}</Text>
             </View>
           )}
           <Field
-            label={label}
+            label={t(label)}
             value={draft[key]}
             maxLength={max}
             editable={!busy}
@@ -188,15 +194,15 @@ function AddressEditor({
       ))}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
-          {error}
+          {t(error)}
         </Text>
       )}
       <Button
         disabled={busy}
-        label={conflict ? 'Reload addresses' : busy ? 'Saving…' : 'Save address'}
+        label={conflict ? t('Reload addresses') : busy ? t('Saving…') : t('Save address')}
         onPress={conflict ? () => finish('') : submit}
       />
-      <Button disabled={busy} kind="plain" label="Cancel" onPress={cancel} />
+      <Button disabled={busy} kind="plain" label={t('Cancel')} onPress={cancel} />
     </Page>
   );
 }

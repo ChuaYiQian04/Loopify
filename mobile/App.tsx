@@ -1,3 +1,4 @@
+import { useT } from './src/i18n';
 import { QueryProvider } from './src/api/QueryProvider';
 import { StyleSheet, StatusBar, View, Pressable, useWindowDimensions } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -104,6 +105,7 @@ function renderFailure(message: string, retry: () => void, clear: () => void) {
   );
 }
 function MainTabs() {
+  const t = useT();
   const { width } = useWindowDimensions();
   const paddingBottom = Math.max(8, useSafeAreaInsets().bottom);
   return (
@@ -124,8 +126,8 @@ function MainTabs() {
             height: 62 + paddingBottom,
             paddingBottom,
           },
-          tabBarLabel: width < 360 && route.name === 'Favourites' ? 'Saved' : route.name,
-          tabBarAccessibilityLabel: route.name,
+          tabBarLabel: t(width < 360 && route.name === 'Favourites' ? 'Saved' : route.name),
+          tabBarAccessibilityLabel: t(route.name),
           tabBarLabelPosition: 'below-icon',
           tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11, marginTop: 2 },
           tabBarIcon: tabIcon(Icon),

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useReview } from '../hooks/usePurchase';
 import { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
@@ -20,6 +21,7 @@ export function ReviewRow({ title, review }: { title: string; review: Review }) 
 }
 
 export function OrderReview({ order }: { order: Order }) {
+  const t = useT();
   const [open, show] = useState(false);
   const [rating, rate] = useState(0);
   const [comment, write] = useState('');
@@ -30,19 +32,21 @@ export function OrderReview({ order }: { order: Order }) {
   }
   return (
     <>
-      {order.receivedReview && <ReviewRow title="Review received" review={order.receivedReview} />}
+      {order.receivedReview && (
+        <ReviewRow title={t('Review received')} review={order.receivedReview} />
+      )}
       {order.myReview ? (
-        <ReviewRow title="Your review" review={order.myReview} />
+        <ReviewRow title={t('Your review')} review={order.myReview} />
       ) : order.reviewed ? (
-        <Text style={s.muted}>Review submitted</Text>
+        <Text style={s.muted}>{t('Review submitted')}</Text>
       ) : open ? (
         <View style={s.group}>
-          <Text style={s.strong}>Rate this transaction</Text>
+          <Text style={s.strong}>{t('Rate this transaction')}</Text>
           <View style={s.row}>
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable
                 key={n}
-                accessibilityLabel={n + (n === 1 ? ' star' : ' stars')}
+                accessibilityLabel={n + (n === 1 ? t(' star') : t(' stars'))}
                 accessibilityRole="button"
                 accessibilityState={{ selected: n === rating }}
                 style={({ pressed }) => [s.icon, pressed && s.secondary]}
@@ -58,24 +62,24 @@ export function OrderReview({ order }: { order: Order }) {
             ))}
           </View>
           <Field
-            label="Review (optional)"
+            label={t('Review (optional)')}
             multiline
             maxLength={2000}
             editable={!busy}
             value={comment}
             onChangeText={write}
           />
-          <Text style={s.muted}>Reviews are public. You can submit once per order.</Text>
+          <Text style={s.muted}>{t('Reviews are public. You can submit once per order.')}</Text>
           {!!error && (
             <Text style={s.error} accessibilityRole="alert">
-              {error}
+              {t(error)}
             </Text>
           )}
-          <Button label="Submit review" onPress={submit} disabled={!rating || busy} />
-          <Button kind="plain" label="Cancel" disabled={busy} onPress={() => show(false)} />
+          <Button label={t('Submit review')} onPress={submit} disabled={!rating || busy} />
+          <Button kind="plain" label={t('Cancel')} disabled={busy} onPress={() => show(false)} />
         </View>
       ) : (
-        <Button label="Leave review" onPress={() => show(true)} />
+        <Button label={t('Leave review')} onPress={() => show(true)} />
       )}
     </>
   );

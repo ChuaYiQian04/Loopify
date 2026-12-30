@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useFavourite } from '../hooks/useMarketplace';
 import { StackActions } from '@react-navigation/native';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
@@ -9,6 +10,7 @@ import { useSession } from '../session';
 import { Button, IconButton, Photo, s, color } from './ui';
 
 export function Favourite({ item, floating = false }: { floating?: boolean; item: Listing }) {
+  const t = useT();
   const { user } = useSession();
   const { busy, error, submit } = useFavourite();
   function toggle() {
@@ -21,7 +23,7 @@ export function Favourite({ item, floating = false }: { floating?: boolean; item
         <IconButton
           icon={Heart}
           floating={floating}
-          label={(item.saved ? 'Unsave ' : 'Save ') + item.title}
+          label={(item.saved ? t('Unsave ') : t('Save ')) + item.title}
           disabled={busy}
           filled={item.saved}
           onPress={toggle}
@@ -29,7 +31,7 @@ export function Favourite({ item, floating = false }: { floating?: boolean; item
       )}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
-          {error}
+          {t(error)}
         </Text>
       )}
     </View>
@@ -53,6 +55,7 @@ export function Products({
   list?: boolean;
   editorial?: boolean;
 }) {
+  const t = useT();
   return (
     <View style={list ? s.group : s.grid}>
       {items.map((item, index) => {
@@ -84,7 +87,7 @@ export function Products({
                   <Text style={lead ? s.amount : [s.link, s.price]}>{money(item.price)}</Text>
                 </View>
                 <Text style={s.muted} numberOfLines={1}>
-                  {item.condition} · {item.seller}
+                  {t(item.condition)} · {item.seller}
                 </Text>
                 <View style={styles.location}>
                   <MapPin size={13} color={color.muted} />
@@ -112,14 +115,25 @@ export function Pagination({
   pages: number;
   change: (n: number) => void;
 }) {
+  const t = useT();
   if (pages <= 1 && page <= 1) return null;
   return (
     <View style={s.between}>
-      <Button label="Previous" kind="plain" disabled={page <= 1} onPress={() => change(page - 1)} />
+      <Button
+        label={t('Previous')}
+        kind="plain"
+        disabled={page <= 1}
+        onPress={() => change(page - 1)}
+      />
       <Text style={s.muted}>
         {page} / {Math.max(page, pages)}
       </Text>
-      <Button label="Next" kind="plain" disabled={page >= pages} onPress={() => change(page + 1)} />
+      <Button
+        label={t('Next')}
+        kind="plain"
+        disabled={page >= pages}
+        onPress={() => change(page + 1)}
+      />
     </View>
   );
 }

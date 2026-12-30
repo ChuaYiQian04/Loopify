@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useDelivery } from '../hooks/usePurchase';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -20,6 +21,7 @@ const labels = {
 type Props = { order: Order; delivery: Delivery; sales: boolean };
 
 export function DeliveryPanel({ order, delivery, sales }: Props) {
+  const t = useT();
   const [open, show] = useState(false);
   const [courier, setCourier] = useState('');
   const [tracking, setTracking] = useState('');
@@ -67,12 +69,14 @@ export function DeliveryPanel({ order, delivery, sales }: Props) {
     <View style={s.group}>
       <View style={s.row}>
         <Icon size={18} color={color.green} />
-        <Text style={[s.status, s.grow]}>{labels[delivery.status]}</Text>
+        <Text style={[s.status, s.grow]}>{t(labels[delivery.status])}</Text>
         {!!latest && <Text style={s.muted}>{stamp(latest)}</Text>}
       </View>
       {!!delivery.tracking && (
         <View style={s.note}>
-          <Text style={s.muted}>{delivery.courier} tracking number</Text>
+          <Text style={s.muted}>
+            {delivery.courier} {t('tracking number')}
+          </Text>
           <Text selectable style={s.strong}>
             {delivery.tracking}
           </Text>
@@ -83,7 +87,7 @@ export function DeliveryPanel({ order, delivery, sales }: Props) {
           at &&
           title !== labels[delivery.status] && (
             <View key={title} style={s.between}>
-              <Text style={s.muted}>{title}</Text>
+              <Text style={s.muted}>{t(title || '')}</Text>
               <Text style={s.muted}>{stamp(at)}</Text>
             </View>
           ),
@@ -94,14 +98,14 @@ export function DeliveryPanel({ order, delivery, sales }: Props) {
             {action === 'ship' ? (
               <>
                 <Field
-                  label="Courier name"
+                  label={t('Courier name')}
                   maxLength={100}
                   value={courier}
                   onChangeText={setCourier}
                   editable={!busy}
                 />
                 <Field
-                  label="Tracking number"
+                  label={t('Tracking number')}
                   maxLength={100}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -110,39 +114,41 @@ export function DeliveryPanel({ order, delivery, sales }: Props) {
                   editable={!busy}
                 />
                 <Text style={s.muted}>
-                  Check the tracking details. You cannot change them after shipment.
+                  {t('Check the tracking details. You cannot change them after shipment.')}
                 </Text>
               </>
             ) : (
               <Text style={s.body}>
                 {action === 'ready'
-                  ? 'Confirm that all items are ready for collection at ' + order.destination + '.'
-                  : 'Confirm you have ' +
-                    (shipping ? 'received' : 'collected') +
-                    ' every item. This completes your order.'}
+                  ? t('Confirm that all items are ready for collection at ') +
+                    order.destination +
+                    '.'
+                  : t('Confirm you have ') +
+                    (shipping ? t('received') : t('collected')) +
+                    t(' every item. This completes your order.')}
               </Text>
             )}
             {!!error && (
               <Text accessibilityRole="alert" style={s.error}>
-                {error}
+                {t(error)}
               </Text>
             )}
             <Button
               label={
                 action === 'ship'
-                  ? 'Confirm shipment'
+                  ? t('Confirm shipment')
                   : action === 'ready'
-                  ? 'Confirm ready'
-                  : 'Complete order'
+                  ? t('Confirm ready')
+                  : t('Complete order')
               }
               disabled={busy}
               onPress={submit}
             />
-            <Button label="Go back" kind="plain" disabled={busy} onPress={() => show(false)} />
+            <Button label={t('Go back')} kind="plain" disabled={busy} onPress={() => show(false)} />
           </View>
         ) : (
           <Button
-            label={label}
+            label={t(label)}
             disabled={busy}
             onPress={() => {
               report('');

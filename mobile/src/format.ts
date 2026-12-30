@@ -1,5 +1,6 @@
+import { locale } from './i18n';
 export function stamp(at: string) {
-  return new Date(at).toLocaleString('en-MY', {
+  return new Date(at).toLocaleString(locale(), {
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
